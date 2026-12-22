@@ -1490,6 +1490,7 @@ fun ReconcileQrScannerModal(
                                     contentAlignment = Alignment.Center,
                                 ) {
                                     val reticleSize = maxWidth * 0.66f
+                                    val reticleColor = CN.accent
                                     Canvas(modifier = Modifier.size(reticleSize)) {
                                         val len = 28.dp.toPx()
                                         val sw = 4.dp.toPx()
@@ -1498,13 +1499,13 @@ fun ReconcileQrScannerModal(
                                         val h = size.height
                                         val st = Stroke(sw, cap = StrokeCap.Round, join = StrokeJoin.Round)
                                         // Top-left
-                                        drawPath(Path().apply { moveTo(0f, len); lineTo(0f, r); quadraticTo(0f, 0f, r, 0f); lineTo(len, 0f) }, CN.accent, style = st)
+                                        drawPath(Path().apply { moveTo(0f, len); lineTo(0f, r); quadraticTo(0f, 0f, r, 0f); lineTo(len, 0f) }, reticleColor, style = st)
                                         // Top-right
-                                        drawPath(Path().apply { moveTo(w - len, 0f); lineTo(w - r, 0f); quadraticTo(w, 0f, w, r); lineTo(w, len) }, CN.accent, style = st)
+                                        drawPath(Path().apply { moveTo(w - len, 0f); lineTo(w - r, 0f); quadraticTo(w, 0f, w, r); lineTo(w, len) }, reticleColor, style = st)
                                         // Bottom-left
-                                        drawPath(Path().apply { moveTo(0f, h - len); lineTo(0f, h - r); quadraticTo(0f, h, r, h); lineTo(len, h) }, CN.accent, style = st)
+                                        drawPath(Path().apply { moveTo(0f, h - len); lineTo(0f, h - r); quadraticTo(0f, h, r, h); lineTo(len, h) }, reticleColor, style = st)
                                         // Bottom-right
-                                        drawPath(Path().apply { moveTo(w - len, h); lineTo(w - r, h); quadraticTo(w, h, w, h - r); lineTo(w, h - len) }, CN.accent, style = st)
+                                        drawPath(Path().apply { moveTo(w - len, h); lineTo(w - r, h); quadraticTo(w, h, w, h - r); lineTo(w, h - len) }, reticleColor, style = st)
                                     }
                                 }
                             } else {

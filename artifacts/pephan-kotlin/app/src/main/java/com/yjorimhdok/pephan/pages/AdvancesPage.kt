@@ -155,8 +155,8 @@ private data class SharedMeta(
 private fun buildAdvanceKey(ownerId: Int?, workerId: Int?): String =
     "pephan_advances_${ownerId ?: 0}_${workerId ?: 0}"
 
-private fun loadAdvanceItems(prefs: SharedPreferences, key: String): List<AdvanceItem> =
-    try {
+private fun loadAdvanceItems(prefs: SharedPreferences, key: String): List<AdvanceItem> {
+    return try {
         val raw = prefs.getString(key, null) ?: return emptyList()
         val arr = JSONArray(raw)
         List(arr.length()) { i ->
@@ -193,6 +193,7 @@ private fun loadAdvanceItems(prefs: SharedPreferences, key: String): List<Advanc
     } catch (_: Throwable) {
         emptyList()
     }
+}
 
 private fun saveAdvanceItems(prefs: SharedPreferences, key: String, items: List<AdvanceItem>) {
     val arr = JSONArray()

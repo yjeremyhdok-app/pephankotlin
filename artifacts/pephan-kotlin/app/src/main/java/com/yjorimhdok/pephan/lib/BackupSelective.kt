@@ -5,6 +5,7 @@ import android.content.SharedPreferences
 import android.net.Uri
 import android.provider.OpenableColumns
 import com.yjorimhdok.pephan.hooks.DayRecord
+import com.yjorimhdok.pephan.hooks.DayStatus
 import com.yjorimhdok.pephan.hooks.calcDayIncome
 import org.json.JSONArray
 import org.json.JSONObject
@@ -666,9 +667,9 @@ fun exportSelectedBackup(
                 put(
                     date,
                     JSONObject().apply {
-                        put("status", rec.status)
+                        put("status", rec.status.raw)
                         put("overtimeHours", rec.overtimeHours)
-                        put("workerCount", rec.workerCount)
+                        put("workerCount", rec.workerCount ?: 1)
                         if (rec.customHours != null) put("customHours", rec.customHours)
                         if (rec.workerName != null) put("workerName", rec.workerName)
                         if (rec.gardenOwnerName != null) put("gardenOwnerName", rec.gardenOwnerName)
@@ -744,8 +745,9 @@ fun exportSelectedBackup(
                 overtimeHours = rec.overtimeHours,
                 customHours = rec.customHours,
             )
-            val actualIncome = (income * rec.workerCount).roundToLong()
-            val isWorked = rec.status == "worked"
+            val count = rec.workerCount ?: 1
+            val actualIncome = (income * count).roundToLong()
+            val isWorked = rec.status == DayStatus.Worked
             if (isWorked) {
                 tongNgayLam++
                 tongThuNhapLamCong += actualIncome
@@ -758,7 +760,7 @@ fun exportSelectedBackup(
                     put("trang_thai", if (isWorked) "da_lam" else "vang")
                     put("cong_nhan", rec.workerName ?: "")
                     put("chu_vuon", rec.gardenOwnerName ?: "")
-                    put("so_nguoi", rec.workerCount)
+                    put("so_nguoi", count)
                     put("gio_tang_ca", rec.overtimeHours)
                     if (rec.customHours != null) put("gio_tuy_chinh", rec.customHours) else put("gio_tuy_chinh", JSONObject.NULL)
                     put("thu_nhap_moi_ca", income)

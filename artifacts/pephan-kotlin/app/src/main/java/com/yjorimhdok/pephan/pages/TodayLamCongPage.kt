@@ -2213,9 +2213,10 @@ fun TodayLamCongPage(
                                 .clip(RoundedCornerShape(4.dp))
                                 .background(CN.ink),
                         ) {
+                            val accentColor = CN.accent
                             Canvas(modifier = Modifier.fillMaxSize()) {
                                 drawLine(
-                                    color = CN.accent,
+                                    color = accentColor,
                                     start = Offset(size.width * 0.15f, size.height * 0.85f),
                                     end = Offset(size.width * 0.85f, size.height * 0.15f),
                                     strokeWidth = size.minDimension * 0.18f,

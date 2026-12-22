@@ -60,15 +60,16 @@ private fun DeveloperAvatarIcon(size: Dp = 46.dp) {
                 .background(CN.ink),
             contentAlignment = Alignment.Center,
         ) {
+            val iconColor = CN.inkInverse
             Canvas(modifier = Modifier.size(iconSize)) {
                 scale(this.size.width / 24f, this.size.height / 24f, Offset.Zero) {
-                    drawCircle(color = CN.inkInverse, radius = 4.5f, center = Offset(12f, 8f))
+                    drawCircle(color = iconColor, radius = 4.5f, center = Offset(12f, 8f))
                     val body = Path().apply {
                         moveTo(4.5f, 20.5f)
                         cubicTo(4.5f, 16.63f, 7.86f, 13.5f, 12f, 13.5f)
                         cubicTo(16.14f, 13.5f, 19.5f, 16.63f, 19.5f, 20.5f)
                     }
-                    drawPath(body, color = CN.inkInverse)
+                    drawPath(body, color = iconColor)
                 }
             }
         }

@@ -163,8 +163,8 @@ private fun saveSettingsCombineMode(
     onCombineChanged?.invoke()
 }
 
-private fun loadSettingsCustomJobs(prefs: SharedPreferences): List<SettingsCustomJob> =
-    try {
+private fun loadSettingsCustomJobs(prefs: SharedPreferences): List<SettingsCustomJob> {
+    return try {
         val raw = prefs.getString(KEYS.customJobs, null) ?: return emptyList()
         val arr = JSONArray(raw)
         List(arr.length()) { i ->
@@ -178,6 +178,7 @@ private fun loadSettingsCustomJobs(prefs: SharedPreferences): List<SettingsCusto
     } catch (_: Throwable) {
         emptyList()
     }
+}
 
 private fun saveSettingsCustomJobs(prefs: SharedPreferences, jobs: List<SettingsCustomJob>) {
     val arr = JSONArray().apply {

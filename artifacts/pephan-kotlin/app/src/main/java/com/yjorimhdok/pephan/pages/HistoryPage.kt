@@ -384,16 +384,17 @@ private fun WorkerFabIcon(prefs: SharedPreferences, size: Dp = 20.dp, workerId: 
                 .background(CN.ink),
             contentAlignment = Alignment.Center,
         ) {
+            val iconColor = CN.inkInverse
             Canvas(modifier = Modifier.size(iconSize)) {
                 val s = this.size.minDimension / 24f
-                drawCircle(CN.inkInverse, radius = 4.5f * s, center = Offset(12f * s, 8f * s))
+                drawCircle(iconColor, radius = 4.5f * s, center = Offset(12f * s, 8f * s))
                 val p = Path().apply {
                     moveTo(4.5f * s, 20.5f * s)
                     cubicTo(4.5f * s, 16.63f * s, 7.86f * s, 13.5f * s, 12f * s, 13.5f * s)
                     cubicTo(16.14f * s, 13.5f * s, 19.5f * s, 16.63f * s, 19.5f * s, 20.5f * s)
                     close()
                 }
-                drawPath(p, CN.inkInverse)
+                drawPath(p, iconColor)
             }
         }
     }
@@ -426,16 +427,18 @@ private fun OwnerFabIcon(prefs: SharedPreferences, size: Dp = 20.dp, onWell: Boo
                 .background(if (onWell) CN.surface else CN.well),
             contentAlignment = Alignment.Center,
         ) {
+            val inkColor = CN.ink
+            val accentColor = CN.accent
             Canvas(modifier = Modifier.size(iconSize)) {
                 val s = this.size.minDimension / 24f
-                drawCircle(CN.ink, radius = 4f * s, center = Offset(11f * s, 9.5f * s))
+                drawCircle(inkColor, radius = 4f * s, center = Offset(11f * s, 9.5f * s))
                 val body = Path().apply {
                     moveTo(4f * s, 20.5f * s)
                     cubicTo(4f * s, 17f * s, 7.13f * s, 14f * s, 11f * s, 14f * s)
                     cubicTo(14.87f * s, 14f * s, 18f * s, 17f * s, 18f * s, 20.5f * s)
                     close()
                 }
-                drawPath(body, CN.ink)
+                drawPath(body, inkColor)
                 val crown = Path().apply {
                     moveTo(15f * s, 7.5f * s)
                     lineTo(16f * s, 5f * s)
@@ -446,7 +449,7 @@ private fun OwnerFabIcon(prefs: SharedPreferences, size: Dp = 20.dp, onWell: Boo
                     lineTo(15f * s, 10f * s)
                     close()
                 }
-                drawPath(crown, CN.accent)
+                drawPath(crown, accentColor)
             }
         }
     }

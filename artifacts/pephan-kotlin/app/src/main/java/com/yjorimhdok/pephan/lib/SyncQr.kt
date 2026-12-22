@@ -62,8 +62,8 @@ private fun expandSyncDate(raw: String): String =
         raw
     }
 
-private fun getCustomCalcType(prefs: SharedPreferences, jobType: String): String? =
-    try {
+private fun getCustomCalcType(prefs: SharedPreferences, jobType: String): String? {
+    return try {
         val raw = prefs.getString(KEYS.customJobs, null) ?: return null
         val arr = JSONArray(raw)
         var found: String? = null
@@ -78,6 +78,7 @@ private fun getCustomCalcType(prefs: SharedPreferences, jobType: String): String
     } catch (_: Throwable) {
         null
     }
+}
 
 fun isHaiKhoanJob(prefs: SharedPreferences, jobType: String?, calcType: String? = null): Boolean {
     val jt = if (jobType.isNullOrEmpty()) "hai_ca_phe" else jobType

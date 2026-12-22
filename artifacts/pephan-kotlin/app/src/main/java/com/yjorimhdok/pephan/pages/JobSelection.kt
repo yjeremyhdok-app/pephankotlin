@@ -820,16 +820,17 @@ fun JobSelection(
                                         .background(CN.ink),
                                     contentAlignment = Alignment.Center,
                                 ) {
+                                    val iconColor = CN.inkInverse
                                     Canvas(modifier = Modifier.size(18.dp)) {
                                         scale(size.width / 24f, size.height / 24f, Offset.Zero) {
-                                            drawCircle(CN.inkInverse, 4.5f, Offset(12f, 8f))
+                                            drawCircle(iconColor, 4.5f, Offset(12f, 8f))
                                             drawPath(
                                                 Path().apply {
                                                     moveTo(4.5f, 20.5f)
                                                     cubicTo(4.5f, 16.63f, 7.86f, 13.5f, 12f, 13.5f)
                                                     cubicTo(16.14f, 13.5f, 19.5f, 16.63f, 19.5f, 20.5f)
                                                 },
-                                                CN.inkInverse,
+                                                iconColor,
                                             )
                                         }
                                     }
@@ -953,16 +954,18 @@ fun JobSelection(
                                         .background(CN.well),
                                     contentAlignment = Alignment.Center,
                                 ) {
+                                    val inkColor = CN.ink
+                                    val accentColor = CN.accent
                                     Canvas(modifier = Modifier.size(18.dp)) {
                                         scale(size.width / 24f, size.height / 24f, Offset.Zero) {
-                                            drawCircle(CN.ink, 4f, Offset(11f, 9.5f))
+                                            drawCircle(inkColor, 4f, Offset(11f, 9.5f))
                                             drawPath(
                                                 Path().apply {
                                                     moveTo(4f, 20.5f)
                                                     cubicTo(4f, 17f, 7.13f, 14f, 11f, 14f)
                                                     cubicTo(14.87f, 14f, 18f, 17f, 18f, 20.5f)
                                                 },
-                                                CN.ink,
+                                                inkColor,
                                             )
                                             drawPath(
                                                 Path().apply {
@@ -975,7 +978,7 @@ fun JobSelection(
                                                     lineTo(15f, 10f)
                                                     close()
                                                 },
-                                                CN.accent,
+                                                accentColor,
                                             )
                                         }
                                     }

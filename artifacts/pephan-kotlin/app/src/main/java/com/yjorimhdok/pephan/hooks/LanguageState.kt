@@ -39,8 +39,8 @@ class LanguageStateHolder(private val prefs: SharedPreferences) {
     var edeOverrides: Map<String, String> by mutableStateOf(loadEdeOverrides())
         private set
 
-    private fun loadEdeOverrides(): Map<String, String> =
-        try {
+    private fun loadEdeOverrides(): Map<String, String> {
+        return try {
             val raw = prefs.getString(EDE_OVERRIDES_KEY, null) ?: return emptyMap()
             val obj = JSONObject(raw)
             val map = linkedMapOf<String, String>()
@@ -53,6 +53,7 @@ class LanguageStateHolder(private val prefs: SharedPreferences) {
         } catch (_: Throwable) {
             emptyMap()
         }
+    }
 
     private fun saveEdeOverrides(map: Map<String, String>) {
         try {

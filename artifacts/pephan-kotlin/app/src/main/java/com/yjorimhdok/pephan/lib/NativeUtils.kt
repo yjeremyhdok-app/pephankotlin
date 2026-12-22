@@ -55,8 +55,8 @@ fun saveTextFileNative(
     fileName: String,
     content: String,
     mimeType: String = "application/json",
-): NativeSaveResult =
-    try {
+): NativeSaveResult {
+    return try {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             val values = ContentValues().apply {
                 put(MediaStore.Downloads.DISPLAY_NAME, fileName)
@@ -80,6 +80,7 @@ fun saveTextFileNative(
     } catch (_: Throwable) {
         NativeSaveResult(saved = false)
     }
+}
 
 fun saveImageNative(
     context: Context,

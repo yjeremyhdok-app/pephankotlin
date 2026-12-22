@@ -354,8 +354,8 @@ private fun loadCombineMode(prefs: SharedPreferences): CombineModeConfig =
         CombineModeConfig()
     }
 
-private fun getCustomJobLabelFAB(prefs: SharedPreferences, key: String): String =
-    try {
+private fun getCustomJobLabelFAB(prefs: SharedPreferences, key: String): String {
+    return try {
         val arr = JSONArray(prefs.getString("pephan_custom_hai_khoans", "[]") ?: "[]")
         for (i in 0 until arr.length()) {
             val obj = arr.optJSONObject(i) ?: continue
@@ -367,6 +367,7 @@ private fun getCustomJobLabelFAB(prefs: SharedPreferences, key: String): String 
     } catch (_: Throwable) {
         key
     }
+}
 
 private fun getCustomJobCalcTypeFAB(prefs: SharedPreferences, key: String?): String? {
     if (key.isNullOrEmpty() || key == "lam_cong" || key == "hai_ca_phe" || key == "hai_tieu") return null

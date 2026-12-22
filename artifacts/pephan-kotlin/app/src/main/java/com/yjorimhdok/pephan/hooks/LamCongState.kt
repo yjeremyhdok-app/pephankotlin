@@ -109,8 +109,8 @@ class LamCongStateHolder(
     private fun todayKey(): String =
         SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
 
-    private fun isNextCalendarDate(previous: String, next: String): Boolean =
-        try {
+    private fun isNextCalendarDate(previous: String, next: String): Boolean {
+        return try {
             val fmt = SimpleDateFormat("yyyy-MM-dd", Locale.US).apply { timeZone = TimeZone.getTimeZone("UTC") }
             val date = fmt.parse(previous.take(10)) ?: return false
             val cal = Calendar.getInstance(TimeZone.getTimeZone("UTC")).apply {
@@ -121,6 +121,7 @@ class LamCongStateHolder(
         } catch (_: Throwable) {
             false
         }
+    }
 
     private fun parseAttendance(raw: String?): MutableMap<String, DayRecord> {
         val out = linkedMapOf<String, DayRecord>()
@@ -225,8 +226,8 @@ class LamCongStateHolder(
             }
         }.toString()
 
-    private fun loadPeriods(uid: String, wid: String, gid: String, jobType: String?): List<WorkPeriod> =
-        try {
+    private fun loadPeriods(uid: String, wid: String, gid: String, jobType: String?): List<WorkPeriod> {
+        return try {
             val key = if (isSeparateAttendanceJob(jobType)) {
                 workerKeys.khoanPeriods(jobType!!, uid, wid, gid)
             } else {
@@ -286,6 +287,7 @@ class LamCongStateHolder(
         } catch (_: Throwable) {
             emptyList()
         }
+    }
 
     var attendance: Map<String, DayRecord> by mutableStateOf(
         loadAttendance(getUid(), getWid(), getGid(), appState.jobType),
