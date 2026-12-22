@@ -1798,7 +1798,1116 @@ private fun CombineHistory(prefs: SharedPreferences, combineMode: HistCombineMod
 
 // ── Main HistoryPage ──
 
+private fun buildHistoryExportReport(
+    prefs: SharedPreferences,
+    reportMonthKey: String,
+    isCustomJob: Boolean,
+    jobType: String?,
+    selectedPrice: Double?,
+    workerName: String,
+    ownerName: String,
+    workers: List<LocalWorker>,
+    adminSalary: Int,
+    overtimeRate: Int,
+    visibleMergedEntries: List<HistMergedEntry>,
+    t: (String) -> String,
+): String {
+    val parts = reportMonthKey.split("-")
+    val rYear = parts.getOrNull(0)?.toIntOrNull() ?: 2026
+    val rMonth = parts.getOrNull(1)?.toIntOrNull() ?: 1
+    val jobLabel = when {
+        isCustomJob && jobType != null -> histGetCustomJobLabel(prefs, jobType)
+        jobType == "hai_tieu" -> "Hái tiêu"
+        else -> "Hái cà phê"
+    }
+    val ct = if (isCustomJob && jobType != null) histGetCalcTypeForJob(prefs, jobType) else null
+    val monthItems = visibleMergedEntries.filter { it.date.startsWith(reportMonthKey) }.sortedBy { it.date }
+    var totalVal = 0.0
+    var totalBagsExp = 0.0
+    var totalInc = 0.0
+    var workedDays = 0
+
+    var teamCount = 1
+    if (ct == "sao_hecta" && isCustomJob && jobType != null) {
+        val fk = monthItems.filterIsInstance<HistMergedEntry.Khoan>().firstOrNull()
+        if (fk != null) {
+            teamCount = histLoadKhoanExtra(prefs, jobType, fk.record.workerId, fk.record.gardenOwnerId, fk.record.date, ct).workerCount ?: 1
+        }
+    }
+
+    val lines = mutableListOf(
+        "📋 BÁO CÁO THÁNG $rMonth/$rYear",
+        "👷 Công nhân: ${if (ct == "sao_hecta") "Đội $teamCount người" else workerName}",
+        "🌿 ${if (isCustomJob) "Chủ làm" else "Chủ vườn"}: $ownerName",
+        "💼 Công việc: $jobLabel",
+        "─────────────────",
+    )
+
+    for (item in monthItems) {
+        val dStr = histFmtDm(item.date)
+        when (item) {
+            is HistMergedEntry.Khoan -> {
+                val rec = item.record
+                val extra = if (isCustomJob && jobType != null) histLoadKhoanExtra(prefs, jobType, rec.workerId, rec.gardenOwnerId, rec.date, ct) else HistKhoanExtra()
+                val valStr: String
+                val dayInc: Double
+                var extraLine: String? = null
+                if (isCustomJob && (ct == "ho" || ct == "bao" || ct == "san_luong_kg")) {
+                    val hc = extra.holeCount ?: rec.totalKg
+                    val hoUnit = when (ct) { "bao" -> "bao"; "san_luong_kg" -> "kg"; else -> "hố" }
+                    dayInc = histCalcKhoanIncome(extra, ct, selectedPrice)
+                    valStr = "${histFmtNum(hc)} $hoUnit"
+                    totalVal += hc
+                } else if (isCustomJob && ct == "sao_hecta") {
+                    val av = extra.areaValue ?: rec.totalKg
+                    val ppa = extra.pricePerArea ?: 0.0
+                    val wc = max(1, extra.workerCount ?: 1)
+                    val per = histCalcKhoanIncome(extra, ct, selectedPrice)
+                    val gross = per * wc
+                    dayInc = gross
+                    valStr = "${histFmtNum(av)} sào · ${if (ppa > 0.0) histFmtNum(ppa) else "?"}k/sào · $wc người"
+                    totalVal += av
+                    if (gross > 0.0) {
+                        extraLine = "   Tổng: ${histFmtVnd(gross / 1000.0)}k đ · Mỗi người: ${histFmtVnd(per / 1000.0)}k đ"
+                    }
+                } else {
+                    val p = getRecordPrice(rec, selectedPrice)
+                    val cc = getRecordCoopCount(rec)
+                    val pNames = getRecordPartnerIds(rec).mapNotNull { id -> workers.find { it.id == id }?.name }
+                    dayInc = if (p > 0.0) round((rec.totalKg * p * 1000.0) / cc) else 0.0
+                    val recBags = getRecordTotalBags(rec)
+                    valStr = "${histFmtNum(rec.totalKg)} kg" +
+                        (if (recBags > 0.0) " (${formatBagCount(recBags)} ${t("bao_unit")})" else "") +
+                        (if (cc > 1) " · Hợp tác${if (pNames.isNotEmpty()) " cùng ${pNames.joinToString(", ")}" else ""} (÷$cc)" else "")
+                    totalVal += rec.totalKg
+                    totalBagsExp += recBags
+                }
+                workedDays++
+                totalInc += dayInc + item.secIncome
+                val incStr = if (dayInc > 0.0 && extraLine == null) " · ${histFmtVnd(dayInc / 1000.0)}k đ" else ""
+                lines.add("✅ $dStr: $valStr$incStr")
+                if (extraLine != null) lines.add(extraLine)
+            }
+            is HistMergedEntry.Ngay -> {
+                val entry = item.entry
+                if (entry.status == DayStatus.Worked) {
+                    val wc = entry.workerCount ?: 1
+                    val sal = entry.adminSalarySnapshot ?: adminSalary.toDouble()
+                    val ot = entry.overtimeRateSnapshot ?: overtimeRate.toDouble()
+                    val inc = calcSlotsTotalIncome(prefs, item.date, wc, sal, ot).takeIf { it > 0.0 }
+                        ?: (calcDayIncome(sal, ot, entry.overtimeHours, entry.customHours) * wc)
+                    workedDays++
+                    totalInc += inc
+                    lines.add("✅ $dStr: ${histFmtVnd(inc / 1000.0)}k đ")
+                } else {
+                    lines.add("❌ $dStr: Nghỉ")
+                }
+            }
+            is HistMergedEntry.SecOnly -> {}
+        }
+    }
+    if (ct != "sao_hecta") {
+        lines.add("─────────────────")
+        lines.add("📅 Ngày làm: $workedDays ngày")
+        if (totalVal > 0.0) {
+            val unit = when (ct) { "bao" -> "bao"; "ho" -> "hố"; else -> "kg" }
+            lines.add("📦 Tổng: ${histFmtNum(totalVal)} $unit" + if (totalBagsExp > 0.0) " · ${formatBagCount(totalBagsExp)} ${t("bao_unit")}" else "")
+        }
+        if (totalInc > 0.0) lines.add("💰 Thu nhập: ${histFmtVnd(totalInc / 1000.0)}k đ")
+    }
+    return lines.joinToString("\n")
+}
+
+@Composable
+private fun HistoryNoWorkerCard(isCustomJob: Boolean, t: (String) -> String) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 40.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .widthIn(max = 384.dp)
+                .clip(RoundedCornerShape(30.dp))
+                .background(CN.surface)
+                .padding(32.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Box(Modifier.size(64.dp).clip(CircleShape).background(CN.well), contentAlignment = Alignment.Center) {
+                IcoInbox(size = 32.dp, tint = CN.secondary)
+            }
+            Spacer(Modifier.height(16.dp))
+            Text(
+                if (isCustomJob) t("no_worker_title_khoan") else t("no_worker_title"),
+                fontFamily = CornerNookFonts.Rounded,
+                fontWeight = FontWeight.Black,
+                fontSize = 20.sp,
+                color = CN.ink,
+                textAlign = TextAlign.Center,
+            )
+            Spacer(Modifier.height(8.dp))
+            Text(
+                if (isCustomJob) t("no_worker_body_khoan") else t("no_worker_body"),
+                fontFamily = CornerNookFonts.Body,
+                fontSize = 14.sp,
+                color = CN.secondary,
+                textAlign = TextAlign.Center,
+            )
+        }
+    }
+}
+
+@Composable
+private fun HistoryHeader(
+    prefs: SharedPreferences,
+    isCustomJob: Boolean,
+    isHarvestJob: Boolean,
+    jobType: String?,
+    hasEntries: Boolean,
+    onExport: () -> Unit,
+    t: (String) -> String,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.Top,
+    ) {
+        Column {
+            Text(
+                if (isCustomJob) t("history_title_lc") else t("history_title_hai"),
+                fontFamily = CornerNookFonts.Rounded,
+                fontWeight = FontWeight.Black,
+                fontSize = 28.sp,
+                lineHeight = 32.sp,
+                color = CN.ink,
+            )
+            if (hasEntries) {
+                Row(
+                    modifier = Modifier
+                        .padding(top = 8.dp)
+                        .clip(CircleShape)
+                        .background(CN.ink)
+                        .clickable(onClick = onExport)
+                        .padding(horizontal = 14.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    HFileText(14.dp, CN.surface)
+                    Text(t("export_report_btn"), fontFamily = CornerNookFonts.Rounded, fontWeight = FontWeight.ExtraBold, fontSize = 12.sp, color = CN.surface)
+                }
+            }
+        }
+        if (isCustomJob && jobType != null) {
+            Row(
+                modifier = Modifier.padding(top = 4.dp).clip(CircleShape).background(CN.surface).padding(horizontal = 12.dp, vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                IconKhoan(size = 14.dp, tint = CN.ink)
+                Text(histGetCustomJobLabel(prefs, jobType), fontFamily = CornerNookFonts.Rounded, fontWeight = FontWeight.Bold, fontSize = 11.sp, color = CN.ink)
+            }
+        } else if (isHarvestJob) {
+            Box(modifier = Modifier.padding(top = 4.dp)) {
+                JobTypeBadge(jobType = jobType)
+            }
+        }
+    }
+}
+
+@Composable
+private fun HistoryClosedPeriodsSection(
+    prefs: SharedPreferences,
+    periods: List<WorkPeriod>,
+    mergedEntries: List<HistMergedEntry>,
+    selectedPeriodId: String,
+    isCustomJob: Boolean,
+    selectedPrice: Double?,
+    gardenOwners: List<LocalGardenOwner>,
+    workers: List<LocalWorker>,
+    onSelectPeriod: (String) -> Unit,
+    t: (String) -> String,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text(
+            t("period_history_section"),
+            fontFamily = CornerNookFonts.Rounded,
+            fontWeight = FontWeight.Bold,
+            fontSize = 12.sp,
+            color = CN.secondary,
+            modifier = Modifier.padding(horizontal = 4.dp),
+        )
+        periods.reversed().forEach { period ->
+            val periodEntries = mergedEntries.filter { periodContainsDate(period, it.date) }
+            val isOpen = selectedPeriodId == period.id
+            val chevronAngle by animateFloatAsState(if (isOpen) 180f else 0f, label = "hpChev")
+            Column(modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(26.dp)).background(CN.surface)) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(if (isOpen) CN.ink else CN.surface)
+                        .clickable { onSelectPeriod(if (isOpen) "current" else period.id) }
+                        .padding(horizontal = 16.dp, vertical = 14.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Box(Modifier.size(10.dp).clip(CircleShape).background(if (isOpen) CN.accent else CN.secondary))
+                        Text(
+                            text = "${histFmtDmy(period.startDate)} – ${histFmtDmy(period.endDate)}",
+                            fontFamily = CornerNookFonts.Rounded,
+                            fontWeight = FontWeight.ExtraBold,
+                            fontSize = 14.sp,
+                            color = if (isOpen) CN.surface else CN.ink,
+                        )
+                    }
+                    HChevronDown(16.dp, if (isOpen) CN.surface else CN.ink, Modifier.rotate(chevronAngle))
+                }
+                if (isOpen) {
+                    Column(
+                        modifier = Modifier.fillMaxWidth().padding(start = 8.dp, end = 8.dp, top = 4.dp, bottom = 8.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        if (periodEntries.isEmpty()) {
+                            Text(t("no_data"), fontSize = 12.sp, color = CN.tertiary, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(vertical = 16.dp))
+                        } else {
+                            periodEntries.forEach { item ->
+                                HarvestPeriodEntryPreview(
+                                    prefs = prefs,
+                                    item = item,
+                                    isCustomJob = isCustomJob,
+                                    selectedPrice = selectedPrice,
+                                    gardenOwners = gardenOwners,
+                                    workers = workers,
+                                    t = t,
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun HistorySecOnlyCard(
+    item: HistMergedEntry.SecOnly,
+    t: (String) -> String,
+) {
+    val dateObj = histParseDate(item.date)
+    val sec = item.secJob
+    val secTotal = calcSecondaryTotal(sec.columns)
+    val secInc = if (sec.price != null && secTotal > 0.0) secTotal * sec.price * 1000.0 else 0.0
+    Column(modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(26.dp)).background(CN.surface)) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(16.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.Top,
+        ) {
+            Column {
+                Text(getDayName(dateObj, t), fontFamily = CornerNookFonts.Rounded, fontWeight = FontWeight.ExtraBold, fontSize = 17.sp, color = CN.ink)
+                Text(histFmtDmy(item.date), fontFamily = CornerNookFonts.Body, fontWeight = FontWeight.SemiBold, fontSize = 12.sp, color = CN.secondary)
+            }
+            Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Row(
+                    modifier = Modifier.clip(CircleShape).background(CN.accentSoft).padding(horizontal = 10.dp, vertical = 2.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    HLayers(12.dp, CN.accent)
+                    Text(sec.name?.takeIf { it.isNotEmpty() } ?: t("secondary_job_label"), fontFamily = CornerNookFonts.Rounded, fontWeight = FontWeight.Bold, fontSize = 11.sp, color = CN.accent)
+                }
+                Text("${histFmtNum(secTotal)} kg", fontFamily = CornerNookFonts.Rounded, fontWeight = FontWeight.Black, fontSize = 24.sp, color = CN.ink)
+                if (secInc > 0.0) Text("${histFmtVnd(secInc)} đ", fontFamily = CornerNookFonts.Body, fontWeight = FontWeight.Bold, fontSize = 12.sp, color = CN.secondary)
+            }
+        }
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, bottom = 12.dp).clip(RoundedCornerShape(20.dp)).background(CN.well).padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            sec.columns.forEachIndexed { ci, col ->
+                Row(
+                    modifier = Modifier.horizontalScroll(rememberScrollState()),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Text("${ci + 1}", fontFamily = CornerNookFonts.Rounded, fontWeight = FontWeight.Bold, fontSize = 11.sp, color = CN.secondary, modifier = Modifier.width(16.dp), textAlign = TextAlign.Center)
+                    col.forEach { v ->
+                        Box(Modifier.width(36.dp).height(28.dp).clip(RoundedCornerShape(10.dp)).background(CN.surface), contentAlignment = Alignment.Center) {
+                            Text(if (v > 0.0) histFmtNum(v) else "-", fontFamily = CornerNookFonts.Rounded, fontWeight = FontWeight.Bold, fontSize = 12.sp, color = CN.ink)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun HistoryNgayCard(
+    prefs: SharedPreferences,
+    item: HistMergedEntry.Ngay,
+    isCustomJob: Boolean,
+    workerId: Int,
+    gardenOwnerId: Int?,
+    adminSalary: Int,
+    overtimeRate: Int,
+    t: (String) -> String,
+) {
+    val entry = item.entry
+    val isWorked = entry.status == DayStatus.Worked
+    val dateObj = histParseDate(item.date)
+    val wc = entry.workerCount ?: 1
+    val sal = entry.adminSalarySnapshot ?: adminSalary.toDouble()
+    val ot = entry.overtimeRateSnapshot ?: overtimeRate.toDouble()
+    val inc = if (isWorked) {
+        calcSlotsTotalIncome(prefs, item.date, wc, sal, ot).takeIf { it > 0.0 }
+            ?: (calcDayIncome(sal, ot, entry.overtimeHours, entry.customHours) * wc)
+    } else 0.0
+    Column(modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(26.dp)).background(CN.surface)) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(16.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.Top,
+        ) {
+            Column {
+                Text(getDayName(dateObj, t), fontFamily = CornerNookFonts.Rounded, fontWeight = FontWeight.ExtraBold, fontSize = 17.sp, color = CN.ink)
+                Text(histFmtDmy(item.date), fontFamily = CornerNookFonts.Body, fontWeight = FontWeight.SemiBold, fontSize = 12.sp, color = CN.secondary)
+            }
+            Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Row(
+                    modifier = Modifier.clip(CircleShape).background(CN.well).padding(horizontal = 10.dp, vertical = 2.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    IconLich(size = 12.dp, tint = CN.ink)
+                    Text(if (isCustomJob) t("badge_lam_ngay") else t("badge_hai_ngay"), fontFamily = CornerNookFonts.Rounded, fontWeight = FontWeight.Bold, fontSize = 11.sp, color = CN.ink)
+                }
+                if (isWorked) {
+                    Row(
+                        modifier = Modifier.clip(CircleShape).background(CN.ink).padding(horizontal = 10.dp, vertical = 2.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        HCheckCircle(12.dp, CN.surface)
+                        Text(t("status_worked"), fontFamily = CornerNookFonts.Rounded, fontWeight = FontWeight.Bold, fontSize = 11.sp, color = CN.surface)
+                    }
+                } else {
+                    Box(Modifier.clip(CircleShape).background(CN.accentSoft).padding(horizontal = 10.dp, vertical = 2.dp)) {
+                        Text(t("status_absent"), fontFamily = CornerNookFonts.Rounded, fontWeight = FontWeight.Bold, fontSize = 11.sp, color = CN.accent)
+                    }
+                }
+            }
+        }
+        if (isWorked) {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, bottom = 12.dp).clip(RoundedCornerShape(20.dp)).background(CN.well).padding(horizontal = 14.dp, vertical = 12.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    if (!entry.workerName.isNullOrEmpty()) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            WorkerFabIcon(prefs, 20.dp, workerId)
+                            Text(entry.workerName, fontFamily = CornerNookFonts.Body, fontWeight = FontWeight.Bold, fontSize = 12.sp, color = CN.ink)
+                        }
+                    }
+                    if (!entry.gardenOwnerName.isNullOrEmpty()) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            OwnerFabIcon(prefs, 20.dp, onWell = true, ownerId = gardenOwnerId)
+                            Text(entry.gardenOwnerName, fontFamily = CornerNookFonts.Body, fontWeight = FontWeight.Bold, fontSize = 12.sp, color = CN.ink)
+                        }
+                    }
+                    if (entry.overtimeHours > 0.0) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                            IconLichSu(size = 12.dp, tint = CN.secondary)
+                            Text("${histFmtNum(entry.overtimeHours)}${t("ot_hour_unit")} ${t("overtime_btn")}", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = CN.secondary)
+                        }
+                    }
+                }
+                Text("${histFmtVnd(inc)} đ", fontFamily = CornerNookFonts.Rounded, fontWeight = FontWeight.Black, fontSize = 15.sp, color = CN.ink)
+            }
+        }
+    }
+}
+
 @OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun HistoryKhoanHeader(
+    dateObj: Date,
+    recordDate: String,
+    isCustomJob: Boolean,
+    ct: String?,
+    extra: HistKhoanExtra,
+    draftTotalKg: Double,
+    draftTotalBags: Double,
+    coopCount: Int,
+    grossKgIncome: Double,
+    income: Double,
+    hoWorkers: Int,
+    saoWorkers: Int,
+    saoPrice: Double?,
+    pph: Double?,
+    t: (String) -> String,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 8.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.Top,
+    ) {
+        Column {
+            Text(getDayName(dateObj, t), fontFamily = CornerNookFonts.Rounded, fontWeight = FontWeight.ExtraBold, fontSize = 18.sp, color = CN.ink)
+            Text(histFmtDmy(recordDate), fontFamily = CornerNookFonts.Body, fontWeight = FontWeight.SemiBold, fontSize = 12.sp, color = CN.secondary)
+            if (coopCount > 1) {
+                Row(
+                    modifier = Modifier.padding(top = 6.dp).clip(CircleShape).background(CN.accentSoft).padding(horizontal = 10.dp, vertical = 2.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    IcoHopTac(size = 12.dp, tint = CN.accent)
+                    Text("${t("coop_badge")} · ÷$coopCount", fontFamily = CornerNookFonts.Rounded, fontWeight = FontWeight.ExtraBold, fontSize = 10.5.sp, color = CN.accent)
+                }
+            }
+        }
+        Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Row(
+                modifier = Modifier.clip(CircleShape).background(CN.well).padding(horizontal = 10.dp, vertical = 2.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                IconKhoan(size = 12.dp, tint = CN.ink)
+                Text(if (isCustomJob) t("badge_lam_khoan") else t("badge_hai_khoan"), fontFamily = CornerNookFonts.Rounded, fontWeight = FontWeight.Bold, fontSize = 11.sp, color = CN.ink)
+            }
+            if (isCustomJob && ct != null) {
+                val labelKey = when (ct) {
+                    "ho" -> "calc_type_label_ho"
+                    "sao_hecta" -> "calc_type_label_sao"
+                    "bao" -> "calc_type_label_bao"
+                    "san_luong_kg" -> "calc_type_label_sl_kg"
+                    else -> "calc_type_label_kg"
+                }
+                Box(Modifier.clip(CircleShape).background(CN.well).padding(horizontal = 10.dp, vertical = 2.dp)) {
+                    Text(t(labelKey), fontFamily = CornerNookFonts.Rounded, fontWeight = FontWeight.Bold, fontSize = 11.sp, color = CN.secondary)
+                }
+            }
+            when (ct) {
+                "ho", "bao", "san_luong_kg" -> {
+                    val hc = extra.holeCount ?: draftTotalKg
+                    val hoUnit = when (ct) { "bao" -> t("bao_unit"); "san_luong_kg" -> "kg"; else -> t("ho_unit") }
+                    Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(histFmtNum(hc), fontFamily = CornerNookFonts.Rounded, fontWeight = FontWeight.Black, fontSize = 26.sp, lineHeight = 26.sp, color = CN.ink)
+                        Text(hoUnit, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = CN.secondary)
+                    }
+                }
+                "sao_hecta" -> {
+                    val av = extra.areaValue ?: draftTotalKg
+                    Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(histFmtNum(av), fontFamily = CornerNookFonts.Rounded, fontWeight = FontWeight.Black, fontSize = 26.sp, lineHeight = 26.sp, color = CN.ink)
+                        Text(t("sao_unit"), fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = CN.secondary)
+                    }
+                }
+                else -> {
+                    Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(histFmtNum(draftTotalKg), fontFamily = CornerNookFonts.Rounded, fontWeight = FontWeight.Black, fontSize = 26.sp, lineHeight = 26.sp, color = CN.ink)
+                        Text("kg", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = CN.secondary)
+                    }
+                    if (draftTotalBags > 0.0) {
+                        Box(Modifier.clip(CircleShape).background(CN.accentSoft).padding(horizontal = 10.dp, vertical = 2.dp)) {
+                            Text("${formatBagCount(draftTotalBags)} ${t("bao_unit")}", fontFamily = CornerNookFonts.Rounded, fontWeight = FontWeight.ExtraBold, fontSize = 11.sp, color = CN.accent)
+                        }
+                    }
+                }
+            }
+            if ((ct == "ho" || ct == "bao" || ct == "san_luong_kg") && pph != null && pph > 0.0) {
+                val hoUnit = when (ct) { "bao" -> t("bao_unit"); "san_luong_kg" -> "kg"; else -> t("ho_unit") }
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Box(Modifier.clip(CircleShape).background(CN.well).padding(horizontal = 10.dp, vertical = 2.dp)) {
+                        Text("1 $hoUnit = ${histFmtNum(pph)}k", fontFamily = CornerNookFonts.Rounded, fontWeight = FontWeight.Bold, fontSize = 11.sp, color = CN.text)
+                    }
+                    if (hoWorkers > 1) {
+                        Row(
+                            modifier = Modifier.clip(CircleShape).background(CN.well).padding(horizontal = 10.dp, vertical = 2.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        ) {
+                            HUsers(12.dp, CN.ink)
+                            Text("${t("lam_chung_badge")} · $hoWorkers ${t("worker_unit_person")}", fontFamily = CornerNookFonts.Rounded, fontWeight = FontWeight.Bold, fontSize = 11.sp, color = CN.ink)
+                        }
+                    }
+                }
+            }
+            if (ct == "sao_hecta" && saoPrice != null && saoPrice > 0.0) {
+                Text("${histFmtNum(saoPrice)}k/${t("sao_unit")} · $saoWorkers ${t("n_workers_unit")}", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = CN.secondary)
+            }
+            if (ct == "sao_hecta" && saoPrice != null && saoPrice > 0.0 && saoWorkers > 1) {
+                Text("${t("tong_label")}: ${histFmtVnd(income * saoWorkers)} đ", fontSize = 12.sp, color = CN.tertiary)
+            }
+            if ((ct == "ho" || ct == "bao" || ct == "san_luong_kg") && hoWorkers > 1 && income > 0.0) {
+                Text("${t("tong_label")}: ${histFmtVnd(income * hoWorkers)} đ", fontSize = 12.sp, color = CN.tertiary)
+            }
+            if ((!isCustomJob || ct == "kg" || ct == null) && coopCount > 1 && grossKgIncome > 0.0) {
+                Text("${t("coop_gross_label")}: ${histFmtVnd(grossKgIncome)} đ ÷ $coopCount", fontSize = 12.sp, color = CN.tertiary)
+            }
+            if (income > 0.0) {
+                val showPerPerson = (ct == "sao_hecta" && saoWorkers > 1) ||
+                    ((ct == "ho" || ct == "bao" || ct == "san_luong_kg") && hoWorkers > 1) ||
+                    ((!isCustomJob || ct == "kg" || ct == null) && coopCount > 1)
+                Text(
+                    text = (if (showPerPerson) "${t("per_person_label")}: " else "") + "${histFmtVnd(income)} đ",
+                    fontFamily = CornerNookFonts.Rounded,
+                    fontWeight = FontWeight.Black,
+                    fontSize = 15.sp,
+                    color = CN.ink,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun HistoryKhoanColumnsGrid(
+    activeCols: List<List<Double>>,
+    activeColBags: List<Double>,
+    isEditing: Boolean,
+    draftColumns: List<List<Double>>,
+    draftColBags: List<Double>,
+    onDraftColumnsChange: (List<List<Double>>) -> Unit,
+    onDraftColBagsChange: (List<Double>) -> Unit,
+    t: (String) -> String,
+) {
+    Column(modifier = Modifier.padding(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        activeCols.forEachIndexed { cIdx, col ->
+            val colBag = activeColBags.getOrNull(cIdx) ?: 0.0
+            Column(
+                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(CN.well).padding(12.dp),
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text("${t("col_label")} ${cIdx + 1}", fontFamily = CornerNookFonts.Rounded, fontWeight = FontWeight.ExtraBold, fontSize = 12.sp, color = CN.secondary)
+                    if (isEditing) {
+                        Row(
+                            modifier = Modifier.clip(CircleShape).background(CN.surface).padding(horizontal = 4.dp, vertical = 2.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        ) {
+                            Box(
+                                modifier = Modifier.size(24.dp).alpha(if (colBag <= 0.0) 0.35f else 1f).clip(CircleShape).background(CN.well).clickable(enabled = colBag > 0.0) {
+                                    val next = normalizeColBags(draftColumns.size, draftColBags).toMutableList()
+                                    next[cIdx] = normalizeColBagValue(next[cIdx] - 0.5)
+                                    onDraftColBagsChange(next)
+                                },
+                                contentAlignment = Alignment.Center,
+                            ) { HMinus(12.dp, CN.ink) }
+                            Text("${formatBagCount(colBag)} ${t("bao_unit")}", fontFamily = CornerNookFonts.Rounded, fontWeight = FontWeight.Black, fontSize = 11.sp, color = if (colBag > 0.0) CN.accent else CN.secondary, modifier = Modifier.padding(horizontal = 4.dp))
+                            Box(
+                                modifier = Modifier.size(24.dp).alpha(if (colBag >= MAX_COL_BAGS) 0.35f else 1f).clip(CircleShape).background(CN.ink).clickable(enabled = colBag < MAX_COL_BAGS) {
+                                    val next = normalizeColBags(draftColumns.size, draftColBags).toMutableList()
+                                    next[cIdx] = normalizeColBagValue(next[cIdx] + 0.5)
+                                    onDraftColBagsChange(next)
+                                },
+                                contentAlignment = Alignment.Center,
+                            ) { HPlus(12.dp, CN.surface) }
+                        }
+                    } else if (colBag > 0.0) {
+                        Box(Modifier.clip(CircleShape).background(CN.accentSoft).padding(horizontal = 8.dp, vertical = 2.dp)) {
+                            Text("${formatBagCount(colBag)} ${t("bao_unit")}", fontFamily = CornerNookFonts.Rounded, fontWeight = FontWeight.ExtraBold, fontSize = 10.sp, color = CN.accent)
+                        }
+                    }
+                }
+                val rows = (col.size + 4) / 5
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    for (r in 0 until rows) {
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            for (k in 0 until 5) {
+                                val rIdx = r * 5 + k
+                                if (rIdx >= col.size) {
+                                    Spacer(Modifier.weight(1f).aspectRatio(1f))
+                                } else {
+                                    val v = col[rIdx]
+                                    if (isEditing) {
+                                        val txt = if (v > 0.0) histFmtNum(v) else ""
+                                        Box(
+                                            modifier = Modifier
+                                                .weight(1f)
+                                                .aspectRatio(1f)
+                                                .clip(RoundedCornerShape(12.dp))
+                                                .background(CN.surface)
+                                                .border(2.dp, CN.ink, RoundedCornerShape(12.dp)),
+                                            contentAlignment = Alignment.Center,
+                                        ) {
+                                            BasicTextField(
+                                                value = txt,
+                                                onValueChange = { raw ->
+                                                    val digits = raw.filter(Char::isDigit)
+                                                    val next = draftColumns.map { it.toMutableList() }
+                                                    next[cIdx][rIdx] = digits.toDoubleOrNull() ?: 0.0
+                                                    onDraftColumnsChange(next)
+                                                },
+                                                singleLine = true,
+                                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                                textStyle = TextStyle(fontFamily = CornerNookFonts.Rounded, fontWeight = FontWeight.Black, fontSize = 12.sp, color = CN.ink, textAlign = TextAlign.Center),
+                                                cursorBrush = SolidColor(CN.ink),
+                                                modifier = Modifier.fillMaxWidth(),
+                                            )
+                                        }
+                                    } else {
+                                        Box(
+                                            modifier = Modifier
+                                                .weight(1f)
+                                                .aspectRatio(1f)
+                                                .clip(RoundedCornerShape(12.dp))
+                                                .background(CN.surface),
+                                            contentAlignment = Alignment.Center,
+                                        ) {
+                                            Text(if (v > 0.0) histFmtNum(v) else "-", fontFamily = CornerNookFonts.Rounded, fontWeight = FontWeight.Bold, fontSize = 12.sp, color = CN.ink)
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun HistoryKhoanSecondaryJob(
+    secJob: SecondaryJobData,
+    isEditing: Boolean,
+    isEditingSec: Boolean,
+    draftSecColumns: List<List<Double>>,
+    onStartEditSec: () -> Unit,
+    onCancelEditSec: () -> Unit,
+    onDraftSecColumnsChange: (List<List<Double>>) -> Unit,
+    onSaveSec: () -> Unit,
+    t: (String) -> String,
+) {
+    val activeSecCols = if (isEditingSec) draftSecColumns else secJob.columns
+    val secTotal = calcSecondaryTotal(activeSecCols)
+    val secInc = if (secJob.price != null && secTotal > 0.0) secTotal * secJob.price * 1000.0 else 0.0
+    Column(
+        modifier = Modifier.fillMaxWidth().padding(top = 12.dp).clip(RoundedCornerShape(22.dp)).background(CN.well).padding(14.dp),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                HLayers(14.dp, CN.accent)
+                Text(secJob.name?.takeIf { it.isNotEmpty() } ?: t("secondary_job_label"), fontFamily = CornerNookFonts.Rounded, fontWeight = FontWeight.ExtraBold, fontSize = 12.sp, color = CN.ink)
+            }
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (secInc > 0.0) Text("${histFmtVnd(secInc)} đ", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = CN.secondary)
+                Text("${histFmtNum(secTotal)} kg", fontFamily = CornerNookFonts.Rounded, fontWeight = FontWeight.Black, fontSize = 14.sp, color = CN.ink)
+                if (!isEditingSec && !isEditing) {
+                    Box(
+                        modifier = Modifier.size(28.dp).clip(CircleShape).background(CN.surface).clickable(onClick = onStartEditSec),
+                        contentAlignment = Alignment.Center,
+                    ) { HEdit2(12.dp, CN.ink) }
+                }
+            }
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            activeSecCols.forEachIndexed { ci, col ->
+                Row(
+                    modifier = Modifier.horizontalScroll(rememberScrollState()),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Text("${ci + 1}", fontFamily = CornerNookFonts.Rounded, fontWeight = FontWeight.Bold, fontSize = 11.sp, color = CN.secondary, modifier = Modifier.width(16.dp), textAlign = TextAlign.Center)
+                    col.forEachIndexed { ri, v ->
+                        if (isEditingSec) {
+                            Box(
+                                modifier = Modifier.width(40.dp).height(36.dp).clip(RoundedCornerShape(12.dp)).background(CN.surface).border(2.dp, CN.ink, RoundedCornerShape(12.dp)),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                BasicTextField(
+                                    value = if (v > 0.0) histFmtNum(v) else "",
+                                    onValueChange = { raw ->
+                                        val digits = raw.filter(Char::isDigit)
+                                        val next = draftSecColumns.map { it.toMutableList() }
+                                        next[ci][ri] = digits.toDoubleOrNull() ?: 0.0
+                                        onDraftSecColumnsChange(next)
+                                    },
+                                    singleLine = true,
+                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                    textStyle = TextStyle(fontFamily = CornerNookFonts.Rounded, fontWeight = FontWeight.Black, fontSize = 14.sp, color = CN.ink, textAlign = TextAlign.Center),
+                                    cursorBrush = SolidColor(CN.ink),
+                                    modifier = Modifier.fillMaxWidth(),
+                                )
+                            }
+                        } else {
+                            Box(Modifier.width(36.dp).height(28.dp).clip(RoundedCornerShape(10.dp)).background(CN.surface), contentAlignment = Alignment.Center) {
+                                Text(if (v > 0.0) histFmtNum(v) else "-", fontFamily = CornerNookFonts.Rounded, fontWeight = FontWeight.Bold, fontSize = 12.sp, color = CN.ink)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        if (isEditingSec) {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(top = 10.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+            ) {
+                Row(
+                    modifier = Modifier.clip(CircleShape).background(CN.surface).clickable {
+                        onDraftSecColumnsChange(draftSecColumns + listOf(listOf(0.0, 0.0, 0.0, 0.0, 0.0)))
+                    }.padding(horizontal = 12.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    HPlus(12.dp, CN.ink)
+                    Text(t("col_label"), fontFamily = CornerNookFonts.Rounded, fontWeight = FontWeight.Bold, fontSize = 12.sp, color = CN.ink)
+                }
+                Row(
+                    modifier = Modifier.clip(CircleShape).background(CN.surface).clickable(onClick = onCancelEditSec).padding(horizontal = 14.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    HX(12.dp, CN.text)
+                    Text(t("cancel_btn"), fontFamily = CornerNookFonts.Rounded, fontWeight = FontWeight.Bold, fontSize = 12.sp, color = CN.text)
+                }
+                Row(
+                    modifier = Modifier.clip(CircleShape).background(CN.accent).clickable(onClick = onSaveSec).padding(horizontal = 16.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    HCheck(12.dp, CN.surface)
+                    Text(t("update_btn"), fontFamily = CornerNookFonts.Rounded, fontWeight = FontWeight.ExtraBold, fontSize = 12.sp, color = CN.surface)
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun HistoryKhoanCard(
+    prefs: SharedPreferences,
+    record: LocalRecord,
+    isCustomJob: Boolean,
+    workerId: Int,
+    gardenOwnerId: Int?,
+    selectedPrice: Double?,
+    gardenOwners: List<LocalGardenOwner>,
+    workers: List<LocalWorker>,
+    isEditing: Boolean,
+    draftColumns: List<List<Double>>,
+    draftColBags: List<Double>,
+    isEditingSec: Boolean,
+    draftSecColumns: List<List<Double>>,
+    secVersion: Int,
+    onDraftColumnsChange: (List<List<Double>>) -> Unit,
+    onDraftColBagsChange: (List<Double>) -> Unit,
+    onStartEdit: (LocalRecord) -> Unit,
+    onCancelEdit: () -> Unit,
+    onUpdateRecord: (LocalRecord, List<List<Double>>, List<Double>) -> Unit,
+    onDeleteRecord: (Int) -> Unit,
+    onStartEditSec: (Int, List<List<Double>>) -> Unit,
+    onCancelEditSec: () -> Unit,
+    onDraftSecColumnsChange: (List<List<Double>>) -> Unit,
+    onSaveSec: (LocalRecord, String, SecondaryJobData, List<List<Double>>) -> Unit,
+    t: (String) -> String,
+) {
+    val dateObj = histParseDate(record.date)
+    val gName = gardenOwners.find { it.id == record.gardenOwnerId }?.name ?: t("not_selected")
+    val wName = workers.find { it.id == record.workerId }?.name
+    val activeCols = if (isEditing) draftColumns else record.columns
+    val activeColBags = if (isEditing) normalizeColBags(draftColumns.size, draftColBags) else normalizeColBags(record.columns.size, record.colBags)
+    val draftTotalKg = if (isEditing) draftColumns.sumOf { it.sum() } else record.totalKg
+    val draftTotalBags = if (isEditing) computeTotalBags(activeColBags) else getRecordTotalBags(record)
+
+    val recJobType = record.jobType.orEmpty()
+    var ct: String? = if (isCustomJob && recJobType.isNotEmpty()) {
+        histGetCalcTypeForJob(prefs, recJobType) ?: record.calcType
+    } else record.calcType
+    if (ct == null && recJobType.isNotEmpty()) {
+        for (ctTry in listOf("san_luong_kg", "bao", "ho", "sao_hecta")) {
+            if (prefs.contains("pephan_khoan_extra_${recJobType}_${ctTry}_${record.workerId}_${record.gardenOwnerId}_${record.date}")) {
+                ct = ctTry
+                break
+            }
+        }
+    }
+    val extra = if ((isCustomJob || ct != null) && recJobType.isNotEmpty()) {
+        histLoadKhoanExtra(prefs, recJobType, record.workerId, record.gardenOwnerId, record.date, ct)
+    } else HistKhoanExtra()
+    val dayPrice = getRecordPrice(record, selectedPrice)
+    val coopCount = getRecordCoopCount(record)
+    val coopPartnerIds = getRecordPartnerIds(record)
+    val coopPartnerNames = coopPartnerIds.mapNotNull { id -> workers.find { it.id == id }?.name }
+    val grossKgIncome = if (dayPrice > 0.0) draftTotalKg * dayPrice * 1000.0 else 0.0
+    val income = if (isCustomJob && ct != null) histCalcKhoanIncome(extra, ct, selectedPrice) else round(grossKgIncome / coopCount)
+    val hoWorkers = if (ct == "ho" || ct == "bao" || ct == "san_luong_kg") {
+        max(1, extra.workerIds.size.takeIf { it > 0 } ?: extra.workerCount ?: 1)
+    } else 1
+    val saoWorkers = if (ct == "sao_hecta") max(1, extra.workerCount ?: 1) else 1
+    val saoPrice = if (ct == "sao_hecta") extra.pricePerArea else null
+    val pph = if (ct == "ho" || ct == "bao" || ct == "san_luong_kg") extra.pricePerHole else null
+
+    val coWorkerNames = if (extra.lamChung && recJobType.isNotEmpty()) {
+        histLoadHoSession(prefs, recJobType, record.date, ct).workerIds
+            .filter { it != record.workerId }
+            .mapNotNull { id -> workers.find { it.id == id }?.name }
+    } else emptyList()
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(28.dp))
+            .background(CN.surface)
+            .then(if (isEditing) Modifier.border(2.dp, CN.ink, RoundedCornerShape(28.dp)) else Modifier),
+    ) {
+        HistoryKhoanHeader(
+            dateObj = dateObj,
+            recordDate = record.date,
+            isCustomJob = isCustomJob,
+            ct = ct,
+            extra = extra,
+            draftTotalKg = draftTotalKg,
+            draftTotalBags = draftTotalBags,
+            coopCount = coopCount,
+            grossKgIncome = grossKgIncome,
+            income = income,
+            hoWorkers = hoWorkers,
+            saoWorkers = saoWorkers,
+            saoPrice = saoPrice,
+            pph = pph,
+            t = t,
+        )
+
+        Column(modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp)) {
+            if (wName != null) {
+                FlowRow(
+                    modifier = Modifier.padding(bottom = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        WorkerFabIcon(prefs, 24.dp, workerId)
+                        val lbl = when {
+                            ct == "sao_hecta" -> t("doi_lam_label")
+                            isCustomJob -> t("worker_label_khoan")
+                            else -> t("worker_label")
+                        }
+                        Text("$lbl: $wName", fontFamily = CornerNookFonts.Body, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = CN.ink)
+                    }
+                    if (extra.lamChung) {
+                        Row(
+                            modifier = Modifier.clip(CircleShape).background(CN.well).padding(horizontal = 10.dp, vertical = 2.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        ) {
+                            HUsers(12.dp, CN.ink)
+                            Text(t("lam_chung_badge"), fontFamily = CornerNookFonts.Rounded, fontWeight = FontWeight.Bold, fontSize = 11.sp, color = CN.ink)
+                        }
+                    }
+                    coWorkerNames.forEach { name ->
+                        Row(
+                            modifier = Modifier.clip(CircleShape).background(CN.well).padding(horizontal = 8.dp, vertical = 2.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        ) {
+                            HUser(12.dp, CN.text)
+                            Text(name, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = CN.text)
+                        }
+                    }
+                    if (coopPartnerNames.isNotEmpty()) {
+                        Row(
+                            modifier = Modifier.clip(CircleShape).background(CN.accentSoft).padding(horizontal = 10.dp, vertical = 2.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        ) {
+                            IcoHopTac(size = 12.dp, tint = CN.accent)
+                            Text("${t("coop_with_label")} ${coopPartnerNames.joinToString(", ")} (÷${coopPartnerIds.size + 1})", fontFamily = CornerNookFonts.Rounded, fontWeight = FontWeight.Bold, fontSize = 11.sp, color = CN.accent)
+                        }
+                    }
+                }
+            }
+
+            Row(
+                modifier = Modifier.padding(bottom = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                OwnerFabIcon(prefs, 24.dp, ownerId = gardenOwnerId)
+                val oLbl = if (isCustomJob && recJobType.isNotEmpty() && histGetCalcTypeForJob(prefs, recJobType) != "kg") "${t("lc_owner_fallback")}:" else t("garden_owner_label")
+                Text("$oLbl $gName", fontFamily = CornerNookFonts.Body, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = CN.ink)
+            }
+
+            val hideGrid = isCustomJob && ct in listOf("sao_hecta", "ho", "bao", "san_luong_kg")
+            if (!hideGrid) {
+                HistoryKhoanColumnsGrid(
+                    activeCols = activeCols,
+                    activeColBags = activeColBags,
+                    isEditing = isEditing,
+                    draftColumns = draftColumns,
+                    draftColBags = draftColBags,
+                    onDraftColumnsChange = onDraftColumnsChange,
+                    onDraftColBagsChange = onDraftColBagsChange,
+                    t = t,
+                )
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+            ) {
+                if (isEditing) {
+                    Row(
+                        modifier = Modifier.clip(CircleShape).background(CN.well).clickable(onClick = onCancelEdit).padding(horizontal = 16.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        HX(14.dp, CN.text)
+                        Text(t("cancel_btn"), fontFamily = CornerNookFonts.Rounded, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = CN.text)
+                    }
+                    Row(
+                        modifier = Modifier.clip(CircleShape).background(CN.accent).clickable {
+                            onUpdateRecord(record, draftColumns, draftColBags)
+                        }.padding(horizontal = 20.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        HCheck(14.dp, CN.surface)
+                        Text(t("update_btn"), fontFamily = CornerNookFonts.Rounded, fontWeight = FontWeight.ExtraBold, fontSize = 14.sp, color = CN.surface)
+                    }
+                } else {
+                    val ct2 = if (isCustomJob && recJobType.isNotEmpty()) histGetCalcTypeForJob(prefs, recJobType) else null
+                    if (ct2 !in listOf("ho", "sao_hecta", "bao", "san_luong_kg")) {
+                        Row(
+                            modifier = Modifier.clip(CircleShape).background(CN.well).clickable { onStartEdit(record) }.padding(horizontal = 16.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            HEdit2(14.dp, CN.ink)
+                            Text(t("edit_btn"), fontFamily = CornerNookFonts.Rounded, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = CN.ink)
+                        }
+                        Row(
+                            modifier = Modifier.clip(CircleShape).background(CN.accentSoft).clickable { onDeleteRecord(record.id) }.padding(horizontal = 16.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            HTrash2(14.dp, CN.accent)
+                            Text(t("delete_btn"), fontFamily = CornerNookFonts.Rounded, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = CN.accent)
+                        }
+                    }
+                }
+            }
+
+            val secJob = remember(secVersion, workerId, record.gardenOwnerId, record.date, recJobType) {
+                if (recJobType.isNotEmpty()) getSecondaryJob(prefs, workerId, record.gardenOwnerId, record.date, recJobType) else null
+            }
+            if (secJob != null) {
+                HistoryKhoanSecondaryJob(
+                    secJob = secJob,
+                    isEditing = isEditing,
+                    isEditingSec = isEditingSec,
+                    draftSecColumns = draftSecColumns,
+                    onStartEditSec = { onStartEditSec(record.id, secJob.columns.map { it.toList() }) },
+                    onCancelEditSec = onCancelEditSec,
+                    onDraftSecColumnsChange = onDraftSecColumnsChange,
+                    onSaveSec = { onSaveSec(record, recJobType, secJob, draftSecColumns) },
+                    t = t,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun HistoryReportDialog(
+    context: Context,
+    reportText: String,
+    copied: Boolean,
+    onDismiss: () -> Unit,
+    onCopiedChange: (Boolean) -> Unit,
+    t: (String) -> String,
+) {
+    val scope = rememberCoroutineScope()
+    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(Color.Black.copy(alpha = 0.5f))
+                .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onDismiss),
+            contentAlignment = Alignment.BottomCenter,
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = 600.dp)
+                    .clip(RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp))
+                    .background(CN.surface)
+                    .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {}
+                    .padding(20.dp),
+            ) {
+                Box(Modifier.align(Alignment.CenterHorizontally).width(40.dp).height(4.dp).clip(CircleShape).background(CN.well))
+                Spacer(Modifier.height(16.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Box(Modifier.size(36.dp).clip(CircleShape).background(CN.well), contentAlignment = Alignment.Center) {
+                            HFileText(16.dp, CN.ink)
+                        }
+                        Text(t("export_report_btn"), fontFamily = CornerNookFonts.Rounded, fontWeight = FontWeight.Black, fontSize = 18.sp, color = CN.ink)
+                    }
+                    Box(
+                        modifier = Modifier.size(36.dp).clip(CircleShape).background(CN.well).clickable(onClick = onDismiss),
+                        contentAlignment = Alignment.Center,
+                    ) { HX(16.dp, CN.text) }
+                }
+                Box(
+                    modifier = Modifier
+                        .weight(1f, fill = false)
+                        .fillMaxWidth()
+                        .verticalScroll(rememberScrollState())
+                        .clip(RoundedCornerShape(22.dp))
+                        .background(CN.well)
+                        .padding(16.dp),
+                ) {
+                    Text(reportText, fontFamily = FontFamily.Monospace, fontSize = 13.sp, lineHeight = 20.sp, color = CN.ink)
+                }
+                Spacer(Modifier.height(16.dp))
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(48.dp)
+                        .clip(CircleShape)
+                        .background(if (copied) CN.accent else CN.ink)
+                        .clickable {
+                            if (copyTextNative(context, reportText, "Báo cáo PEPHAN")) {
+                                onCopiedChange(true)
+                                scope.launch {
+                                    delay(2000)
+                                    onCopiedChange(false)
+                                }
+                            }
+                        },
+                    horizontalArrangement = Arrangement.Center,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    HCopy(16.dp, CN.surface)
+                    Spacer(Modifier.width(8.dp))
+                    Text(if (copied) t("copy_success") else "Sao chép", fontFamily = CornerNookFonts.Rounded, fontWeight = FontWeight.ExtraBold, fontSize = 15.sp, color = CN.surface)
+                }
+            }
+        }
+    }
+}
+
 @Composable
 fun HistoryPage(
     prefs: SharedPreferences = LocalContext.current.getSharedPreferences("pephan_prefs", Context.MODE_PRIVATE),
@@ -1811,7 +2920,6 @@ fun HistoryPage(
     val localData = useLocalData()
     val lamCong = useLamCong()
     val t = useT()
-    val scope = rememberCoroutineScope()
 
     val workerId = appState.workerId
     val gardenOwnerId = appState.gardenOwnerId
@@ -1898,110 +3006,20 @@ fun HistoryPage(
     val ownerName = localData.gardenOwners.find { it.id == gardenOwnerId }?.name ?: "—"
 
     val handleExport: () -> Unit = {
-        val parts = reportMonthKey.split("-")
-        val rYear = parts.getOrNull(0)?.toIntOrNull() ?: 2026
-        val rMonth = parts.getOrNull(1)?.toIntOrNull() ?: 1
-        val jobLabel = when {
-            isCustomJob && jobType != null -> histGetCustomJobLabel(prefs, jobType)
-            jobType == "hai_tieu" -> "Hái tiêu"
-            else -> "Hái cà phê"
-        }
-        val ct = if (isCustomJob && jobType != null) histGetCalcTypeForJob(prefs, jobType) else null
-        val monthItems = visibleMergedEntries.filter { it.date.startsWith(reportMonthKey) }.sortedBy { it.date }
-        var totalVal = 0.0
-        var totalBagsExp = 0.0
-        var totalInc = 0.0
-        var workedDays = 0
-
-        var teamCount = 1
-        if (ct == "sao_hecta" && isCustomJob && jobType != null) {
-            val fk = monthItems.filterIsInstance<HistMergedEntry.Khoan>().firstOrNull()
-            if (fk != null) {
-                teamCount = histLoadKhoanExtra(prefs, jobType, fk.record.workerId, fk.record.gardenOwnerId, fk.record.date, ct).workerCount ?: 1
-            }
-        }
-
-        val lines = mutableListOf(
-            "📋 BÁO CÁO THÁNG $rMonth/$rYear",
-            "👷 Công nhân: ${if (ct == "sao_hecta") "Đội $teamCount người" else workerName}",
-            "🌿 ${if (isCustomJob) "Chủ làm" else "Chủ vườn"}: $ownerName",
-            "💼 Công việc: $jobLabel",
-            "─────────────────",
+        reportText = buildHistoryExportReport(
+            prefs = prefs,
+            reportMonthKey = reportMonthKey,
+            isCustomJob = isCustomJob,
+            jobType = jobType,
+            selectedPrice = selectedPrice,
+            workerName = workerName,
+            ownerName = ownerName,
+            workers = localData.workers,
+            adminSalary = lamCong.adminSalary,
+            overtimeRate = lamCong.overtimeRate,
+            visibleMergedEntries = visibleMergedEntries,
+            t = t,
         )
-
-        for (item in monthItems) {
-            val dStr = histFmtDm(item.date)
-            when (item) {
-                is HistMergedEntry.Khoan -> {
-                    val rec = item.record
-                    val extra = if (isCustomJob && jobType != null) histLoadKhoanExtra(prefs, jobType, rec.workerId, rec.gardenOwnerId, rec.date, ct) else HistKhoanExtra()
-                    var valStr = ""
-                    var dayInc = 0.0
-                    var extraLine: String? = null
-                    if (isCustomJob && (ct == "ho" || ct == "bao" || ct == "san_luong_kg")) {
-                        val hc = extra.holeCount ?: rec.totalKg
-                        val hoUnit = when (ct) { "bao" -> "bao"; "san_luong_kg" -> "kg"; else -> "hố" }
-                        dayInc = histCalcKhoanIncome(extra, ct, selectedPrice)
-                        valStr = "${histFmtNum(hc)} $hoUnit"
-                        totalVal += hc
-                    } else if (isCustomJob && ct == "sao_hecta") {
-                        val av = extra.areaValue ?: rec.totalKg
-                        val ppa = extra.pricePerArea ?: 0.0
-                        val wc = max(1, extra.workerCount ?: 1)
-                        val per = histCalcKhoanIncome(extra, ct, selectedPrice)
-                        val gross = per * wc
-                        dayInc = gross
-                        valStr = "${histFmtNum(av)} sào · ${if (ppa > 0.0) histFmtNum(ppa) else "?"}k/sào · $wc người"
-                        totalVal += av
-                        if (gross > 0.0) {
-                            extraLine = "   Tổng: ${histFmtVnd(gross / 1000.0)}k đ · Mỗi người: ${histFmtVnd(per / 1000.0)}k đ"
-                        }
-                    } else {
-                        val p = getRecordPrice(rec, selectedPrice)
-                        val cc = getRecordCoopCount(rec)
-                        val pNames = getRecordPartnerIds(rec).mapNotNull { id -> localData.workers.find { it.id == id }?.name }
-                        dayInc = if (p > 0.0) round((rec.totalKg * p * 1000.0) / cc) else 0.0
-                        val recBags = getRecordTotalBags(rec)
-                        valStr = "${histFmtNum(rec.totalKg)} kg" +
-                            (if (recBags > 0.0) " (${formatBagCount(recBags)} ${t("bao_unit")})" else "") +
-                            (if (cc > 1) " · Hợp tác${if (pNames.isNotEmpty()) " cùng ${pNames.joinToString(", ")}" else ""} (÷$cc)" else "")
-                        totalVal += rec.totalKg
-                        totalBagsExp += recBags
-                    }
-                    workedDays++
-                    totalInc += dayInc + item.secIncome
-                    val incStr = if (dayInc > 0.0 && extraLine == null) " · ${histFmtVnd(dayInc / 1000.0)}k đ" else ""
-                    lines.add("✅ $dStr: $valStr$incStr")
-                    if (extraLine != null) lines.add(extraLine)
-                }
-                is HistMergedEntry.Ngay -> {
-                    val entry = item.entry
-                    if (entry.status == DayStatus.Worked) {
-                        val wc = entry.workerCount ?: 1
-                        val sal = entry.adminSalarySnapshot ?: lamCong.adminSalary.toDouble()
-                        val ot = entry.overtimeRateSnapshot ?: lamCong.overtimeRate.toDouble()
-                        val inc = calcSlotsTotalIncome(prefs, item.date, wc, sal, ot).takeIf { it > 0.0 }
-                            ?: (calcDayIncome(sal, ot, entry.overtimeHours, entry.customHours) * wc)
-                        workedDays++
-                        totalInc += inc
-                        lines.add("✅ $dStr: ${histFmtVnd(inc / 1000.0)}k đ")
-                    } else {
-                        lines.add("❌ $dStr: Nghỉ")
-                    }
-                }
-                is HistMergedEntry.SecOnly -> {}
-            }
-        }
-        if (ct != "sao_hecta") {
-            lines.add("─────────────────")
-            lines.add("📅 Ngày làm: $workedDays ngày")
-            if (totalVal > 0.0) {
-                val unit = when (ct) { "bao" -> "bao"; "ho" -> "hố"; else -> "kg" }
-                lines.add("📦 Tổng: ${histFmtNum(totalVal)} $unit" + if (totalBagsExp > 0.0) " · ${formatBagCount(totalBagsExp)} ${t("bao_unit")}" else "")
-            }
-            if (totalInc > 0.0) lines.add("💰 Thu nhập: ${histFmtVnd(totalInc / 1000.0)}k đ")
-        }
-        reportText = lines.joinToString("\n")
         showReport = true
     }
 
@@ -2013,6 +3031,35 @@ fun HistoryPage(
     val handleDelete: (Int) -> Unit = { id ->
         pendingDeleteId = id
         if (hasPin(prefs)) showPinVerify = true else doDelete(id)
+    }
+
+    val handleUpdateRecord: (LocalRecord, List<List<Double>>, List<Double>) -> Unit = { record, cols, colBags ->
+        localData.updateRecord(
+            id = record.id,
+            input = RecordInput(
+                workerId = record.workerId,
+                gardenOwnerId = record.gardenOwnerId,
+                date = record.date,
+                columns = cols,
+                colBags = normalizeColBags(cols.size, colBags),
+                jobType = record.jobType,
+            ),
+        )
+        val partners = getRecordPartnerIds(record)
+        if (partners.isNotEmpty()) {
+            localData.setDayCoopWorkers(
+                workerId = record.workerId,
+                gardenOwnerId = record.gardenOwnerId,
+                date = record.date,
+                jobType = record.jobType,
+                calcType = record.calcType,
+                partnerIds = partners,
+                fallbackPricePerKg = selectedPrice,
+            )
+        }
+        editingId = null
+        draftColumns = emptyList()
+        draftColBags = emptyList()
     }
 
     Box(modifier = modifier.fillMaxSize()) {
@@ -2032,74 +3079,18 @@ fun HistoryPage(
                     Text(t("history_title_lc"), fontFamily = CornerNookFonts.Rounded, fontWeight = FontWeight.Black, fontSize = 28.sp, color = CN.ink, modifier = Modifier.padding(horizontal = 4.dp))
                     LamCongHistory(prefs)
                 }
-                workerId == null -> {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(top = 40.dp),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .widthIn(max = 384.dp)
-                                .clip(RoundedCornerShape(30.dp))
-                                .background(CN.surface)
-                                .padding(32.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                        ) {
-                            Box(Modifier.size(64.dp).clip(CircleShape).background(CN.well), contentAlignment = Alignment.Center) {
-                                IcoInbox(size = 32.dp, tint = CN.secondary)
-                            }
-                            Spacer(Modifier.height(16.dp))
-                            Text(if (isCustomJob) t("no_worker_title_khoan") else t("no_worker_title"), fontFamily = CornerNookFonts.Rounded, fontWeight = FontWeight.Black, fontSize = 20.sp, color = CN.ink, textAlign = TextAlign.Center)
-                            Spacer(Modifier.height(8.dp))
-                            Text(if (isCustomJob) t("no_worker_body_khoan") else t("no_worker_body"), fontFamily = CornerNookFonts.Body, fontSize = 14.sp, color = CN.secondary, textAlign = TextAlign.Center)
-                        }
-                    }
-                }
+                workerId == null -> HistoryNoWorkerCard(isCustomJob = isCustomJob, t = t)
                 else -> {
-                    // Header
-                    Row(
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.Top,
-                    ) {
-                        Column {
-                            Text(if (isCustomJob) t("history_title_lc") else t("history_title_hai"), fontFamily = CornerNookFonts.Rounded, fontWeight = FontWeight.Black, fontSize = 28.sp, lineHeight = 32.sp, color = CN.ink)
-                            if (visibleMergedEntries.isNotEmpty()) {
-                                Row(
-                                    modifier = Modifier
-                                        .padding(top = 8.dp)
-                                        .clip(CircleShape)
-                                        .background(CN.ink)
-                                        .clickable(onClick = handleExport)
-                                        .padding(horizontal = 14.dp, vertical = 8.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                ) {
-                                    HFileText(14.dp, CN.surface)
-                                    Text(t("export_report_btn"), fontFamily = CornerNookFonts.Rounded, fontWeight = FontWeight.ExtraBold, fontSize = 12.sp, color = CN.surface)
-                                }
-                            }
-                        }
-                        if (isCustomJob && jobType != null) {
-                            Row(
-                                modifier = Modifier.padding(top = 4.dp).clip(CircleShape).background(CN.surface).padding(horizontal = 12.dp, vertical = 4.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                            ) {
-                                IconKhoan(size = 14.dp, tint = CN.ink)
-                                Text(histGetCustomJobLabel(prefs, jobType), fontFamily = CornerNookFonts.Rounded, fontWeight = FontWeight.Bold, fontSize = 11.sp, color = CN.ink)
-                            }
-                        } else if (isHarvestJob) {
-                            Box(modifier = Modifier.padding(top = 4.dp)) {
-                                JobTypeBadge(jobType = jobType)
-                            }
-                        }
-                    }
+                    HistoryHeader(
+                        prefs = prefs,
+                        isCustomJob = isCustomJob,
+                        isHarvestJob = isHarvestJob,
+                        jobType = jobType,
+                        hasEntries = visibleMergedEntries.isNotEmpty(),
+                        onExport = handleExport,
+                        t = t,
+                    )
 
-                    // Monthly summary card
                     if (!(isCustomJob && jobType != null && histGetCalcTypeForJob(prefs, jobType) == "sao_hecta")) {
                         MonthlySummaryCard(
                             prefs = prefs,
@@ -2117,59 +3108,19 @@ fun HistoryPage(
                         )
                     }
 
-                    // Closed periods
                     if (lamCong.periods.isNotEmpty()) {
-                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Text(t("period_history_section"), fontFamily = CornerNookFonts.Rounded, fontWeight = FontWeight.Bold, fontSize = 12.sp, color = CN.secondary, modifier = Modifier.padding(horizontal = 4.dp))
-                            lamCong.periods.reversed().forEach { period ->
-                                val periodEntries = mergedEntries.filter { periodContainsDate(period, it.date) }
-                                val isOpen = selectedPeriodId == period.id
-                                val chevronAngle by animateFloatAsState(if (isOpen) 180f else 0f, label = "hpChev")
-                                Column(modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(26.dp)).background(CN.surface)) {
-                                    Row(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .background(if (isOpen) CN.ink else CN.surface)
-                                            .clickable { selectedPeriodId = if (isOpen) "current" else period.id }
-                                            .padding(horizontal = 16.dp, vertical = 14.dp),
-                                        horizontalArrangement = Arrangement.SpaceBetween,
-                                        verticalAlignment = Alignment.CenterVertically,
-                                    ) {
-                                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                            Box(Modifier.size(10.dp).clip(CircleShape).background(if (isOpen) CN.accent else CN.secondary))
-                                            Text(
-                                                text = "${histFmtDmy(period.startDate)} – ${histFmtDmy(period.endDate)}",
-                                                fontFamily = CornerNookFonts.Rounded, fontWeight = FontWeight.ExtraBold, fontSize = 14.sp,
-                                                color = if (isOpen) CN.surface else CN.ink,
-                                            )
-                                        }
-                                        HChevronDown(16.dp, if (isOpen) CN.surface else CN.ink, Modifier.rotate(chevronAngle))
-                                    }
-                                    if (isOpen) {
-                                        Column(
-                                            modifier = Modifier.fillMaxWidth().padding(start = 8.dp, end = 8.dp, top = 4.dp, bottom = 8.dp),
-                                            verticalArrangement = Arrangement.spacedBy(6.dp),
-                                        ) {
-                                            if (periodEntries.isEmpty()) {
-                                                Text(t("no_data"), fontSize = 12.sp, color = CN.tertiary, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(vertical = 16.dp))
-                                            } else {
-                                                periodEntries.forEach { item ->
-                                                    HarvestPeriodEntryPreview(
-                                                        prefs = prefs,
-                                                        item = item,
-                                                        isCustomJob = isCustomJob,
-                                                        selectedPrice = selectedPrice,
-                                                        gardenOwners = localData.gardenOwners,
-                                                        workers = localData.workers,
-                                                        t = t,
-                                                    )
-                                                }
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        }
+                        HistoryClosedPeriodsSection(
+                            prefs = prefs,
+                            periods = lamCong.periods,
+                            mergedEntries = mergedEntries,
+                            selectedPeriodId = selectedPeriodId,
+                            isCustomJob = isCustomJob,
+                            selectedPrice = selectedPrice,
+                            gardenOwners = localData.gardenOwners,
+                            workers = localData.workers,
+                            onSelectPeriod = { selectedPeriodId = it },
+                            t = t,
+                        )
                     }
 
                     if (lamCong.periods.isNotEmpty() && selectedPeriodId == "current") {
@@ -2192,658 +3143,63 @@ fun HistoryPage(
                             Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
                                 visibleMergedEntries.forEach { item ->
                                     when (item) {
-                                        is HistMergedEntry.SecOnly -> {
-                                            val dateObj = histParseDate(item.date)
-                                            val sec = item.secJob
-                                            val secTotal = calcSecondaryTotal(sec.columns)
-                                            val secInc = if (sec.price != null && secTotal > 0.0) secTotal * sec.price * 1000.0 else 0.0
-                                            Column(modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(26.dp)).background(CN.surface)) {
-                                                Row(
-                                                    modifier = Modifier.fillMaxWidth().padding(16.dp),
-                                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                                    verticalAlignment = Alignment.Top,
-                                                ) {
-                                                    Column {
-                                                        Text(getDayName(dateObj, t), fontFamily = CornerNookFonts.Rounded, fontWeight = FontWeight.ExtraBold, fontSize = 17.sp, color = CN.ink)
-                                                        Text(histFmtDmy(item.date), fontFamily = CornerNookFonts.Body, fontWeight = FontWeight.SemiBold, fontSize = 12.sp, color = CN.secondary)
-                                                    }
-                                                    Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                                        Row(
-                                                            modifier = Modifier.clip(CircleShape).background(CN.accentSoft).padding(horizontal = 10.dp, vertical = 2.dp),
-                                                            verticalAlignment = Alignment.CenterVertically,
-                                                            horizontalArrangement = Arrangement.spacedBy(4.dp),
-                                                        ) {
-                                                            HLayers(12.dp, CN.accent)
-                                                            Text(sec.name?.takeIf { it.isNotEmpty() } ?: t("secondary_job_label"), fontFamily = CornerNookFonts.Rounded, fontWeight = FontWeight.Bold, fontSize = 11.sp, color = CN.accent)
-                                                        }
-                                                        Text("${histFmtNum(secTotal)} kg", fontFamily = CornerNookFonts.Rounded, fontWeight = FontWeight.Black, fontSize = 24.sp, color = CN.ink)
-                                                        if (secInc > 0.0) Text("${histFmtVnd(secInc)} đ", fontFamily = CornerNookFonts.Body, fontWeight = FontWeight.Bold, fontSize = 12.sp, color = CN.secondary)
-                                                    }
-                                                }
-                                                Column(
-                                                    modifier = Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, bottom = 12.dp).clip(RoundedCornerShape(20.dp)).background(CN.well).padding(12.dp),
-                                                    verticalArrangement = Arrangement.spacedBy(6.dp),
-                                                ) {
-                                                    sec.columns.forEachIndexed { ci, col ->
-                                                        Row(
-                                                            modifier = Modifier.horizontalScroll(rememberScrollState()),
-                                                            verticalAlignment = Alignment.CenterVertically,
-                                                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                                        ) {
-                                                            Text("${ci + 1}", fontFamily = CornerNookFonts.Rounded, fontWeight = FontWeight.Bold, fontSize = 11.sp, color = CN.secondary, modifier = Modifier.width(16.dp), textAlign = TextAlign.Center)
-                                                            col.forEach { v ->
-                                                                Box(Modifier.width(36.dp).height(28.dp).clip(RoundedCornerShape(10.dp)).background(CN.surface), contentAlignment = Alignment.Center) {
-                                                                    Text(if (v > 0.0) histFmtNum(v) else "-", fontFamily = CornerNookFonts.Rounded, fontWeight = FontWeight.Bold, fontSize = 12.sp, color = CN.ink)
-                                                                }
-                                                            }
-                                                        }
-                                                    }
-                                                }
-                                            }
-                                        }
-                                        is HistMergedEntry.Ngay -> {
-                                            val entry = item.entry
-                                            val isWorked = entry.status == DayStatus.Worked
-                                            val dateObj = histParseDate(item.date)
-                                            val wc = entry.workerCount ?: 1
-                                            val sal = entry.adminSalarySnapshot ?: lamCong.adminSalary.toDouble()
-                                            val ot = entry.overtimeRateSnapshot ?: lamCong.overtimeRate.toDouble()
-                                            val inc = if (isWorked) {
-                                                calcSlotsTotalIncome(prefs, item.date, wc, sal, ot).takeIf { it > 0.0 }
-                                                    ?: (calcDayIncome(sal, ot, entry.overtimeHours, entry.customHours) * wc)
-                                            } else 0.0
-                                            Column(modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(26.dp)).background(CN.surface)) {
-                                                Row(
-                                                    modifier = Modifier.fillMaxWidth().padding(16.dp),
-                                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                                    verticalAlignment = Alignment.Top,
-                                                ) {
-                                                    Column {
-                                                        Text(getDayName(dateObj, t), fontFamily = CornerNookFonts.Rounded, fontWeight = FontWeight.ExtraBold, fontSize = 17.sp, color = CN.ink)
-                                                        Text(histFmtDmy(item.date), fontFamily = CornerNookFonts.Body, fontWeight = FontWeight.SemiBold, fontSize = 12.sp, color = CN.secondary)
-                                                    }
-                                                    Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                                        Row(
-                                                            modifier = Modifier.clip(CircleShape).background(CN.well).padding(horizontal = 10.dp, vertical = 2.dp),
-                                                            verticalAlignment = Alignment.CenterVertically,
-                                                            horizontalArrangement = Arrangement.spacedBy(4.dp),
-                                                        ) {
-                                                            IconLich(size = 12.dp, tint = CN.ink)
-                                                            Text(if (isCustomJob) t("badge_lam_ngay") else t("badge_hai_ngay"), fontFamily = CornerNookFonts.Rounded, fontWeight = FontWeight.Bold, fontSize = 11.sp, color = CN.ink)
-                                                        }
-                                                        if (isWorked) {
-                                                            Row(
-                                                                modifier = Modifier.clip(CircleShape).background(CN.ink).padding(horizontal = 10.dp, vertical = 2.dp),
-                                                                verticalAlignment = Alignment.CenterVertically,
-                                                                horizontalArrangement = Arrangement.spacedBy(4.dp),
-                                                            ) {
-                                                                HCheckCircle(12.dp, CN.surface)
-                                                                Text(t("status_worked"), fontFamily = CornerNookFonts.Rounded, fontWeight = FontWeight.Bold, fontSize = 11.sp, color = CN.surface)
-                                                            }
-                                                        } else {
-                                                            Box(Modifier.clip(CircleShape).background(CN.accentSoft).padding(horizontal = 10.dp, vertical = 2.dp)) {
-                                                                Text(t("status_absent"), fontFamily = CornerNookFonts.Rounded, fontWeight = FontWeight.Bold, fontSize = 11.sp, color = CN.accent)
-                                                            }
-                                                        }
-                                                    }
-                                                }
-                                                if (isWorked) {
-                                                    Row(
-                                                        modifier = Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, bottom = 12.dp).clip(RoundedCornerShape(20.dp)).background(CN.well).padding(horizontal = 14.dp, vertical = 12.dp),
-                                                        horizontalArrangement = Arrangement.SpaceBetween,
-                                                        verticalAlignment = Alignment.CenterVertically,
-                                                    ) {
-                                                        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                                            if (!entry.workerName.isNullOrEmpty()) {
-                                                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                                                    WorkerFabIcon(prefs, 20.dp, workerId)
-                                                                    Text(entry.workerName, fontFamily = CornerNookFonts.Body, fontWeight = FontWeight.Bold, fontSize = 12.sp, color = CN.ink)
-                                                                }
-                                                            }
-                                                            if (!entry.gardenOwnerName.isNullOrEmpty()) {
-                                                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                                                    OwnerFabIcon(prefs, 20.dp, onWell = true, ownerId = gardenOwnerId)
-                                                                    Text(entry.gardenOwnerName, fontFamily = CornerNookFonts.Body, fontWeight = FontWeight.Bold, fontSize = 12.sp, color = CN.ink)
-                                                                }
-                                                            }
-                                                            if (entry.overtimeHours > 0.0) {
-                                                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                                                                    IconLichSu(size = 12.dp, tint = CN.secondary)
-                                                                    Text("${histFmtNum(entry.overtimeHours)}${t("ot_hour_unit")} ${t("overtime_btn")}", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = CN.secondary)
-                                                                }
-                                                            }
-                                                        }
-                                                        Text("${histFmtVnd(inc)} đ", fontFamily = CornerNookFonts.Rounded, fontWeight = FontWeight.Black, fontSize = 15.sp, color = CN.ink)
-                                                    }
-                                                }
-                                            }
-                                        }
-                                        is HistMergedEntry.Khoan -> {
-                                            val record = item.record
-                                            val dateObj = histParseDate(record.date)
-                                            val gName = localData.gardenOwners.find { it.id == record.gardenOwnerId }?.name ?: t("not_selected")
-                                            val wName = localData.workers.find { it.id == record.workerId }?.name
-                                            val isEditing = editingId == record.id
-                                            val activeCols = if (isEditing) draftColumns else record.columns
-                                            val activeColBags = if (isEditing) normalizeColBags(draftColumns.size, draftColBags) else normalizeColBags(record.columns.size, record.colBags)
-                                            val draftTotalKg = if (isEditing) draftColumns.sumOf { it.sum() } else record.totalKg
-                                            val draftTotalBags = if (isEditing) computeTotalBags(activeColBags) else getRecordTotalBags(record)
-
-                                            val recJobType = record.jobType.orEmpty()
-                                            var ct: String? = if (isCustomJob && recJobType.isNotEmpty()) {
-                                                histGetCalcTypeForJob(prefs, recJobType) ?: record.calcType
-                                            } else record.calcType
-                                            if (ct == null && recJobType.isNotEmpty()) {
-                                                for (ctTry in listOf("san_luong_kg", "bao", "ho", "sao_hecta")) {
-                                                    if (prefs.contains("pephan_khoan_extra_${recJobType}_${ctTry}_${record.workerId}_${record.gardenOwnerId}_${record.date}")) {
-                                                        ct = ctTry
-                                                        break
-                                                    }
-                                                }
-                                            }
-                                            val extra = if ((isCustomJob || ct != null) && recJobType.isNotEmpty()) {
-                                                histLoadKhoanExtra(prefs, recJobType, record.workerId, record.gardenOwnerId, record.date, ct)
-                                            } else HistKhoanExtra()
-                                            val dayPrice = getRecordPrice(record, selectedPrice)
-                                            val coopCount = getRecordCoopCount(record)
-                                            val coopPartnerIds = getRecordPartnerIds(record)
-                                            val coopPartnerNames = coopPartnerIds.mapNotNull { id -> localData.workers.find { it.id == id }?.name }
-                                            val grossKgIncome = if (dayPrice > 0.0) draftTotalKg * dayPrice * 1000.0 else 0.0
-                                            val income = if (isCustomJob && ct != null) histCalcKhoanIncome(extra, ct, selectedPrice) else round(grossKgIncome / coopCount)
-                                            val hoWorkers = if (ct == "ho" || ct == "bao" || ct == "san_luong_kg") {
-                                                max(1, extra.workerIds.size.takeIf { it > 0 } ?: extra.workerCount ?: 1)
-                                            } else 1
-                                            val saoWorkers = if (ct == "sao_hecta") max(1, extra.workerCount ?: 1) else 1
-                                            val saoPrice = if (ct == "sao_hecta") extra.pricePerArea else null
-                                            val pph = if (ct == "ho" || ct == "bao" || ct == "san_luong_kg") extra.pricePerHole else null
-
-                                            val coWorkerNames = if (extra.lamChung && recJobType.isNotEmpty()) {
-                                                histLoadHoSession(prefs, recJobType, record.date, ct).workerIds
-                                                    .filter { it != record.workerId }
-                                                    .mapNotNull { id -> localData.workers.find { it.id == id }?.name }
-                                            } else emptyList()
-
-                                            Column(
-                                                modifier = Modifier
-                                                    .fillMaxWidth()
-                                                    .clip(RoundedCornerShape(28.dp))
-                                                    .background(CN.surface)
-                                                    .then(if (isEditing) Modifier.border(2.dp, CN.ink, RoundedCornerShape(28.dp)) else Modifier),
-                                            ) {
-                                                // Top header
-                                                Row(
-                                                    modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 8.dp),
-                                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                                    verticalAlignment = Alignment.Top,
-                                                ) {
-                                                    Column {
-                                                        Text(getDayName(dateObj, t), fontFamily = CornerNookFonts.Rounded, fontWeight = FontWeight.ExtraBold, fontSize = 18.sp, color = CN.ink)
-                                                        Text(histFmtDmy(record.date), fontFamily = CornerNookFonts.Body, fontWeight = FontWeight.SemiBold, fontSize = 12.sp, color = CN.secondary)
-                                                        if (coopCount > 1) {
-                                                            Row(
-                                                                modifier = Modifier.padding(top = 6.dp).clip(CircleShape).background(CN.accentSoft).padding(horizontal = 10.dp, vertical = 2.dp),
-                                                                verticalAlignment = Alignment.CenterVertically,
-                                                                horizontalArrangement = Arrangement.spacedBy(4.dp),
-                                                            ) {
-                                                                IcoHopTac(size = 12.dp, tint = CN.accent)
-                                                                Text("${t("coop_badge")} · ÷$coopCount", fontFamily = CornerNookFonts.Rounded, fontWeight = FontWeight.ExtraBold, fontSize = 10.5.sp, color = CN.accent)
-                                                            }
-                                                        }
-                                                    }
-                                                    Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                                        Row(
-                                                            modifier = Modifier.clip(CircleShape).background(CN.well).padding(horizontal = 10.dp, vertical = 2.dp),
-                                                            verticalAlignment = Alignment.CenterVertically,
-                                                            horizontalArrangement = Arrangement.spacedBy(4.dp),
-                                                        ) {
-                                                            IconKhoan(size = 12.dp, tint = CN.ink)
-                                                            Text(if (isCustomJob) t("badge_lam_khoan") else t("badge_hai_khoan"), fontFamily = CornerNookFonts.Rounded, fontWeight = FontWeight.Bold, fontSize = 11.sp, color = CN.ink)
-                                                        }
-                                                        if (isCustomJob && ct != null) {
-                                                            val labelKey = when (ct) {
-                                                                "ho" -> "calc_type_label_ho"
-                                                                "sao_hecta" -> "calc_type_label_sao"
-                                                                "bao" -> "calc_type_label_bao"
-                                                                "san_luong_kg" -> "calc_type_label_sl_kg"
-                                                                else -> "calc_type_label_kg"
-                                                            }
-                                                            Box(Modifier.clip(CircleShape).background(CN.well).padding(horizontal = 10.dp, vertical = 2.dp)) {
-                                                                Text(t(labelKey), fontFamily = CornerNookFonts.Rounded, fontWeight = FontWeight.Bold, fontSize = 11.sp, color = CN.secondary)
-                                                            }
-                                                        }
-                                                        when (ct) {
-                                                            "ho", "bao", "san_luong_kg" -> {
-                                                                val hc = extra.holeCount ?: draftTotalKg
-                                                                val hoUnit = when (ct) { "bao" -> t("bao_unit"); "san_luong_kg" -> "kg"; else -> t("ho_unit") }
-                                                                Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                                                                    Text(histFmtNum(hc), fontFamily = CornerNookFonts.Rounded, fontWeight = FontWeight.Black, fontSize = 26.sp, lineHeight = 26.sp, color = CN.ink)
-                                                                    Text(hoUnit, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = CN.secondary)
-                                                                }
-                                                            }
-                                                            "sao_hecta" -> {
-                                                                val av = extra.areaValue ?: draftTotalKg
-                                                                Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                                                                    Text(histFmtNum(av), fontFamily = CornerNookFonts.Rounded, fontWeight = FontWeight.Black, fontSize = 26.sp, lineHeight = 26.sp, color = CN.ink)
-                                                                    Text(t("sao_unit"), fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = CN.secondary)
-                                                                }
-                                                            }
-                                                            else -> {
-                                                                Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                                                                    Text(histFmtNum(draftTotalKg), fontFamily = CornerNookFonts.Rounded, fontWeight = FontWeight.Black, fontSize = 26.sp, lineHeight = 26.sp, color = CN.ink)
-                                                                    Text("kg", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = CN.secondary)
-                                                                }
-                                                                if (draftTotalBags > 0.0) {
-                                                                    Box(Modifier.clip(CircleShape).background(CN.accentSoft).padding(horizontal = 10.dp, vertical = 2.dp)) {
-                                                                        Text("${formatBagCount(draftTotalBags)} ${t("bao_unit")}", fontFamily = CornerNookFonts.Rounded, fontWeight = FontWeight.ExtraBold, fontSize = 11.sp, color = CN.accent)
-                                                                    }
-                                                                }
-                                                            }
-                                                        }
-                                                        if ((ct == "ho" || ct == "bao" || ct == "san_luong_kg") && pph != null && pph > 0.0) {
-                                                            val hoUnit = when (ct) { "bao" -> t("bao_unit"); "san_luong_kg" -> "kg"; else -> t("ho_unit") }
-                                                            FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                                                                Box(Modifier.clip(CircleShape).background(CN.well).padding(horizontal = 10.dp, vertical = 2.dp)) {
-                                                                    Text("1 $hoUnit = ${histFmtNum(pph)}k", fontFamily = CornerNookFonts.Rounded, fontWeight = FontWeight.Bold, fontSize = 11.sp, color = CN.text)
-                                                                }
-                                                                if (hoWorkers > 1) {
-                                                                    Row(
-                                                                        modifier = Modifier.clip(CircleShape).background(CN.well).padding(horizontal = 10.dp, vertical = 2.dp),
-                                                                        verticalAlignment = Alignment.CenterVertically,
-                                                                        horizontalArrangement = Arrangement.spacedBy(4.dp),
-                                                                    ) {
-                                                                        HUsers(12.dp, CN.ink)
-                                                                        Text("${t("lam_chung_badge")} · $hoWorkers ${t("worker_unit_person")}", fontFamily = CornerNookFonts.Rounded, fontWeight = FontWeight.Bold, fontSize = 11.sp, color = CN.ink)
-                                                                    }
-                                                                }
-                                                            }
-                                                        }
-                                                        if (ct == "sao_hecta" && saoPrice != null && saoPrice > 0.0) {
-                                                            Text("${histFmtNum(saoPrice)}k/${t("sao_unit")} · $saoWorkers ${t("n_workers_unit")}", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = CN.secondary)
-                                                        }
-                                                        if (ct == "sao_hecta" && saoPrice != null && saoPrice > 0.0 && saoWorkers > 1) {
-                                                            Text("${t("tong_label")}: ${histFmtVnd(income * saoWorkers)} đ", fontSize = 12.sp, color = CN.tertiary)
-                                                        }
-                                                        if ((ct == "ho" || ct == "bao" || ct == "san_luong_kg") && hoWorkers > 1 && income > 0.0) {
-                                                            Text("${t("tong_label")}: ${histFmtVnd(income * hoWorkers)} đ", fontSize = 12.sp, color = CN.tertiary)
-                                                        }
-                                                        if ((!isCustomJob || ct == "kg" || ct == null) && coopCount > 1 && grossKgIncome > 0.0) {
-                                                            Text("${t("coop_gross_label")}: ${histFmtVnd(grossKgIncome)} đ ÷ $coopCount", fontSize = 12.sp, color = CN.tertiary)
-                                                        }
-                                                        if (income > 0.0) {
-                                                            val showPerPerson = (ct == "sao_hecta" && saoWorkers > 1) ||
-                                                                ((ct == "ho" || ct == "bao" || ct == "san_luong_kg") && hoWorkers > 1) ||
-                                                                ((!isCustomJob || ct == "kg" || ct == null) && coopCount > 1)
-                                                            Text(
-                                                                text = (if (showPerPerson) "${t("per_person_label")}: " else "") + "${histFmtVnd(income)} đ",
-                                                                fontFamily = CornerNookFonts.Rounded, fontWeight = FontWeight.Black, fontSize = 15.sp, color = CN.ink,
-                                                            )
-                                                        }
-                                                    }
-                                                }
-
-                                                // Body
-                                                Column(modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp)) {
-                                                    if (wName != null) {
-                                                        FlowRow(
-                                                            modifier = Modifier.padding(bottom = 8.dp),
-                                                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                                            verticalArrangement = Arrangement.spacedBy(6.dp),
-                                                        ) {
-                                                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                                                WorkerFabIcon(prefs, 24.dp, workerId)
-                                                                val lbl = when {
-                                                                    ct == "sao_hecta" -> t("doi_lam_label")
-                                                                    isCustomJob -> t("worker_label_khoan")
-                                                                    else -> t("worker_label")
-                                                                }
-                                                                Text("$lbl: $wName", fontFamily = CornerNookFonts.Body, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = CN.ink)
-                                                            }
-                                                            if (extra.lamChung) {
-                                                                Row(
-                                                                    modifier = Modifier.clip(CircleShape).background(CN.well).padding(horizontal = 10.dp, vertical = 2.dp),
-                                                                    verticalAlignment = Alignment.CenterVertically,
-                                                                    horizontalArrangement = Arrangement.spacedBy(4.dp),
-                                                                ) {
-                                                                    HUsers(12.dp, CN.ink)
-                                                                    Text(t("lam_chung_badge"), fontFamily = CornerNookFonts.Rounded, fontWeight = FontWeight.Bold, fontSize = 11.sp, color = CN.ink)
-                                                                }
-                                                            }
-                                                            coWorkerNames.forEach { name ->
-                                                                Row(
-                                                                    modifier = Modifier.clip(CircleShape).background(CN.well).padding(horizontal = 8.dp, vertical = 2.dp),
-                                                                    verticalAlignment = Alignment.CenterVertically,
-                                                                    horizontalArrangement = Arrangement.spacedBy(4.dp),
-                                                                ) {
-                                                                    HUser(12.dp, CN.text)
-                                                                    Text(name, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = CN.text)
-                                                                }
-                                                            }
-                                                            if (coopPartnerNames.isNotEmpty()) {
-                                                                Row(
-                                                                    modifier = Modifier.clip(CircleShape).background(CN.accentSoft).padding(horizontal = 10.dp, vertical = 2.dp),
-                                                                    verticalAlignment = Alignment.CenterVertically,
-                                                                    horizontalArrangement = Arrangement.spacedBy(4.dp),
-                                                                ) {
-                                                                    IcoHopTac(size = 12.dp, tint = CN.accent)
-                                                                    Text("${t("coop_with_label")} ${coopPartnerNames.joinToString(", ")} (÷${coopPartnerIds.size + 1})", fontFamily = CornerNookFonts.Rounded, fontWeight = FontWeight.Bold, fontSize = 11.sp, color = CN.accent)
-                                                                }
-                                                            }
-                                                        }
-                                                    }
-
-                                                    Row(
-                                                        modifier = Modifier.padding(bottom = 12.dp),
-                                                        verticalAlignment = Alignment.CenterVertically,
-                                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                                    ) {
-                                                        OwnerFabIcon(prefs, 24.dp, ownerId = gardenOwnerId)
-                                                        val oLbl = if (isCustomJob && recJobType.isNotEmpty() && histGetCalcTypeForJob(prefs, recJobType) != "kg") "${t("lc_owner_fallback")}:" else t("garden_owner_label")
-                                                        Text("$oLbl $gName", fontFamily = CornerNookFonts.Body, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = CN.ink)
-                                                    }
-
-                                                    // Columns grid (hidden for sao_hecta / ho / bao / san_luong_kg)
-                                                    val hideGrid = isCustomJob && ct in listOf("sao_hecta", "ho", "bao", "san_luong_kg")
-                                                    if (!hideGrid) {
-                                                        Column(modifier = Modifier.padding(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                                            activeCols.forEachIndexed { cIdx, col ->
-                                                                val colBag = activeColBags.getOrNull(cIdx) ?: 0.0
-                                                                Column(
-                                                                    modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(CN.well).padding(12.dp),
-                                                                ) {
-                                                                    Row(
-                                                                        modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
-                                                                        horizontalArrangement = Arrangement.SpaceBetween,
-                                                                        verticalAlignment = Alignment.CenterVertically,
-                                                                    ) {
-                                                                        Text("${t("col_label")} ${cIdx + 1}", fontFamily = CornerNookFonts.Rounded, fontWeight = FontWeight.ExtraBold, fontSize = 12.sp, color = CN.secondary)
-                                                                        if (isEditing) {
-                                                                            Row(
-                                                                                modifier = Modifier.clip(CircleShape).background(CN.surface).padding(horizontal = 4.dp, vertical = 2.dp),
-                                                                                verticalAlignment = Alignment.CenterVertically,
-                                                                                horizontalArrangement = Arrangement.spacedBy(4.dp),
-                                                                            ) {
-                                                                                Box(
-                                                                                    modifier = Modifier.size(24.dp).alpha(if (colBag <= 0.0) 0.35f else 1f).clip(CircleShape).background(CN.well).clickable(enabled = colBag > 0.0) {
-                                                                                        val next = normalizeColBags(draftColumns.size, draftColBags).toMutableList()
-                                                                                        next[cIdx] = normalizeColBagValue(next[cIdx] - 0.5)
-                                                                                        draftColBags = next
-                                                                                    },
-                                                                                    contentAlignment = Alignment.Center,
-                                                                                ) { HMinus(12.dp, CN.ink) }
-                                                                                Text("${formatBagCount(colBag)} ${t("bao_unit")}", fontFamily = CornerNookFonts.Rounded, fontWeight = FontWeight.Black, fontSize = 11.sp, color = if (colBag > 0.0) CN.accent else CN.secondary, modifier = Modifier.padding(horizontal = 4.dp))
-                                                                                Box(
-                                                                                    modifier = Modifier.size(24.dp).alpha(if (colBag >= MAX_COL_BAGS) 0.35f else 1f).clip(CircleShape).background(CN.ink).clickable(enabled = colBag < MAX_COL_BAGS) {
-                                                                                        val next = normalizeColBags(draftColumns.size, draftColBags).toMutableList()
-                                                                                        next[cIdx] = normalizeColBagValue(next[cIdx] + 0.5)
-                                                                                        draftColBags = next
-                                                                                    },
-                                                                                    contentAlignment = Alignment.Center,
-                                                                                ) { HPlus(12.dp, CN.surface) }
-                                                                            }
-                                                                        } else if (colBag > 0.0) {
-                                                                            Box(Modifier.clip(CircleShape).background(CN.accentSoft).padding(horizontal = 8.dp, vertical = 2.dp)) {
-                                                                                Text("${formatBagCount(colBag)} ${t("bao_unit")}", fontFamily = CornerNookFonts.Rounded, fontWeight = FontWeight.ExtraBold, fontSize = 10.sp, color = CN.accent)
-                                                                            }
-                                                                        }
-                                                                    }
-                                                                    // 5-col grid of cells
-                                                                    val rows = (col.size + 4) / 5
-                                                                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                                                        for (r in 0 until rows) {
-                                                                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                                                                for (k in 0 until 5) {
-                                                                                    val rIdx = r * 5 + k
-                                                                                    if (rIdx >= col.size) {
-                                                                                        Spacer(Modifier.weight(1f).aspectRatio(1f))
-                                                                                    } else {
-                                                                                        val v = col[rIdx]
-                                                                                        if (isEditing) {
-                                                                                            val txt = if (v > 0.0) histFmtNum(v) else ""
-                                                                                            Box(
-                                                                                                modifier = Modifier
-                                                                                                    .weight(1f)
-                                                                                                    .aspectRatio(1f)
-                                                                                                    .clip(RoundedCornerShape(12.dp))
-                                                                                                    .background(CN.surface)
-                                                                                                    .border(2.dp, CN.ink, RoundedCornerShape(12.dp)),
-                                                                                                contentAlignment = Alignment.Center,
-                                                                                            ) {
-                                                                                                BasicTextField(
-                                                                                                    value = txt,
-                                                                                                    onValueChange = { raw ->
-                                                                                                        val digits = raw.filter(Char::isDigit)
-                                                                                                        val next = draftColumns.map { it.toMutableList() }
-                                                                                                        next[cIdx][rIdx] = digits.toDoubleOrNull() ?: 0.0
-                                                                                                        draftColumns = next
-                                                                                                    },
-                                                                                                    singleLine = true,
-                                                                                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                                                                                                    textStyle = TextStyle(fontFamily = CornerNookFonts.Rounded, fontWeight = FontWeight.Black, fontSize = 12.sp, color = CN.ink, textAlign = TextAlign.Center),
-                                                                                                    cursorBrush = SolidColor(CN.ink),
-                                                                                                    modifier = Modifier.fillMaxWidth(),
-                                                                                                )
-                                                                                            }
-                                                                                        } else {
-                                                                                            Box(
-                                                                                                modifier = Modifier
-                                                                                                    .weight(1f)
-                                                                                                    .aspectRatio(1f)
-                                                                                                    .clip(RoundedCornerShape(12.dp))
-                                                                                                    .background(CN.surface),
-                                                                                                contentAlignment = Alignment.Center,
-                                                                                            ) {
-                                                                                                Text(if (v > 0.0) histFmtNum(v) else "-", fontFamily = CornerNookFonts.Rounded, fontWeight = FontWeight.Bold, fontSize = 12.sp, color = CN.ink)
-                                                                                            }
-                                                                                        }
-                                                                                    }
-                                                                                }
-                                                                            }
-                                                                        }
-                                                                    }
-                                                                }
-                                                            }
-                                                        }
-                                                    }
-
-                                                    // Edit / Delete buttons
-                                                    Row(
-                                                        modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp),
-                                                        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
-                                                    ) {
-                                                        if (isEditing) {
-                                                            Row(
-                                                                modifier = Modifier.clip(CircleShape).background(CN.well).clickable {
-                                                                    editingId = null
-                                                                    draftColumns = emptyList()
-                                                                    draftColBags = emptyList()
-                                                                }.padding(horizontal = 16.dp, vertical = 10.dp),
-                                                                verticalAlignment = Alignment.CenterVertically,
-                                                                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                                            ) {
-                                                                HX(14.dp, CN.text)
-                                                                Text(t("cancel_btn"), fontFamily = CornerNookFonts.Rounded, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = CN.text)
-                                                            }
-                                                            Row(
-                                                                modifier = Modifier.clip(CircleShape).background(CN.accent).clickable {
-                                                                    localData.updateRecord(
-                                                                        id = record.id,
-                                                                        input = RecordInput(
-                                                                            workerId = record.workerId,
-                                                                            gardenOwnerId = record.gardenOwnerId,
-                                                                            date = record.date,
-                                                                            columns = draftColumns,
-                                                                            colBags = normalizeColBags(draftColumns.size, draftColBags),
-                                                                            jobType = record.jobType,
-                                                                        ),
-                                                                    )
-                                                                    val partners = getRecordPartnerIds(record)
-                                                                    if (partners.isNotEmpty()) {
-                                                                        localData.setDayCoopWorkers(
-                                                                            workerId = record.workerId,
-                                                                            gardenOwnerId = record.gardenOwnerId,
-                                                                            date = record.date,
-                                                                            jobType = record.jobType,
-                                                                            calcType = record.calcType,
-                                                                            partnerIds = partners,
-                                                                            fallbackPricePerKg = selectedPrice,
-                                                                        )
-                                                                    }
-                                                                    editingId = null
-                                                                    draftColumns = emptyList()
-                                                                    draftColBags = emptyList()
-                                                                }.padding(horizontal = 20.dp, vertical = 10.dp),
-                                                                verticalAlignment = Alignment.CenterVertically,
-                                                                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                                            ) {
-                                                                HCheck(14.dp, CN.surface)
-                                                                Text(t("update_btn"), fontFamily = CornerNookFonts.Rounded, fontWeight = FontWeight.ExtraBold, fontSize = 14.sp, color = CN.surface)
-                                                            }
-                                                        } else {
-                                                            val ct2 = if (isCustomJob && recJobType.isNotEmpty()) histGetCalcTypeForJob(prefs, recJobType) else null
-                                                            if (ct2 !in listOf("ho", "sao_hecta", "bao", "san_luong_kg")) {
-                                                                Row(
-                                                                    modifier = Modifier.clip(CircleShape).background(CN.well).clickable {
-                                                                        editingId = record.id
-                                                                        draftColumns = record.columns.map { it.toList() }
-                                                                        draftColBags = normalizeColBags(record.columns.size, record.colBags)
-                                                                    }.padding(horizontal = 16.dp, vertical = 8.dp),
-                                                                    verticalAlignment = Alignment.CenterVertically,
-                                                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                                                ) {
-                                                                    HEdit2(14.dp, CN.ink)
-                                                                    Text(t("edit_btn"), fontFamily = CornerNookFonts.Rounded, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = CN.ink)
-                                                                }
-                                                                Row(
-                                                                    modifier = Modifier.clip(CircleShape).background(CN.accentSoft).clickable { handleDelete(record.id) }.padding(horizontal = 16.dp, vertical = 8.dp),
-                                                                    verticalAlignment = Alignment.CenterVertically,
-                                                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                                                ) {
-                                                                    HTrash2(14.dp, CN.accent)
-                                                                    Text(t("delete_btn"), fontFamily = CornerNookFonts.Rounded, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = CN.accent)
-                                                                }
-                                                            }
-                                                        }
-                                                    }
-
-                                                    // Secondary job (Việc phụ)
-                                                    val secJob = remember(secVersion, workerId, record.gardenOwnerId, record.date, recJobType) {
-                                                        if (recJobType.isNotEmpty()) getSecondaryJob(prefs, workerId, record.gardenOwnerId, record.date, recJobType) else null
-                                                    }
-                                                    if (secJob != null) {
-                                                        val isEditingSec = editingSecId == record.id
-                                                        val activeSecCols = if (isEditingSec) draftSecColumns else secJob.columns
-                                                        val secTotal = calcSecondaryTotal(activeSecCols)
-                                                        val secInc = if (secJob.price != null && secTotal > 0.0) secTotal * secJob.price * 1000.0 else 0.0
-                                                        Column(
-                                                            modifier = Modifier.fillMaxWidth().padding(top = 12.dp).clip(RoundedCornerShape(22.dp)).background(CN.well).padding(14.dp),
-                                                        ) {
-                                                            Row(
-                                                                modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
-                                                                horizontalArrangement = Arrangement.SpaceBetween,
-                                                                verticalAlignment = Alignment.CenterVertically,
-                                                            ) {
-                                                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                                                    HLayers(14.dp, CN.accent)
-                                                                    Text(secJob.name?.takeIf { it.isNotEmpty() } ?: t("secondary_job_label"), fontFamily = CornerNookFonts.Rounded, fontWeight = FontWeight.ExtraBold, fontSize = 12.sp, color = CN.ink)
-                                                                }
-                                                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                                                    if (secInc > 0.0) Text("${histFmtVnd(secInc)} đ", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = CN.secondary)
-                                                                    Text("${histFmtNum(secTotal)} kg", fontFamily = CornerNookFonts.Rounded, fontWeight = FontWeight.Black, fontSize = 14.sp, color = CN.ink)
-                                                                    if (!isEditingSec && !isEditing) {
-                                                                        Box(
-                                                                            modifier = Modifier.size(28.dp).clip(CircleShape).background(CN.surface).clickable {
-                                                                                editingSecId = record.id
-                                                                                draftSecColumns = secJob.columns.map { it.toList() }
-                                                                            },
-                                                                            contentAlignment = Alignment.Center,
-                                                                        ) { HEdit2(12.dp, CN.ink) }
-                                                                    }
-                                                                }
-                                                            }
-                                                            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                                                activeSecCols.forEachIndexed { ci, col ->
-                                                                    Row(
-                                                                        modifier = Modifier.horizontalScroll(rememberScrollState()),
-                                                                        verticalAlignment = Alignment.CenterVertically,
-                                                                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                                                    ) {
-                                                                        Text("${ci + 1}", fontFamily = CornerNookFonts.Rounded, fontWeight = FontWeight.Bold, fontSize = 11.sp, color = CN.secondary, modifier = Modifier.width(16.dp), textAlign = TextAlign.Center)
-                                                                        col.forEachIndexed { ri, v ->
-                                                                            if (isEditingSec) {
-                                                                                Box(
-                                                                                    modifier = Modifier.width(40.dp).height(36.dp).clip(RoundedCornerShape(12.dp)).background(CN.surface).border(2.dp, CN.ink, RoundedCornerShape(12.dp)),
-                                                                                    contentAlignment = Alignment.Center,
-                                                                                ) {
-                                                                                    BasicTextField(
-                                                                                        value = if (v > 0.0) histFmtNum(v) else "",
-                                                                                        onValueChange = { raw ->
-                                                                                            val digits = raw.filter(Char::isDigit)
-                                                                                            val next = draftSecColumns.map { it.toMutableList() }
-                                                                                            next[ci][ri] = digits.toDoubleOrNull() ?: 0.0
-                                                                                            draftSecColumns = next
-                                                                                        },
-                                                                                        singleLine = true,
-                                                                                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                                                                                        textStyle = TextStyle(fontFamily = CornerNookFonts.Rounded, fontWeight = FontWeight.Black, fontSize = 14.sp, color = CN.ink, textAlign = TextAlign.Center),
-                                                                                        cursorBrush = SolidColor(CN.ink),
-                                                                                        modifier = Modifier.fillMaxWidth(),
-                                                                                    )
-                                                                                }
-                                                                            } else {
-                                                                                Box(Modifier.width(36.dp).height(28.dp).clip(RoundedCornerShape(10.dp)).background(CN.surface), contentAlignment = Alignment.Center) {
-                                                                                    Text(if (v > 0.0) histFmtNum(v) else "-", fontFamily = CornerNookFonts.Rounded, fontWeight = FontWeight.Bold, fontSize = 12.sp, color = CN.ink)
-                                                                                }
-                                                                            }
-                                                                        }
-                                                                    }
-                                                                }
-                                                            }
-                                                            if (isEditingSec) {
-                                                                Row(
-                                                                    modifier = Modifier.fillMaxWidth().padding(top = 10.dp),
-                                                                    horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
-                                                                ) {
-                                                                    Row(
-                                                                        modifier = Modifier.clip(CircleShape).background(CN.surface).clickable {
-                                                                            draftSecColumns = draftSecColumns + listOf(listOf(0.0, 0.0, 0.0, 0.0, 0.0))
-                                                                        }.padding(horizontal = 12.dp, vertical = 6.dp),
-                                                                        verticalAlignment = Alignment.CenterVertically,
-                                                                        horizontalArrangement = Arrangement.spacedBy(4.dp),
-                                                                    ) {
-                                                                        HPlus(12.dp, CN.ink)
-                                                                        Text(t("col_label"), fontFamily = CornerNookFonts.Rounded, fontWeight = FontWeight.Bold, fontSize = 12.sp, color = CN.ink)
-                                                                    }
-                                                                    Row(
-                                                                        modifier = Modifier.clip(CircleShape).background(CN.surface).clickable {
-                                                                            editingSecId = null
-                                                                            draftSecColumns = emptyList()
-                                                                        }.padding(horizontal = 14.dp, vertical = 6.dp),
-                                                                        verticalAlignment = Alignment.CenterVertically,
-                                                                        horizontalArrangement = Arrangement.spacedBy(4.dp),
-                                                                    ) {
-                                                                        HX(12.dp, CN.text)
-                                                                        Text(t("cancel_btn"), fontFamily = CornerNookFonts.Rounded, fontWeight = FontWeight.Bold, fontSize = 12.sp, color = CN.text)
-                                                                    }
-                                                                    Row(
-                                                                        modifier = Modifier.clip(CircleShape).background(CN.accent).clickable {
-                                                                            setSecondaryJob(prefs, workerId, record.gardenOwnerId, record.date, recJobType, secJob.copy(columns = draftSecColumns))
-                                                                            editingSecId = null
-                                                                            draftSecColumns = emptyList()
-                                                                            secVersion += 1
-                                                                        }.padding(horizontal = 16.dp, vertical = 6.dp),
-                                                                        verticalAlignment = Alignment.CenterVertically,
-                                                                        horizontalArrangement = Arrangement.spacedBy(4.dp),
-                                                                    ) {
-                                                                        HCheck(12.dp, CN.surface)
-                                                                        Text(t("update_btn"), fontFamily = CornerNookFonts.Rounded, fontWeight = FontWeight.ExtraBold, fontSize = 12.sp, color = CN.surface)
-                                                                    }
-                                                                }
-                                                            }
-                                                        }
-                                                    }
-                                                }
-                                            }
-                                        }
+                                        is HistMergedEntry.SecOnly -> HistorySecOnlyCard(item = item, t = t)
+                                        is HistMergedEntry.Ngay -> HistoryNgayCard(
+                                            prefs = prefs,
+                                            item = item,
+                                            isCustomJob = isCustomJob,
+                                            workerId = workerId,
+                                            gardenOwnerId = gardenOwnerId,
+                                            adminSalary = lamCong.adminSalary,
+                                            overtimeRate = lamCong.overtimeRate,
+                                            t = t,
+                                        )
+                                        is HistMergedEntry.Khoan -> HistoryKhoanCard(
+                                            prefs = prefs,
+                                            record = item.record,
+                                            isCustomJob = isCustomJob,
+                                            workerId = workerId,
+                                            gardenOwnerId = gardenOwnerId,
+                                            selectedPrice = selectedPrice,
+                                            gardenOwners = localData.gardenOwners,
+                                            workers = localData.workers,
+                                            isEditing = editingId == item.record.id,
+                                            draftColumns = draftColumns,
+                                            draftColBags = draftColBags,
+                                            isEditingSec = editingSecId == item.record.id,
+                                            draftSecColumns = draftSecColumns,
+                                            secVersion = secVersion,
+                                            onDraftColumnsChange = { draftColumns = it },
+                                            onDraftColBagsChange = { draftColBags = it },
+                                            onStartEdit = { rec ->
+                                                editingId = rec.id
+                                                draftColumns = rec.columns.map { it.toList() }
+                                                draftColBags = normalizeColBags(rec.columns.size, rec.colBags)
+                                            },
+                                            onCancelEdit = {
+                                                editingId = null
+                                                draftColumns = emptyList()
+                                                draftColBags = emptyList()
+                                            },
+                                            onUpdateRecord = handleUpdateRecord,
+                                            onDeleteRecord = handleDelete,
+                                            onStartEditSec = { id, cols ->
+                                                editingSecId = id
+                                                draftSecColumns = cols
+                                            },
+                                            onCancelEditSec = {
+                                                editingSecId = null
+                                                draftSecColumns = emptyList()
+                                            },
+                                            onDraftSecColumnsChange = { draftSecColumns = it },
+                                            onSaveSec = { rec, recJobType, secJob, cols ->
+                                                setSecondaryJob(prefs, workerId, rec.gardenOwnerId, rec.date, recJobType, secJob.copy(columns = cols))
+                                                editingSecId = null
+                                                draftSecColumns = emptyList()
+                                                secVersion += 1
+                                            },
+                                            t = t,
+                                        )
                                     }
                                 }
                             }
@@ -2873,77 +3229,13 @@ fun HistoryPage(
     }
 
     if (showReport) {
-        Dialog(onDismissRequest = { showReport = false }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(Color.Black.copy(alpha = 0.5f))
-                    .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { showReport = false },
-                contentAlignment = Alignment.BottomCenter,
-            ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(max = 600.dp)
-                        .clip(RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp))
-                        .background(CN.surface)
-                        .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {}
-                        .padding(20.dp),
-                ) {
-                    Box(Modifier.align(Alignment.CenterHorizontally).width(40.dp).height(4.dp).clip(CircleShape).background(CN.well))
-                    Spacer(Modifier.height(16.dp))
-                    Row(
-                        modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Box(Modifier.size(36.dp).clip(CircleShape).background(CN.well), contentAlignment = Alignment.Center) {
-                                HFileText(16.dp, CN.ink)
-                            }
-                            Text(t("export_report_btn"), fontFamily = CornerNookFonts.Rounded, fontWeight = FontWeight.Black, fontSize = 18.sp, color = CN.ink)
-                        }
-                        Box(
-                            modifier = Modifier.size(36.dp).clip(CircleShape).background(CN.well).clickable { showReport = false },
-                            contentAlignment = Alignment.Center,
-                        ) { HX(16.dp, CN.text) }
-                    }
-                    Box(
-                        modifier = Modifier
-                            .weight(1f, fill = false)
-                            .fillMaxWidth()
-                            .verticalScroll(rememberScrollState())
-                            .clip(RoundedCornerShape(22.dp))
-                            .background(CN.well)
-                            .padding(16.dp),
-                    ) {
-                        Text(reportText, fontFamily = FontFamily.Monospace, fontSize = 13.sp, lineHeight = 20.sp, color = CN.ink)
-                    }
-                    Spacer(Modifier.height(16.dp))
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(48.dp)
-                            .clip(CircleShape)
-                            .background(if (copied) CN.accent else CN.ink)
-                            .clickable {
-                                if (copyTextNative(context, reportText, "Báo cáo PEPHAN")) {
-                                    copied = true
-                                    scope.launch {
-                                        delay(2000)
-                                        copied = false
-                                    }
-                                }
-                            },
-                        horizontalArrangement = Arrangement.Center,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        HCopy(16.dp, CN.surface)
-                        Spacer(Modifier.width(8.dp))
-                        Text(if (copied) t("copy_success") else "Sao chép", fontFamily = CornerNookFonts.Rounded, fontWeight = FontWeight.ExtraBold, fontSize = 15.sp, color = CN.surface)
-                    }
-                }
-            }
-        }
+        HistoryReportDialog(
+            context = context,
+            reportText = reportText,
+            copied = copied,
+            onDismiss = { showReport = false },
+            onCopiedChange = { copied = it },
+            t = t,
+        )
     }
 }
