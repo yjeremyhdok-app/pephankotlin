@@ -1131,7 +1131,7 @@ fun ScanPage(
                                         text = when {
                                             isChecking -> "Đang kiểm tra mạng..."
                                             isOnline -> "Có mạng — Gemini & DeepSeek khả dụng"
-                                            else -> "Không có mạng — không thể quét AI"
+                                            else -> "Đang ngoại tuyến — nút quét vẫn hiển thị"
                                         },
                                         color = CN.text,
                                         fontSize = 13.sp,
@@ -1901,16 +1901,16 @@ fun ScanPage(
                                 .padding(bottom = 18.dp),
                         )
 
-                        val enabled = isOnline && !isChecking
+                        val enabled = true
 
                         // Gemini option
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(bottom = 10.dp)
-                                .alpha(if (enabled) 1f else 0.55f)
+                                .alpha(if (isOnline) 1f else 0.9f)
                                 .clip(RoundedCornerShape(22.dp))
-                                .background(if (enabled) CN.ink else CN.well)
+                                .background(CN.ink)
                                 .clickable(enabled = enabled) { handleMethodChosen(ScanAiMethod.Gemini) }
                                 .padding(horizontal = 16.dp, vertical = 14.dp),
                             verticalAlignment = Alignment.CenterVertically,
@@ -1920,7 +1920,7 @@ fun ScanPage(
                                 modifier = Modifier
                                     .size(44.dp)
                                     .clip(RoundedCornerShape(14.dp))
-                                    .background(if (enabled) Color(0x24FFFFFF) else CN.surface),
+                                    .background(Color(0x24FFFFFF)),
                                 contentAlignment = Alignment.Center,
                             ) {
                                 Text(text = "✨", fontSize = 20.sp)
@@ -1928,7 +1928,7 @@ fun ScanPage(
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
                                     text = "Gemini AI",
-                                    color = if (enabled) CN.inkInverse else CN.secondary,
+                                    color = CN.inkInverse,
                                     fontSize = 15.sp,
                                     fontWeight = FontWeight.ExtraBold,
                                     fontFamily = CN.fontRounded,
@@ -1936,10 +1936,10 @@ fun ScanPage(
                                 Text(
                                     text = when {
                                         isChecking -> "Đang kiểm tra mạng..."
-                                        isOnline -> "Chính xác cao · Cần có mạng"
-                                        else -> "Không khả dụng — mất mạng"
+                                        isOnline -> "Chính xác cao · Sẵn sàng quét"
+                                        else -> "Đang ngoại tuyến · Vẫn có thể thử quét"
                                     },
-                                    color = if (enabled) Color(0xB8FFFFFF) else CN.secondary,
+                                    color = Color(0xB8FFFFFF),
                                     fontSize = 12.sp,
                                     fontFamily = CN.fontBody,
                                     modifier = Modifier.padding(top = 2.dp),
@@ -1968,7 +1968,7 @@ fun ScanPage(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(bottom = 6.dp)
-                                .alpha(if (enabled) 1f else 0.55f)
+                                .alpha(if (isOnline) 1f else 0.9f)
                                 .clip(RoundedCornerShape(22.dp))
                                 .background(CN.well)
                                 .clickable(enabled = enabled) { handleMethodChosen(ScanAiMethod.DeepSeek) }
@@ -1997,7 +1997,7 @@ fun ScanPage(
                                     text = when {
                                         isChecking -> "Đang kiểm tra mạng..."
                                         isOnline -> "AI thay thế · Cần có mạng"
-                                        else -> "Không khả dụng — mất mạng"
+                                        else -> "Đang ngoại tuyến · Vẫn có thể thử quét"
                                     },
                                     color = CN.secondary,
                                     fontSize = 12.sp,

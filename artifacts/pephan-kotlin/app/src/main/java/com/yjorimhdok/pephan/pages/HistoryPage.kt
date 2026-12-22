@@ -119,6 +119,7 @@ import com.yjorimhdok.pephan.lib.getRecordPrice
 import com.yjorimhdok.pephan.lib.getRecordTotalBags
 import com.yjorimhdok.pephan.lib.getSecondaryJob
 import com.yjorimhdok.pephan.lib.hasPin
+import com.yjorimhdok.pephan.lib.loadSlots
 import com.yjorimhdok.pephan.lib.normalizeBagValue
 import com.yjorimhdok.pephan.lib.normalizeColBagValue
 import com.yjorimhdok.pephan.lib.normalizeColBags
@@ -1811,7 +1812,7 @@ private fun buildHistoryExportReport(
     overtimeRate: Int,
     visibleMergedEntries: List<HistMergedEntry>,
     t: (String) -> String,
-): String {
+): HistReportData {
     val parts = reportMonthKey.split("-")
     val rYear = parts.getOrNull(0)?.toIntOrNull() ?: 2026
     val rMonth = parts.getOrNull(1)?.toIntOrNull() ?: 1
@@ -1826,6 +1827,9 @@ private fun buildHistoryExportReport(
     var totalBagsExp = 0.0
     var totalInc = 0.0
     var workedDays = 0
+    var offDays = 0
+    var totalOtHours = 0.0
+    var totalOtIncomeVnd = 0.0
 
     var teamCount = 1
     if (ct == "sao_hecta" && isCustomJob && jobType != null) {
@@ -1835,12 +1839,50 @@ private fun buildHistoryExportReport(
         }
     }
 
-    val lines = mutableListOf(
-        "📋 BÁO CÁO THÁNG $rMonth/$rYear",
-        "👷 Công nhân: ${if (ct == "sao_hecta") "Đội $teamCount người" else workerName}",
-        "🌿 ${if (isCustomJob) "Chủ làm" else "Chủ vườn"}: $ownerName",
-        "💼 Công việc: $jobLabel",
-        "─────────────────",
+    val workerLabel = if (ct == "sao_hecta") "Đội $teamCount người" else workerName
+    val ownerRoleLabel = if (isCustomJob) "Chủ làm" else "Chủ vườn"
+    val valUnit = when (ct) {
+        "bao" -> "bao"
+        "ho" -> "hố"
+        "sao_hecta" -> "sào"
+        else -> "kg"
+    }
+
+    data class PriceAccum(
+        val unitPrice: Double,
+        val unit: String,
+        var totalAmount: Double = 0.0,
+        var totalBags: Double = 0.0,
+        var totalIncomeVnd: Double = 0.0,
+        val dates: MutableList<String> = mutableListOf(),
+    )
+
+    val priceMap = LinkedHashMap<String, PriceAccum>()
+    val overtimeDays = mutableListOf<HistReportOvertimeDay>()
+    val dayItems = mutableListOf<HistReportDayItem>()
+
+    fun recordPriceTier(
+        unitPrice: Double,
+        unit: String,
+        amount: Double,
+        bags: Double,
+        incomeVnd: Double,
+        dateLabel: String,
+    ) {
+        val key = "$unit|${round(unitPrice * 100.0) / 100.0}"
+        val acc = priceMap.getOrPut(key) { PriceAccum(unitPrice = unitPrice, unit = unit) }
+        acc.totalAmount += amount
+        acc.totalBags += bags
+        acc.totalIncomeVnd += incomeVnd
+        if (dateLabel !in acc.dates) acc.dates.add(dateLabel)
+    }
+
+    val textLines = mutableListOf(
+        "BÁO CÁO THÁNG $rMonth/$rYear",
+        "Người làm: $workerLabel",
+        "$ownerRoleLabel: $ownerName",
+        "Công việc: $jobLabel",
+        "-------------------------",
     )
 
     for (item in monthItems) {
@@ -1848,15 +1890,25 @@ private fun buildHistoryExportReport(
         when (item) {
             is HistMergedEntry.Khoan -> {
                 val rec = item.record
-                val extra = if (isCustomJob && jobType != null) histLoadKhoanExtra(prefs, jobType, rec.workerId, rec.gardenOwnerId, rec.date, ct) else HistKhoanExtra()
-                val valStr: String
+                val extra = if (isCustomJob && jobType != null) {
+                    histLoadKhoanExtra(prefs, jobType, rec.workerId, rec.gardenOwnerId, rec.date, ct)
+                } else {
+                    HistKhoanExtra()
+                }
+                val primaryStr: String
                 val dayInc: Double
-                var extraLine: String? = null
+                var priceTag: String? = null
+                var metaNote: String? = null
+                var subNote: String? = null
+
                 if (isCustomJob && (ct == "ho" || ct == "bao" || ct == "san_luong_kg")) {
                     val hc = extra.holeCount ?: rec.totalKg
                     val hoUnit = when (ct) { "bao" -> "bao"; "san_luong_kg" -> "kg"; else -> "hố" }
+                    val unitP = extra.pricePerHole ?: selectedPrice ?: 0.0
                     dayInc = histCalcKhoanIncome(extra, ct, selectedPrice)
-                    valStr = "${histFmtNum(hc)} $hoUnit"
+                    primaryStr = "${histFmtNum(hc)} $hoUnit"
+                    if (unitP > 0.0) priceTag = "${histFmtNum(unitP)}k/$hoUnit"
+                    recordPriceTier(unitP, hoUnit, hc, 0.0, dayInc, dStr)
                     totalVal += hc
                 } else if (isCustomJob && ct == "sao_hecta") {
                     val av = extra.areaValue ?: rec.totalKg
@@ -1865,57 +1917,207 @@ private fun buildHistoryExportReport(
                     val per = histCalcKhoanIncome(extra, ct, selectedPrice)
                     val gross = per * wc
                     dayInc = gross
-                    valStr = "${histFmtNum(av)} sào · ${if (ppa > 0.0) histFmtNum(ppa) else "?"}k/sào · $wc người"
-                    totalVal += av
+                    primaryStr = "${histFmtNum(av)} sào"
+                    if (ppa > 0.0) priceTag = "${histFmtNum(ppa)}k/sào"
+                    metaNote = "$wc người"
                     if (gross > 0.0) {
-                        extraLine = "   Tổng: ${histFmtVnd(gross / 1000.0)}k đ · Mỗi người: ${histFmtVnd(per / 1000.0)}k đ"
+                        subNote = "Tổng: ${histFmtVnd(gross / 1000.0)}k đ · Mỗi người: ${histFmtVnd(per / 1000.0)}k đ"
                     }
+                    recordPriceTier(ppa, "sào", av, 0.0, gross, dStr)
+                    totalVal += av
                 } else {
                     val p = getRecordPrice(rec, selectedPrice)
                     val cc = getRecordCoopCount(rec)
                     val pNames = getRecordPartnerIds(rec).mapNotNull { id -> workers.find { it.id == id }?.name }
                     dayInc = if (p > 0.0) round((rec.totalKg * p * 1000.0) / cc) else 0.0
                     val recBags = getRecordTotalBags(rec)
-                    valStr = "${histFmtNum(rec.totalKg)} kg" +
-                        (if (recBags > 0.0) " (${formatBagCount(recBags)} ${t("bao_unit")})" else "") +
-                        (if (cc > 1) " · Hợp tác${if (pNames.isNotEmpty()) " cùng ${pNames.joinToString(", ")}" else ""} (÷$cc)" else "")
+                    primaryStr = "${histFmtNum(rec.totalKg)} kg" +
+                        (if (recBags > 0.0) " (${formatBagCount(recBags)} ${t("bao_unit")})" else "")
+                    priceTag = if (p > 0.0) "${histFmtNum(p)}k/kg" else "Chưa đặt giá"
+                    if (cc > 1) {
+                        metaNote = "Hợp tác${if (pNames.isNotEmpty()) " cùng ${pNames.joinToString(", ")}" else ""} (÷$cc)"
+                    }
+                    recordPriceTier(p, "kg", rec.totalKg, recBags, dayInc, dStr)
                     totalVal += rec.totalKg
                     totalBagsExp += recBags
                 }
+
+                if (item.secIncome > 0.0) {
+                    val secNote = "Phụ trội: +${histFmtVnd(item.secIncome / 1000.0)}k đ"
+                    subNote = if (subNote != null) "$subNote · $secNote" else secNote
+                }
+
                 workedDays++
                 totalInc += dayInc + item.secIncome
-                val incStr = if (dayInc > 0.0 && extraLine == null) " · ${histFmtVnd(dayInc / 1000.0)}k đ" else ""
-                lines.add("✅ $dStr: $valStr$incStr")
-                if (extraLine != null) lines.add(extraLine)
+                dayItems.add(
+                    HistReportDayItem(
+                        dateLabel = dStr,
+                        isWorked = true,
+                        primaryText = primaryStr,
+                        priceTag = priceTag,
+                        metaNote = metaNote,
+                        subNote = subNote,
+                        incomeVnd = dayInc + item.secIncome,
+                    ),
+                )
             }
             is HistMergedEntry.Ngay -> {
                 val entry = item.entry
                 if (entry.status == DayStatus.Worked) {
-                    val wc = entry.workerCount ?: 1
+                    val wc = max(1, entry.workerCount ?: 1)
                     val sal = entry.adminSalarySnapshot ?: adminSalary.toDouble()
-                    val ot = entry.overtimeRateSnapshot ?: overtimeRate.toDouble()
-                    val inc = calcSlotsTotalIncome(prefs, item.date, wc, sal, ot).takeIf { it > 0.0 }
-                        ?: (calcDayIncome(sal, ot, entry.overtimeHours, entry.customHours) * wc)
+                    val otRate = entry.overtimeRateSnapshot ?: overtimeRate.toDouble()
+                    val slots = loadSlots(prefs, item.date)
+                    val hasSlotDetails = slots.isNotEmpty() && slots.take(wc).any { it.hours != 8.0 || it.overtimeHours != 0.0 }
+                    val dayOtHours = if (hasSlotDetails) {
+                        slots.take(wc).sumOf { s -> if (s.hours == 8.0 && s.overtimeHours > 0.0) s.overtimeHours else 0.0 }
+                    } else {
+                        max(0.0, entry.overtimeHours) * wc
+                    }
+                    val dayOtVnd = round(dayOtHours * otRate * 1000.0)
+                    val inc = calcSlotsTotalIncome(prefs, item.date, wc, sal, otRate).takeIf { it > 0.0 }
+                        ?: (calcDayIncome(sal, otRate, entry.overtimeHours, entry.customHours) * wc)
+
                     workedDays++
                     totalInc += inc
-                    lines.add("✅ $dStr: ${histFmtVnd(inc / 1000.0)}k đ")
+                    if (dayOtHours > 0.0) {
+                        totalOtHours += dayOtHours
+                        totalOtIncomeVnd += dayOtVnd
+                        overtimeDays.add(
+                            HistReportOvertimeDay(
+                                dateLabel = dStr,
+                                hours = dayOtHours,
+                                amountVnd = dayOtVnd,
+                                workerNote = if (wc > 1) "$wc người" else null,
+                            ),
+                        )
+                    }
+
+                    val metaParts = mutableListOf<String>()
+                    if (wc > 1) metaParts.add("$wc người")
+                    if (entry.customHours != null && entry.customHours > 0.0) {
+                        metaParts.add("${histFmtNum(entry.customHours)} giờ công")
+                    }
+                    dayItems.add(
+                        HistReportDayItem(
+                            dateLabel = dStr,
+                            isWorked = true,
+                            primaryText = "Làm công",
+                            overtimeHours = dayOtHours,
+                            overtimeTag = if (dayOtHours > 0.0) "+${histFmtNum(dayOtHours)} giờ TC" else null,
+                            metaNote = metaParts.takeIf { it.isNotEmpty() }?.joinToString(" · "),
+                            incomeVnd = inc,
+                        ),
+                    )
                 } else {
-                    lines.add("❌ $dStr: Nghỉ")
+                    offDays++
+                    dayItems.add(
+                        HistReportDayItem(
+                            dateLabel = dStr,
+                            isWorked = false,
+                            primaryText = "Nghỉ",
+                        ),
+                    )
                 }
             }
-            is HistMergedEntry.SecOnly -> {}
+            is HistMergedEntry.SecOnly -> {
+                if (item.secJob.amount > 0.0) {
+                    val secVnd = item.secJob.amount * 1000.0
+                    totalInc += secVnd
+                    dayItems.add(
+                        HistReportDayItem(
+                            dateLabel = dStr,
+                            isWorked = true,
+                            primaryText = item.secJob.note.ifBlank { "Công phụ" },
+                            incomeVnd = secVnd,
+                        ),
+                    )
+                }
+            }
         }
     }
-    if (ct != "sao_hecta") {
-        lines.add("─────────────────")
-        lines.add("📅 Ngày làm: $workedDays ngày")
-        if (totalVal > 0.0) {
-            val unit = when (ct) { "bao" -> "bao"; "ho" -> "hố"; else -> "kg" }
-            lines.add("📦 Tổng: ${histFmtNum(totalVal)} $unit" + if (totalBagsExp > 0.0) " · ${formatBagCount(totalBagsExp)} ${t("bao_unit")}" else "")
+
+    val priceTiers = priceMap.values
+        .sortedByDescending { it.unitPrice }
+        .map { acc ->
+            HistReportPriceTier(
+                unitPrice = acc.unitPrice,
+                priceLabel = if (acc.unitPrice > 0.0) "${histFmtNum(acc.unitPrice)}k/${acc.unit}" else "Chưa đặt giá",
+                unit = acc.unit,
+                totalAmount = acc.totalAmount,
+                totalBags = acc.totalBags,
+                totalIncomeVnd = acc.totalIncomeVnd,
+                dateLabels = acc.dates.toList(),
+            )
         }
-        if (totalInc > 0.0) lines.add("💰 Thu nhập: ${histFmtVnd(totalInc / 1000.0)}k đ")
+
+    // Build clean plain-text export
+    for (d in dayItems) {
+        val statusPrefix = if (d.isWorked) "[Làm]" else "[Nghỉ]"
+        val extras = buildList {
+            if (!d.priceTag.isNullOrEmpty()) add(d.priceTag)
+            if (!d.overtimeTag.isNullOrEmpty()) add(d.overtimeTag)
+            if (!d.metaNote.isNullOrEmpty()) add(d.metaNote)
+        }.joinToString(" · ")
+        val incStr = if (d.incomeVnd > 0.0) " | ${histFmtVnd(d.incomeVnd / 1000.0)}k đ" else ""
+        textLines.add(
+            "$statusPrefix ${d.dateLabel}: ${d.primaryText}" +
+                (if (extras.isNotEmpty()) " ($extras)" else "") +
+                incStr,
+        )
+        if (!d.subNote.isNullOrEmpty()) textLines.add("   ${d.subNote}")
     }
-    return lines.joinToString("\n")
+
+    if (priceTiers.isNotEmpty()) {
+        textLines.add("-------------------------")
+        textLines.add("PHÂN TÍCH ĐƠN GIÁ HÁI KHOÁN:")
+        for (tier in priceTiers) {
+            val incStr = if (tier.totalIncomeVnd > 0.0) " = ${histFmtVnd(tier.totalIncomeVnd / 1000.0)}k đ" else ""
+            textLines.add("- ${tier.priceLabel}: ${histFmtNum(tier.totalAmount)} ${tier.unit}$incStr")
+            textLines.add("  Ngày: ${tier.dateLabels.joinToString(", ")}")
+        }
+    }
+
+    if (overtimeDays.isNotEmpty()) {
+        textLines.add("-------------------------")
+        textLines.add("CHI TIẾT TĂNG CA: ${histFmtNum(totalOtHours)} giờ (${overtimeDays.size} ngày)")
+        for (ot in overtimeDays) {
+            val otAmt = if (ot.amountVnd > 0.0) " · ${histFmtVnd(ot.amountVnd / 1000.0)}k đ" else ""
+            textLines.add("- ${ot.dateLabel}: +${histFmtNum(ot.hours)} giờ TC$otAmt")
+        }
+    }
+
+    textLines.add("-------------------------")
+    textLines.add("Ngày làm: $workedDays ngày" + if (offDays > 0) " (Nghỉ: $offDays)" else "")
+    if (totalVal > 0.0 && ct != "sao_hecta") {
+        textLines.add("Tổng sản lượng: ${histFmtNum(totalVal)} $valUnit" + if (totalBagsExp > 0.0) " (${formatBagCount(totalBagsExp)} ${t("bao_unit")})" else "")
+    }
+    if (totalOtHours > 0.0) {
+        textLines.add("Tổng tăng ca: ${histFmtNum(totalOtHours)} giờ" + if (totalOtIncomeVnd > 0.0) " (${histFmtVnd(totalOtIncomeVnd / 1000.0)}k đ)" else "")
+    }
+    if (totalInc > 0.0) {
+        textLines.add("Tổng thu nhập: ${histFmtVnd(totalInc / 1000.0)}k đ")
+    }
+
+    return HistReportData(
+        monthLabel = "tháng $rMonth/$rYear",
+        workerLabel = workerLabel,
+        ownerRoleLabel = ownerRoleLabel,
+        ownerLabel = ownerName,
+        jobLabel = jobLabel,
+        workedDays = workedDays,
+        offDays = offDays,
+        totalVal = totalVal,
+        valUnit = valUnit,
+        totalBags = totalBagsExp,
+        totalIncomeVnd = totalInc,
+        totalOvertimeHours = totalOtHours,
+        totalOvertimeIncomeVnd = totalOtIncomeVnd,
+        overtimeDays = overtimeDays,
+        priceTiers = priceTiers,
+        dayItems = dayItems,
+        plainText = textLines.joinToString("\n"),
+    )
 }
 
 @Composable
@@ -2825,90 +3027,6 @@ private fun HistoryKhoanCard(
 }
 
 @Composable
-private fun HistoryReportDialog(
-    context: Context,
-    reportText: String,
-    copied: Boolean,
-    onDismiss: () -> Unit,
-    onCopiedChange: (Boolean) -> Unit,
-    t: (String) -> String,
-) {
-    val scope = rememberCoroutineScope()
-    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(Color.Black.copy(alpha = 0.5f))
-                .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onDismiss),
-            contentAlignment = Alignment.BottomCenter,
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(max = 600.dp)
-                    .clip(RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp))
-                    .background(CN.surface)
-                    .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {}
-                    .padding(20.dp),
-            ) {
-                Box(Modifier.align(Alignment.CenterHorizontally).width(40.dp).height(4.dp).clip(CircleShape).background(CN.well))
-                Spacer(Modifier.height(16.dp))
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Box(Modifier.size(36.dp).clip(CircleShape).background(CN.well), contentAlignment = Alignment.Center) {
-                            HFileText(16.dp, CN.ink)
-                        }
-                        Text(t("export_report_btn"), fontFamily = CornerNookFonts.Rounded, fontWeight = FontWeight.Black, fontSize = 18.sp, color = CN.ink)
-                    }
-                    Box(
-                        modifier = Modifier.size(36.dp).clip(CircleShape).background(CN.well).clickable(onClick = onDismiss),
-                        contentAlignment = Alignment.Center,
-                    ) { HX(16.dp, CN.text) }
-                }
-                Box(
-                    modifier = Modifier
-                        .weight(1f, fill = false)
-                        .fillMaxWidth()
-                        .verticalScroll(rememberScrollState())
-                        .clip(RoundedCornerShape(22.dp))
-                        .background(CN.well)
-                        .padding(16.dp),
-                ) {
-                    Text(reportText, fontFamily = FontFamily.Monospace, fontSize = 13.sp, lineHeight = 20.sp, color = CN.ink)
-                }
-                Spacer(Modifier.height(16.dp))
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(48.dp)
-                        .clip(CircleShape)
-                        .background(if (copied) CN.accent else CN.ink)
-                        .clickable {
-                            if (copyTextNative(context, reportText, "Báo cáo PEPHAN")) {
-                                onCopiedChange(true)
-                                scope.launch {
-                                    delay(2000)
-                                    onCopiedChange(false)
-                                }
-                            }
-                        },
-                    horizontalArrangement = Arrangement.Center,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    HCopy(16.dp, CN.surface)
-                    Spacer(Modifier.width(8.dp))
-                    Text(if (copied) t("copy_success") else "Sao chép", fontFamily = CornerNookFonts.Rounded, fontWeight = FontWeight.ExtraBold, fontSize = 15.sp, color = CN.surface)
-                }
-            }
-        }
-    }
-}
-
-@Composable
 fun HistoryPage(
     prefs: SharedPreferences = LocalContext.current.getSharedPreferences("pephan_prefs", Context.MODE_PRIVATE),
     sound: SoundEngine = remember(prefs) { SoundEngine(prefs) },
@@ -2996,7 +3114,7 @@ fun HistoryPage(
     var pendingDeleteId by remember { mutableStateOf<Int?>(null) }
     var showPinVerify by remember { mutableStateOf(false) }
     var showReport by remember { mutableStateOf(false) }
-    var reportText by remember { mutableStateOf("") }
+    var reportData by remember { mutableStateOf<HistReportData?>(null) }
     var copied by remember { mutableStateOf(false) }
     var reportMonthKey by remember {
         mutableStateOf(SimpleDateFormat("yyyy-MM", Locale.US).format(Date()))
@@ -3006,7 +3124,7 @@ fun HistoryPage(
     val ownerName = localData.gardenOwners.find { it.id == gardenOwnerId }?.name ?: "—"
 
     val handleExport: () -> Unit = {
-        reportText = buildHistoryExportReport(
+        reportData = buildHistoryExportReport(
             prefs = prefs,
             reportMonthKey = reportMonthKey,
             isCustomJob = isCustomJob,
@@ -3228,10 +3346,10 @@ fun HistoryPage(
         )
     }
 
-    if (showReport) {
+    if (showReport && reportData != null) {
         HistoryReportDialog(
             context = context,
-            reportText = reportText,
+            reportData = reportData!!,
             copied = copied,
             onDismiss = { showReport = false },
             onCopiedChange = { copied = it },

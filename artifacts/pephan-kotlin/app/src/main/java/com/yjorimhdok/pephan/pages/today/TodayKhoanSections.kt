@@ -1399,7 +1399,18 @@ fun TodayKgGridSection(
                 TodayLucidePlus(size = 16.dp, color = CN.ink)
             }
             Spacer(Modifier.height(6.dp))
-            Text(t("add_col"), color = CN.secondary, fontSize = 11.sp, fontWeight = FontWeight.Bold, fontFamily = CN.fontRounded)
+            Text(
+                text = t("add_col"),
+                color = CN.secondary,
+                fontSize = 11.sp,
+                lineHeight = 14.sp,
+                fontWeight = FontWeight.Bold,
+                fontFamily = CN.fontRounded,
+                textAlign = TextAlign.Center,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 6.dp),
+            )
         }
     }
 
