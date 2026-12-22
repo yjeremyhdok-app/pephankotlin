@@ -867,11 +867,12 @@ fun QrDataSyncModal(
                         horizontalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
                         listOf(
-                            Triple(SyncTab.Scan, t("sync_qr_tab_scan")) { s: Dp, c: Color -> IcoQrScan(s, c) },
-                            Triple(SyncTab.Generate, t("sync_qr_tab_generate")) { s: Dp, c: Color -> IcoQrGenerate(s, c) },
-                            Triple(SyncTab.Doc, t("sync_qr_tab_doc")) { s: Dp, c: Color -> IcoDocScan(s, c) },
-                        ).forEach { (id, label, iconFn) ->
+                            SyncTab.Scan to t("sync_qr_tab_scan"),
+                            SyncTab.Generate to t("sync_qr_tab_generate"),
+                            SyncTab.Doc to t("sync_qr_tab_doc"),
+                        ).forEach { (id, label) ->
                             val active = activeTab == id
+                            val iconTint = if (active) CN.inkInverse else CN.secondary
                             Row(
                                 modifier = Modifier
                                     .weight(1f)
@@ -887,7 +888,11 @@ fun QrDataSyncModal(
                                 horizontalArrangement = Arrangement.Center,
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
-                                iconFn(14.dp, if (active) CN.inkInverse else CN.secondary)
+                                when (id) {
+                                    SyncTab.Scan -> IcoQrScan(14.dp, iconTint)
+                                    SyncTab.Generate -> IcoQrGenerate(14.dp, iconTint)
+                                    SyncTab.Doc -> IcoDocScan(14.dp, iconTint)
+                                }
                                 Spacer(modifier = Modifier.width(6.dp))
                                 Text(
                                     text = label,

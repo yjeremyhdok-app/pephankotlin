@@ -1048,10 +1048,10 @@ fun MobileLayout(
                         // Menu items
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             listOf(
-                                Triple("/settings", t("menu_profile")) { s: Dp, c: Color -> IcoCaiDat(size = s, tint = c) },
-                                Triple("/app-settings", t("menu_app_settings")) { s: Dp, c: Color -> IcoSliders(size = s, tint = c) },
-                                Triple("/about", t("menu_about_app")) { s: Dp, c: Color -> IcoThongTin(size = s, tint = c) },
-                            ).forEach { (path, label, iconFn) ->
+                                "/settings" to t("menu_profile"),
+                                "/app-settings" to t("menu_app_settings"),
+                                "/about" to t("menu_about_app"),
+                            ).forEach { (path, label) ->
                                 Row(
                                     modifier = Modifier
                                         .fillMaxWidth()
@@ -1072,7 +1072,11 @@ fun MobileLayout(
                                             .background(CN.surface),
                                         contentAlignment = Alignment.Center,
                                     ) {
-                                        iconFn(21.dp, CN.ink)
+                                        when (path) {
+                                            "/settings" -> IcoCaiDat(size = 21.dp, tint = CN.ink)
+                                            "/app-settings" -> IcoSliders(size = 21.dp, tint = CN.ink)
+                                            else -> IcoThongTin(size = 21.dp, tint = CN.ink)
+                                        }
                                     }
                                     Text(
                                         text = label,
