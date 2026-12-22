@@ -143,18 +143,21 @@ internal fun TotalsWorkerFabIcon(
 internal fun TotalsOwnerFabIcon(
     prefs: SharedPreferences,
     active: Boolean,
+    size: Dp = 36.dp,
     ownerId: Int? = null,
+    onWell: Boolean = false,
 ) {
     val src = rememberOwnerAvatar(prefs, ownerId)
     val bmp = rememberAvatarBitmap(src)
+    val iconSize = (size.value * 0.5f).coerceAtLeast(12f).dp
     if (bmp != null) {
         Box(
             modifier = Modifier
-                .size(36.dp)
+                .size(size)
                 .alpha(if (active) 1f else 0.45f)
                 .clip(CircleShape)
-                .background(CN.well)
-                .border(1.dp, CN.accentSoft, CircleShape),
+                .background(if (onWell) CN.surface else CN.well)
+                .border(1.dp, if (onWell) CN.surface else CN.accentSoft, CircleShape),
             contentAlignment = Alignment.Center,
         ) {
             Image(
@@ -168,15 +171,15 @@ internal fun TotalsOwnerFabIcon(
     }
     Box(
         modifier = Modifier
-            .size(36.dp)
+            .size(size)
             .alpha(if (active) 1f else 0.45f)
             .clip(CircleShape)
-            .background(CN.well),
+            .background(if (onWell) CN.surface else CN.well),
         contentAlignment = Alignment.Center,
     ) {
         val fg = CN.ink
         val accent = CN.accent
-        Canvas(modifier = Modifier.size(18.dp)) {
+        Canvas(modifier = Modifier.size(iconSize)) {
             scale(this.size.width / 24f, this.size.height / 24f, Offset.Zero) {
                 drawCircle(fg, radius = 4f, center = Offset(11f, 9.5f))
                 val body = Path().apply {

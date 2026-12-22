@@ -638,7 +638,7 @@ internal fun TotalsHkDayRecordsList(
                                         ) {
                                             TotalsLayersIcon(size = 14.dp, color = CN.secondary)
                                             Text(
-                                                text = secJob.name.ifBlank { t("secondary_job_label") },
+                                                text = secJob.name.orEmpty().ifBlank { t("secondary_job_label") },
                                                 color = CN.secondary,
                                                 fontSize = 13.5.sp,
                                                 fontWeight = FontWeight.Medium,

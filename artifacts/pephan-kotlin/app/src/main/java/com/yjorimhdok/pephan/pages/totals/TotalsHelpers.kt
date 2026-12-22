@@ -903,7 +903,7 @@ internal fun totalsBuildHaiKhoanPrintHtml(
             val kg = calcSecondaryTotal(sec.columns)
             val inc = kg * (sec.price ?: 0.0) * 1000.0
             """<div class="extra-row">
-              <span>$dateStr · ${totalsEscHtml(sec.name.ifBlank { "Việc phụ" })} (${totalsFormatNumber(kg)} kg × ${totalsFormatNumCompact(sec.price ?: 0.0)}k)</span>
+              <span>$dateStr · ${totalsEscHtml(sec.name.orEmpty().ifBlank { "Việc phụ" })} (${totalsFormatNumber(kg)} kg × ${totalsFormatNumCompact(sec.price ?: 0.0)}k)</span>
               <strong style="color:#6d28d9">+${totalsFormatVnd(inc)} đ</strong>
             </div>"""
         }
