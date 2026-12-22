@@ -1,0 +1,30 @@
+{
+  "name": "pephan-workspace",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "artifacts/pephan",
+    "lib/api-client-react",
+    "lib/api-zod"
+  ],
+  "scripts": {
+    "dev": "npm run dev --workspace=artifacts/pephan",
+    "build": "npm run build --workspace=artifacts/pephan",
+    "serve": "npm run serve --workspace=artifacts/pephan",
+    "typecheck": "npm run typecheck --workspace=artifacts/pephan",
+    "build:mobile": "npm run build:mobile --workspace=artifacts/pephan",
+    "cap:sync": "npm run cap:sync --workspace=artifacts/pephan",
+    "cap:open": "npm run cap:open --workspace=artifacts/pephan",
+    "android": "npm run android --workspace=artifacts/pephan"
+  },
+  "dependencies": {
+    "@types/qrcode": "^1.5.6",
+    "jsqr": "^1.4.0",
+    "lz-string": "^1.5.0",
+    "qrcode": "^1.5.4"
+  },
+  "devDependencies": {
+    "typescript": "^7.1.2"
+  }
+}

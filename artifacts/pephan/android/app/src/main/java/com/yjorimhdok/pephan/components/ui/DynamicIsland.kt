@@ -1,0 +1,151 @@
+package com.yjorimhdok.pephan.components.ui
+
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.zIndex
+import com.yjorimhdok.pephan.lib.SoundEngine
+import com.yjorimhdok.pephan.theme.CN
+import kotlinx.coroutines.delay
+
+/**
+ * Port 1:1 từ: artifacts/pephan/src/components/ui/DynamicIsland.tsx
+ */
+@Stable
+class DynamicIslandController(private val sound: SoundEngine? = null) {
+    var message: String by mutableStateOf("")
+        private set
+    var icon: (@Composable () -> Unit)? by mutableStateOf(null)
+        private set
+    var visible: Boolean by mutableStateOf(false)
+        private set
+    var durationMs: Long by mutableLongStateOf(2500L)
+        private set
+    var token: Long by mutableLongStateOf(0L)
+        private set
+
+    fun show(
+        message: String,
+        icon: (@Composable () -> Unit)? = null,
+        durationMs: Long = 2500L,
+    ) {
+        this.message = message
+        this.icon = icon
+        this.durationMs = durationMs
+        this.visible = true
+        this.token = System.nanoTime()
+        sound?.success()
+    }
+
+    fun hide() {
+        visible = false
+    }
+}
+
+val LocalDynamicIsland = staticCompositionLocalOf<DynamicIslandController> {
+    error("useDynamicIsland must be used within DynamicIslandProvider")
+}
+
+@Composable
+fun DynamicIslandProvider(
+    controller: DynamicIslandController = remember { DynamicIslandController() },
+    content: @Composable () -> Unit,
+) {
+    LaunchedEffect(controller.token, controller.visible) {
+        if (controller.visible) {
+            delay(controller.durationMs)
+            controller.hide()
+        }
+    }
+
+    CompositionLocalProvider(LocalDynamicIsland provides controller) {
+        Box(modifier = Modifier.fillMaxSize()) {
+            content()
+
+            AnimatedVisibility(
+                visible = controller.visible,
+                enter = fadeIn(spring(dampingRatio = 0.78f, stiffness = 320f)) +
+                    slideInVertically(spring(dampingRatio = 0.78f, stiffness = 320f)) { -it } +
+                    scaleIn(spring(dampingRatio = 0.78f, stiffness = 320f), initialScale = 0.92f),
+                exit = fadeOut(spring(dampingRatio = 0.78f, stiffness = 320f)) +
+                    slideOutVertically(spring(dampingRatio = 0.78f, stiffness = 320f)) { -it } +
+                    scaleOut(spring(dampingRatio = 0.78f, stiffness = 320f), targetScale = 0.92f),
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .statusBarsPadding()
+                    .padding(top = 20.dp)
+                    .zIndex(120f),
+            ) {
+                val shape = RoundedCornerShape(999.dp)
+                Row(
+                    modifier = Modifier
+                        .widthIn(min = 160.dp)
+                        .shadow(
+                            elevation = CN.dockShadowElevation,
+                            shape = shape,
+                            ambientColor = CN.dockShadow,
+                            spotColor = CN.dockShadow,
+                        )
+                        .clip(shape)
+                        .background(CN.cardInkBg)
+                        .padding(horizontal = 16.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.Center,
+                ) {
+                    val ic = controller.icon
+                    if (ic != null) {
+                        ic()
+                        Spacer(Modifier.width(8.dp))
+                    }
+                    Text(
+                        text = controller.message,
+                        color = CN.cardInkFg,
+                        fontFamily = CN.fontRounded,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 13.5.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun useDynamicIsland(): DynamicIslandController = LocalDynamicIsland.current

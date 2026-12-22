@@ -1,0 +1,751 @@
+package com.yjorimhdok.pephan.pages
+
+import android.content.SharedPreferences
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.yjorimhdok.pephan.components.BackupDialogMode
+import com.yjorimhdok.pephan.components.BackupImportOptions
+import com.yjorimhdok.pephan.components.BackupWorkerDialog
+import com.yjorimhdok.pephan.components.PinDialog
+import com.yjorimhdok.pephan.components.PinDialogFlow
+import com.yjorimhdok.pephan.components.icons.IcoBaoMat
+import com.yjorimhdok.pephan.components.icons.IcoBaomatOff
+import com.yjorimhdok.pephan.components.icons.IcoKhoa
+import com.yjorimhdok.pephan.components.icons.IcoMatTrang
+import com.yjorimhdok.pephan.components.icons.IcoMatTroi
+import com.yjorimhdok.pephan.components.icons.IcoNhapDuLieu
+import com.yjorimhdok.pephan.components.icons.IcoXuatDuLieu
+import com.yjorimhdok.pephan.hooks.AppThemeMode
+import com.yjorimhdok.pephan.hooks.Language
+import com.yjorimhdok.pephan.hooks.useAppState
+import com.yjorimhdok.pephan.hooks.useLamCong
+import com.yjorimhdok.pephan.hooks.useLanguage
+import com.yjorimhdok.pephan.hooks.useLocalData
+import com.yjorimhdok.pephan.hooks.useT
+import com.yjorimhdok.pephan.hooks.useTheme
+import com.yjorimhdok.pephan.lib.AppliedImportSummary
+import com.yjorimhdok.pephan.lib.BackupWorkerSummary
+import com.yjorimhdok.pephan.lib.ParseBackupResult
+import com.yjorimhdok.pephan.lib.ParsedBackup
+import com.yjorimhdok.pephan.lib.applySelectiveImport
+import com.yjorimhdok.pephan.lib.clearPin
+import com.yjorimhdok.pephan.lib.exportSelectedBackup
+import com.yjorimhdok.pephan.lib.getCurrentWorkerSummaries
+import com.yjorimhdok.pephan.lib.hasPin
+import com.yjorimhdok.pephan.theme.CN
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+
+/**
+ * Port 1:1 từ: artifacts/pephan/src/pages/app-settings.tsx
+ */
+@Composable
+private fun AsChevronRight(size: Dp, color: Color) {
+    Canvas(modifier = Modifier.size(size)) {
+        scale(this.size.width / 24f, this.size.height / 24f, Offset.Zero) {
+            drawPath(
+                Path().apply { moveTo(9f, 18f); lineTo(15f, 12f); lineTo(9f, 6f) },
+                color,
+                style = Stroke(2.2f, cap = StrokeCap.Round, join = StrokeJoin.Round),
+            )
+        }
+    }
+}
+
+@Composable
+private fun AsCheckIcon(size: Dp, color: Color) {
+    Canvas(modifier = Modifier.size(size)) {
+        scale(this.size.width / 24f, this.size.height / 24f, Offset.Zero) {
+            drawPath(
+                Path().apply { moveTo(20f, 6f); lineTo(9f, 17f); lineTo(4f, 12f) },
+                color,
+                style = Stroke(2.5f, cap = StrokeCap.Round, join = StrokeJoin.Round),
+            )
+        }
+    }
+}
+
+@Composable
+private fun AsXIcon(size: Dp, color: Color) {
+    Canvas(modifier = Modifier.size(size)) {
+        scale(this.size.width / 24f, this.size.height / 24f, Offset.Zero) {
+            drawLine(color, Offset(18f, 6f), Offset(6f, 18f), 2.5f, StrokeCap.Round)
+            drawLine(color, Offset(6f, 6f), Offset(18f, 18f), 2.5f, StrokeCap.Round)
+        }
+    }
+}
+
+private data class ImportStatusMsg(val ok: Boolean, val msg: String)
+
+@Composable
+fun AppSettingsPage(
+    prefs: SharedPreferences,
+    onNavigate: (String) -> Unit,
+    /** Inject SAF JSON file picker that calls parseBackupUri and delivers ParseBackupResult */
+    onPickBackupFile: ((onResult: (ParseBackupResult?) -> Unit) -> Unit)? = null,
+    onDataImported: (() -> Unit)? = null,
+) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val themeState = useTheme()
+    val langState = useLanguage()
+    val t = useT()
+    val localData = useLocalData()
+    val lamCong = useLamCong()
+    val appState = useAppState()
+
+    var pinHasPin by remember(prefs) { mutableStateOf(hasPin(prefs)) }
+    var showPinCreate by remember { mutableStateOf(false) }
+    var showPinChange by remember { mutableStateOf(false) }
+    var showPinVerify by remember { mutableStateOf(false) }
+    var pendingPinAction by remember { mutableStateOf<(() -> Unit)?>(null) }
+    var pinSuccessMsg by remember { mutableStateOf<String?>(null) }
+    var importStatus by remember { mutableStateOf<ImportStatusMsg?>(null) }
+
+    var backupDialogOpen by remember { mutableStateOf(false) }
+    var backupDialogMode by remember { mutableStateOf(BackupDialogMode.Export) }
+    var dialogWorkers by remember { mutableStateOf<List<BackupWorkerSummary>>(emptyList()) }
+    var pendingImport by remember { mutableStateOf<ParsedBackup?>(null) }
+    var importSummary by remember { mutableStateOf<AppliedImportSummary?>(null) }
+
+    fun showPinToast(msg: String) {
+        pinSuccessMsg = msg
+        scope.launch {
+            delay(3000)
+            if (pinSuccessMsg == msg) pinSuccessMsg = null
+        }
+    }
+
+    fun showImportToast(ok: Boolean, msg: String) {
+        importStatus = ImportStatusMsg(ok, msg)
+        scope.launch {
+            delay(4000)
+            if (importStatus?.msg == msg) importStatus = null
+        }
+    }
+
+    fun requirePin(action: () -> Unit) {
+        if (hasPin(prefs)) {
+            pendingPinAction = action
+            showPinVerify = true
+        } else {
+            action()
+        }
+    }
+
+    fun handleExport() {
+        val summaries = getCurrentWorkerSummaries(
+            prefs = prefs,
+            workers = localData.workers,
+            gardenOwners = localData.gardenOwners,
+            records = localData.allRecords,
+        )
+        dialogWorkers = summaries
+        pendingImport = null
+        importSummary = null
+        backupDialogMode = BackupDialogMode.Export
+        backupDialogOpen = true
+    }
+
+    fun handleConfirmExport(selectedIds: List<Int>, selectAll: Boolean) {
+        val result = exportSelectedBackup(
+            context = context,
+            prefs = prefs,
+            allWorkers = localData.workers,
+            allGardens = localData.gardenOwners,
+            allRecords = localData.allRecords,
+            selectedWorkerIds = selectedIds,
+            selectAll = selectAll,
+            attendance = lamCong.attendance,
+            adminSalary = lamCong.adminSalary,
+            overtimeRate = lamCong.overtimeRate,
+        )
+        backupDialogOpen = false
+        val msg = when {
+            langState.language == Language.Ede -> "Êpôr leh: ${result.fileName}"
+            selectAll -> "Đã xuất toàn bộ dữ liệu!"
+            else -> "Đã xuất dữ liệu (${result.exportedWorkers} người làm)!"
+        }
+        showImportToast(true, msg)
+    }
+
+    fun handlePickImport() {
+        val picker = onPickBackupFile ?: return
+        picker { parsedResult ->
+            when (parsedResult) {
+                null -> Unit
+                is ParseBackupResult.Error -> showImportToast(false, parsedResult.error)
+                is ParseBackupResult.Ok -> {
+                    pendingImport = parsedResult.data
+                    dialogWorkers = parsedResult.data.workerSummaries
+                    importSummary = null
+                    backupDialogMode = BackupDialogMode.Import
+                    backupDialogOpen = true
+                }
+            }
+        }
+    }
+
+    fun handleConfirmImport(selectedIds: List<Int>, selectAll: Boolean, options: BackupImportOptions) {
+        val parsed = pendingImport ?: return
+        val summary = applySelectiveImport(
+            prefs = prefs,
+            parsed = parsed,
+            selectedWorkerIds = selectedIds,
+            selectAll = selectAll,
+            includePin = options.includePin,
+            includeAdvances = options.includeAdvances,
+        )
+        localData.reloadAll()
+        pinHasPin = hasPin(prefs)
+        summary.primaryWorkerId?.let { appState.setWorkerId(it) }
+        summary.primaryGardenOwnerId?.let { appState.setGardenOwnerId(it) }
+        appState.reloadForUidChanged()
+        onDataImported?.invoke()
+
+        importSummary = summary
+        backupDialogMode = BackupDialogMode.ImportSummary
+        showImportToast(true, t("import_success"))
+    }
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(CN.canvas),
+        contentAlignment = Alignment.TopCenter,
+    ) {
+        Column(
+            modifier = Modifier
+                .widthIn(max = 672.dp)
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 128.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            Text(
+                text = t("menu_app_settings"),
+                fontSize = 32.sp,
+                fontWeight = FontWeight.ExtraBold,
+                lineHeight = 34.sp,
+                letterSpacing = (-0.8).sp,
+                fontFamily = CN.fontRounded,
+                color = CN.ink,
+                modifier = Modifier.padding(horizontal = 4.dp),
+            )
+
+            // ── LIGHT / DARK MODE ──
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(28.dp))
+                    .background(CN.surface)
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Text(
+                    text = t("display_mode_title"),
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    fontFamily = CN.fontRounded,
+                    color = CN.ink,
+                    modifier = Modifier.padding(horizontal = 4.dp),
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    listOf(
+                        Triple(AppThemeMode.Light, t("light_mode"), t("light_mode_desc")),
+                        Triple(AppThemeMode.Dark, t("dark_mode"), t("dark_mode_desc")),
+                    ).forEach { (mode, label, desc) ->
+                        val active = themeState.theme == mode
+                        Column(
+                            modifier = Modifier
+                                .weight(1f)
+                                .clip(RoundedCornerShape(22.dp))
+                                .background(if (active) CN.ink else CN.canvas)
+                                .clickable { themeState.setTheme(mode) }
+                                .padding(horizontal = 12.dp, vertical = 16.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            if (mode == AppThemeMode.Light) {
+                                IcoMatTroi(size = 24.dp, tint = if (active) CN.inkInverse else CN.ink)
+                            } else {
+                                IcoMatTrang(size = 24.dp, tint = if (active) CN.inkInverse else CN.ink)
+                            }
+                            Text(
+                                text = label,
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                fontFamily = CN.fontRounded,
+                                color = if (active) CN.inkInverse else CN.ink,
+                            )
+                            Text(
+                                text = desc,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Medium,
+                                fontFamily = CN.fontBody,
+                                color = if (active) CN.cardInkMuted else CN.secondary,
+                                textAlign = TextAlign.Center,
+                            )
+                        }
+                    }
+                }
+            }
+
+            // ── LANGUAGE SELECTION ──
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(28.dp))
+                    .background(CN.surface)
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Column(modifier = Modifier.padding(horizontal = 4.dp)) {
+                    Text(
+                        text = t("lang_section_title"),
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        fontFamily = CN.fontRounded,
+                        color = CN.ink,
+                    )
+                    Spacer(Modifier.height(2.dp))
+                    Text(
+                        text = t("lang_section_sub"),
+                        fontSize = 12.5.sp,
+                        fontWeight = FontWeight.Medium,
+                        fontFamily = CN.fontBody,
+                        color = CN.secondary,
+                    )
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    listOf(
+                        Triple(Language.Vi, "VI", t("lang_vi_label") to t("lang_vi_sub")),
+                        Triple(Language.Ede, "RAD", t("lang_ede_label") to t("lang_ede_sub")),
+                    ).forEach { (lang, code, labels) ->
+                        val active = langState.language == lang
+                        Column(
+                            modifier = Modifier
+                                .weight(1f)
+                                .clip(RoundedCornerShape(22.dp))
+                                .background(if (active) CN.ink else CN.canvas)
+                                .clickable { langState.setLanguage(lang) }
+                                .padding(horizontal = 12.dp, vertical = 16.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(44.dp)
+                                    .clip(CircleShape)
+                                    .background(if (active) Color(0x24FFFFFF) else CN.well),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Text(
+                                    text = code,
+                                    fontSize = 13.sp,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    fontFamily = CN.fontRounded,
+                                    color = if (active) CN.inkInverse else CN.ink,
+                                )
+                            }
+                            Text(
+                                text = labels.first,
+                                fontSize = 14.5.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                fontFamily = CN.fontRounded,
+                                color = if (active) CN.inkInverse else CN.ink,
+                            )
+                            Text(
+                                text = labels.second,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Medium,
+                                fontFamily = CN.fontBody,
+                                color = if (active) CN.cardInkMuted else CN.secondary,
+                                textAlign = TextAlign.Center,
+                            )
+                        }
+                    }
+                }
+            }
+
+            // ── EXPORT / IMPORT BACKUP ──
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(28.dp))
+                    .background(CN.surface)
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Column(modifier = Modifier.padding(horizontal = 4.dp)) {
+                    Text(
+                        text = t("backup_section_title"),
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        fontFamily = CN.fontRounded,
+                        color = CN.ink,
+                    )
+                    Spacer(Modifier.height(2.dp))
+                    Text(
+                        text = t("backup_section_sub"),
+                        fontSize = 12.5.sp,
+                        fontWeight = FontWeight.Medium,
+                        fontFamily = CN.fontBody,
+                        color = CN.secondary,
+                    )
+                }
+
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    importStatus?.let { st ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(20.dp))
+                                .background(if (st.ok) CN.well else CN.accentSoft)
+                                .padding(horizontal = 16.dp, vertical = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            if (st.ok) AsCheckIcon(16.dp, CN.ink) else AsXIcon(16.dp, CN.accent)
+                            Text(
+                                text = st.msg,
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Bold,
+                                fontFamily = CN.fontRounded,
+                                color = if (st.ok) CN.ink else CN.accent,
+                                modifier = Modifier.weight(1f),
+                            )
+                        }
+                    }
+
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(22.dp))
+                            .background(CN.canvas)
+                            .clickable { requirePin { handleExport() } }
+                            .padding(14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(14.dp),
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(44.dp)
+                                .clip(CircleShape)
+                                .background(CN.surface),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            IcoXuatDuLieu(size = 22.dp, tint = CN.ink)
+                        }
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = t("export_btn_title"),
+                                fontSize = 15.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                fontFamily = CN.fontRounded,
+                                color = CN.ink,
+                            )
+                            Text(
+                                text = t("export_btn_sub"),
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Medium,
+                                fontFamily = CN.fontBody,
+                                color = CN.secondary,
+                            )
+                        }
+                        AsChevronRight(16.dp, CN.tertiary)
+                    }
+
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(22.dp))
+                            .background(CN.canvas)
+                            .clickable { handlePickImport() }
+                            .padding(14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(14.dp),
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(44.dp)
+                                .clip(CircleShape)
+                                .background(CN.surface),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            IcoNhapDuLieu(size = 22.dp, tint = CN.ink)
+                        }
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = t("import_btn_title"),
+                                fontSize = 15.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                fontFamily = CN.fontRounded,
+                                color = CN.ink,
+                            )
+                            Text(
+                                text = t("import_btn_sub"),
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Medium,
+                                fontFamily = CN.fontBody,
+                                color = CN.secondary,
+                            )
+                        }
+                        AsChevronRight(16.dp, CN.tertiary)
+                    }
+                }
+            }
+
+            // ── PASSCODE ──
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(28.dp))
+                    .background(CN.surface)
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Column(modifier = Modifier.padding(horizontal = 4.dp)) {
+                    Text(
+                        text = t("pin_section"),
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        fontFamily = CN.fontRounded,
+                        color = CN.ink,
+                    )
+                    Spacer(Modifier.height(2.dp))
+                    Text(
+                        text = t("pin_section_desc"),
+                        fontSize = 12.5.sp,
+                        fontWeight = FontWeight.Medium,
+                        fontFamily = CN.fontBody,
+                        color = CN.secondary,
+                    )
+                }
+
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(22.dp))
+                        .background(CN.canvas)
+                        .padding(14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(14.dp),
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(40.dp)
+                            .clip(CircleShape)
+                            .background(CN.surface),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        if (pinHasPin) {
+                            IcoBaoMat(size = 20.dp, tint = CN.ink)
+                        } else {
+                            IcoBaomatOff(size = 20.dp, tint = CN.secondary)
+                        }
+                    }
+                    Text(
+                        text = if (pinHasPin) t("pin_set_ok") else t("pin_not_set"),
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Bold,
+                        fontFamily = CN.fontRounded,
+                        color = if (pinHasPin) CN.ink else CN.secondary,
+                        modifier = Modifier.weight(1f),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    if (pinHasPin) {
+                        Box(
+                            modifier = Modifier
+                                .size(10.dp)
+                                .clip(CircleShape)
+                                .background(CN.accent),
+                        )
+                    }
+                }
+
+                pinSuccessMsg?.let { msg ->
+                    Text(
+                        text = msg,
+                        fontSize = 12.5.sp,
+                        fontWeight = FontWeight.Bold,
+                        fontFamily = CN.fontRounded,
+                        color = CN.accent,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+
+                if (!pinHasPin) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(CircleShape)
+                            .background(CN.ink)
+                            .clickable { showPinCreate = true }
+                            .padding(vertical = 14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+                    ) {
+                        IcoKhoa(size = 18.dp, tint = CN.inkInverse)
+                        Text(
+                            text = t("pin_setup_btn"),
+                            fontSize = 14.5.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            fontFamily = CN.fontRounded,
+                            color = CN.inkInverse,
+                        )
+                    }
+                } else {
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Row(
+                            modifier = Modifier
+                                .weight(1f)
+                                .clip(CircleShape)
+                                .background(CN.ink)
+                                .clickable { showPinChange = true }
+                                .padding(vertical = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+                        ) {
+                            IcoKhoa(size = 16.dp, tint = CN.inkInverse)
+                            Text(
+                                text = t("pin_change_btn"),
+                                fontSize = 13.5.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                fontFamily = CN.fontRounded,
+                                color = CN.inkInverse,
+                            )
+                        }
+                        Row(
+                            modifier = Modifier
+                                .weight(1f)
+                                .clip(CircleShape)
+                                .background(CN.accentSoft)
+                                .clickable {
+                                    clearPin(prefs)
+                                    pinHasPin = false
+                                    showPinToast(t("pin_removed_ok"))
+                                }
+                                .padding(vertical = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+                        ) {
+                            IcoBaomatOff(size = 16.dp, tint = CN.accent)
+                            Text(
+                                text = t("pin_remove_btn"),
+                                fontSize = 13.5.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                fontFamily = CN.fontRounded,
+                                color = CN.accent,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    if (showPinCreate) {
+        PinDialog(
+            prefs = prefs,
+            flow = PinDialogFlow.Create,
+            onSuccess = {
+                showPinCreate = false
+                pinHasPin = true
+                showPinToast(t("pin_set_ok"))
+            },
+            onCancel = { showPinCreate = false },
+        )
+    }
+
+    if (showPinChange) {
+        PinDialog(
+            prefs = prefs,
+            flow = PinDialogFlow.Change,
+            onSuccess = {
+                showPinChange = false
+                showPinToast(t("pin_changed_ok"))
+            },
+            onCancel = { showPinChange = false },
+        )
+    }
+
+    if (showPinVerify) {
+        PinDialog(
+            prefs = prefs,
+            flow = PinDialogFlow.Verify,
+            onSuccess = {
+                showPinVerify = false
+                pendingPinAction?.invoke()
+                pendingPinAction = null
+            },
+            onCancel = {
+                showPinVerify = false
+                pendingPinAction = null
+            },
+        )
+    }
+
+    BackupWorkerDialog(
+        prefs = prefs,
+        open = backupDialogOpen,
+        mode = backupDialogMode,
+        workers = dialogWorkers,
+        fileName = pendingImport?.fileName,
+        exportedAt = pendingImport?.exportedAt,
+        hasDeletePin = pendingImport?.hasDeletePin ?: false,
+        hasAdvances = pendingImport?.hasAdvances ?: false,
+        importSummary = importSummary,
+        onClose = { backupDialogOpen = false },
+        onConfirmExport = ::handleConfirmExport,
+        onConfirmImport = ::handleConfirmImport,
+        onViewWorkerDetails = { wId, gId ->
+            if (wId != null) appState.setWorkerId(wId)
+            if (gId != null) appState.setGardenOwnerId(gId)
+            backupDialogOpen = false
+            onNavigate("/history")
+        },
+    )
+}

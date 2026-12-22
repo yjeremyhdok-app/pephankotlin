@@ -1,0 +1,1217 @@
+package com.yjorimhdok.pephan.components.layout
+
+import android.content.SharedPreferences
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.zIndex
+import com.yjorimhdok.pephan.components.OwnerAvatarIcon
+import com.yjorimhdok.pephan.components.WorkerAvatarIcon
+import com.yjorimhdok.pephan.components.cornernook.NookCircleButton
+import com.yjorimhdok.pephan.components.cornernook.NookCircleTone
+import com.yjorimhdok.pephan.components.cornernook.PephanLogoMark
+import com.yjorimhdok.pephan.components.cornernook.PephanLogoVariant
+import com.yjorimhdok.pephan.components.icons.IcoBack
+import com.yjorimhdok.pephan.components.icons.IcoCaiDat
+import com.yjorimhdok.pephan.components.icons.IcoClose
+import com.yjorimhdok.pephan.components.icons.IcoDockBars
+import com.yjorimhdok.pephan.components.icons.IcoDockClock
+import com.yjorimhdok.pephan.components.icons.IcoDockSun
+import com.yjorimhdok.pephan.components.icons.IcoDockWallet
+import com.yjorimhdok.pephan.components.icons.IcoMatTrang
+import com.yjorimhdok.pephan.components.icons.IcoQrScan
+import com.yjorimhdok.pephan.components.icons.IcoSearch
+import com.yjorimhdok.pephan.components.icons.IcoSliders
+import com.yjorimhdok.pephan.components.icons.IcoThongTin
+import com.yjorimhdok.pephan.components.rememberAvatarBitmap
+import com.yjorimhdok.pephan.components.ui.BottomSheet
+import com.yjorimhdok.pephan.components.ui.TourStepIds
+import com.yjorimhdok.pephan.components.ui.getSmartReminders
+import com.yjorimhdok.pephan.components.ui.tourStep
+import com.yjorimhdok.pephan.components.ui.useDynamicIsland
+import com.yjorimhdok.pephan.components.ui.useNotification
+import com.yjorimhdok.pephan.hooks.AppThemeMode
+import com.yjorimhdok.pephan.hooks.useAppState
+import com.yjorimhdok.pephan.hooks.useLocalData
+import com.yjorimhdok.pephan.hooks.useT
+import com.yjorimhdok.pephan.hooks.useTheme
+import com.yjorimhdok.pephan.lib.AvatarStore
+import com.yjorimhdok.pephan.lib.KEYS
+import com.yjorimhdok.pephan.lib.PROFILE_AVATAR_KEY
+import com.yjorimhdok.pephan.lib.SoundEngine
+import com.yjorimhdok.pephan.lib.userKeys
+import com.yjorimhdok.pephan.theme.CN
+import org.json.JSONArray
+
+/**
+ * Port 1:1 từ: artifacts/pephan/src/components/layout/MobileLayout.tsx
+ */
+private const val PROFILE_NAME_KEY = "pephan_nickname"
+private const val SHOW_NOTIFICATIONS_BELL = false
+
+private data class DockTab(
+    val path: String,
+    val label: String,
+    val tour: String?,
+    val icon: @Composable (size: Dp, tint: Color) -> Unit,
+)
+
+@Composable
+private fun MlCheckCircleIcon(size: Dp, color: Color) {
+    Canvas(modifier = Modifier.size(size)) {
+        scale(this.size.width / 24f, this.size.height / 24f, Offset.Zero) {
+            val stroke = Stroke(2.2f, cap = StrokeCap.Round, join = StrokeJoin.Round)
+            drawCircle(color, radius = 10f, center = Offset(12f, 12f), style = stroke)
+            val p = Path().apply {
+                moveTo(9f, 12f)
+                lineTo(11f, 14f)
+                lineTo(15f, 10f)
+            }
+            drawPath(p, color, style = stroke)
+        }
+    }
+}
+
+@Composable
+private fun MlLayoutGridIcon(size: Dp, color: Color, strokeWidth: Float = 2.2f) {
+    Canvas(modifier = Modifier.size(size)) {
+        scale(this.size.width / 24f, this.size.height / 24f, Offset.Zero) {
+            val stroke = Stroke(strokeWidth, cap = StrokeCap.Round, join = StrokeJoin.Round)
+            drawRoundRect(color, Offset(3f, 3f), Size(7f, 7f), CornerRadius(1.5f, 1.5f), style = stroke)
+            drawRoundRect(color, Offset(14f, 3f), Size(7f, 7f), CornerRadius(1.5f, 1.5f), style = stroke)
+            drawRoundRect(color, Offset(14f, 14f), Size(7f, 7f), CornerRadius(1.5f, 1.5f), style = stroke)
+            drawRoundRect(color, Offset(3f, 14f), Size(7f, 7f), CornerRadius(1.5f, 1.5f), style = stroke)
+        }
+    }
+}
+
+@Composable
+private fun MlChevronRightIcon(size: Dp, color: Color) {
+    Canvas(modifier = Modifier.size(size)) {
+        scale(this.size.width / 24f, this.size.height / 24f, Offset.Zero) {
+            val p = Path().apply {
+                moveTo(9f, 18f)
+                lineTo(15f, 12f)
+                lineTo(9f, 6f)
+            }
+            drawPath(p, color, style = Stroke(2.2f, cap = StrokeCap.Round, join = StrokeJoin.Round))
+        }
+    }
+}
+
+@Composable
+private fun rememberProfileAvatar(prefs: SharedPreferences): String? {
+    var version by remember { mutableIntStateOf(0) }
+    LaunchedEffect(Unit) {
+        AvatarStore.changed.collect { key ->
+            if (key == PROFILE_AVATAR_KEY) version += 1
+        }
+    }
+    return remember(prefs, version) {
+        AvatarStore.getProfileAvatar(prefs)
+    }
+}
+
+@Composable
+fun MobileLayout(
+    prefs: SharedPreferences,
+    sound: SoundEngine,
+    currentRoute: String,
+    onNavigate: (String) -> Unit,
+    onBack: () -> Unit,
+    calcTypeVersion: Int = 0,
+    isModalOpen: Boolean = false,
+    openWorkerSheetSignal: Int = 0,
+    openGardenSheetSignal: Int = 0,
+    onPickProfileAvatar: (() -> Unit)? = null,
+    searchOverlayContent: @Composable (onClose: () -> Unit) -> Unit = {},
+    qrSyncModalContent: (@Composable (
+        open: Boolean,
+        onClose: () -> Unit,
+        jobType: String?,
+        calcType: String?,
+        workerId: Int?,
+        ownerId: Int?,
+    ) -> Unit)? = null,
+    mainScrollState: ScrollState = rememberScrollState(),
+    content: @Composable () -> Unit,
+) {
+    val t = useT()
+    val appState = useAppState()
+    val localData = useLocalData()
+    val themeState = useTheme()
+    val island = useDynamicIsland()
+    val notif = useNotification()
+
+    var showSearchOverlay by remember { mutableStateOf(false) }
+    var showQrSyncModal by remember { mutableStateOf(false) }
+    var isWorkerSheetOpen by remember { mutableStateOf(false) }
+    var isGardenSheetOpen by remember { mutableStateOf(false) }
+    var isMenuSheetOpen by remember { mutableStateOf(false) }
+    var profileName by remember { mutableStateOf(prefs.getString(PROFILE_NAME_KEY, "") ?: "") }
+    var isEditingName by remember { mutableStateOf(false) }
+    var editNameDraft by remember { mutableStateOf("") }
+
+    val profileAvatar = rememberProfileAvatar(prefs)
+    val profileAvatarBmp = rememberAvatarBitmap(profileAvatar)
+
+    LaunchedEffect(openWorkerSheetSignal) {
+        if (openWorkerSheetSignal > 0) isWorkerSheetOpen = true
+    }
+    LaunchedEffect(openGardenSheetSignal) {
+        if (openGardenSheetSignal > 0) isGardenSheetOpen = true
+    }
+
+    LaunchedEffect(currentRoute) {
+        isWorkerSheetOpen = false
+        isGardenSheetOpen = false
+        mainScrollState.scrollTo(0)
+    }
+
+    val jobType = appState.jobType
+    val isLamCong = jobType == "lam_cong"
+    val isHai = jobType == "hai_ca_phe" || jobType == "hai_tieu"
+    val isCustomJob = !jobType.isNullOrEmpty() && !isLamCong && !isHai
+
+    val (isKhoanSaoOrHo, khoanCalcType) = remember(prefs, isCustomJob, jobType, calcTypeVersion) {
+        if (!isCustomJob || jobType.isNullOrEmpty()) {
+            false to null
+        } else {
+            try {
+                val arr = JSONArray(prefs.getString("pephan_custom_hai_khoans", "[]") ?: "[]")
+                var ct: String? = null
+                for (i in 0 until arr.length()) {
+                    val obj = arr.optJSONObject(i) ?: continue
+                    if (obj.optString("key") == jobType) {
+                        ct = obj.optString("calcType", null)?.takeIf { it.isNotEmpty() }
+                        break
+                    }
+                }
+                (ct == "sao_hecta" || ct == "ho") to ct
+            } catch (_: Throwable) {
+                false to null
+            }
+        }
+    }
+
+    val isHaiNgayMode = remember(prefs, isHai, jobType) {
+        if (!isHai || jobType.isNullOrEmpty()) false
+        else try {
+            val uid = prefs.getString(KEYS.currentUid, null)?.takeIf { it.isNotEmpty() } ?: "guest"
+            prefs.getString("pephan_hai_mode_${jobType}_$uid", null) == "ngay"
+        } catch (_: Throwable) {
+            false
+        }
+    }
+
+    val isEffectiveLamCong = isLamCong || isHaiNgayMode
+    val canShowQrSync = !isEffectiveLamCong && (khoanCalcType == null || khoanCalcType == "kg")
+
+    val wcLabel = when {
+        isLamCong && appState.workerCount == 2 -> t("worker_count_pair")
+        isLamCong && appState.workerCount >= 6 -> t("worker_count_group")
+        isLamCong && appState.workerCount >= 3 -> "${t("worker_count_family")} ${appState.workerCount} ${t("worker_unit_person")}"
+        else -> null
+    }
+
+    val workers = localData.workers
+    val gardenOwners = localData.gardenOwners
+    val activeWorker = workers.find { it.id == appState.workerId }
+    val activeGarden = gardenOwners.find { it.id == appState.gardenOwnerId }
+
+    LaunchedEffect(workers, appState.workerId) {
+        if (appState.workerId != null && workers.isNotEmpty() && workers.none { it.id == appState.workerId }) {
+            appState.setWorkerId(null)
+        }
+    }
+    LaunchedEffect(gardenOwners, appState.gardenOwnerId) {
+        if (appState.gardenOwnerId != null && gardenOwners.isNotEmpty() && gardenOwners.none { it.id == appState.gardenOwnerId }) {
+            appState.setGardenOwnerId(null)
+        }
+    }
+
+    // Smart reminders sync
+    val inlineReminders = remember(prefs, currentRoute, t, localData.workers, localData.gardenOwners, localData.allRecords) {
+        getSmartReminders(prefs, onNavigate) { key -> t(key) }
+    }
+    LaunchedEffect(inlineReminders) {
+        notif.reminders = inlineReminders
+    }
+
+    val pendingReminderCount = remember(prefs, localData.workers, localData.gardenOwners, appState.workerId, appState.gardenOwnerId, appState.jobType) {
+        try {
+            val uid = prefs.getString(KEYS.currentUid, null)?.takeIf { it.isNotEmpty() } ?: "guest"
+            var count = 0
+            if (prefs.getString(userKeys.workerId(uid), null).isNullOrEmpty()) count++
+            if (prefs.getString(userKeys.gardenId(uid), null).isNullOrEmpty()) count++
+            if (prefs.getString(userKeys.jobType(uid), null).isNullOrEmpty()) count++
+            count
+        } catch (_: Throwable) {
+            0
+        }
+    }
+
+    val scrolled = mainScrollState.value > 32
+    val tabBarVisible = !isModalOpen && !isMenuSheetOpen && !showSearchOverlay
+
+    val workerHeaderLabel = when {
+        isCustomJob && khoanCalcType == "sao_hecta" -> t("doi_lam_label")
+        isCustomJob -> t("worker_label_khoan")
+        !isLamCong -> t("worker_label")
+        appState.workerCount == 2 -> t("worker_count_pair")
+        appState.workerCount >= 6 -> t("worker_count_group")
+        appState.workerCount >= 3 -> t("worker_count_family")
+        else -> t("worker_label_lc")
+    }
+
+    val dockTabs = listOf(
+        DockTab("/", t("nav_today"), null) { s, tint -> IcoDockSun(size = s, tint = tint) },
+        DockTab("/history", t("nav_history"), null) { s, tint -> IcoDockClock(size = s, tint = tint) },
+        DockTab("/totals", t("nav_totals"), TourStepIds.TOTALS) { s, tint -> IcoDockBars(size = s, tint = tint) },
+        DockTab("/advances", t("nav_advances"), null) { s, tint -> IcoDockWallet(size = s, tint = tint) },
+    )
+
+    val hasUnread = notif.events.isNotEmpty() || pendingReminderCount > 0
+    val isToday = currentRoute == "/"
+
+    fun selectWorker(id: Int) {
+        appState.setWorkerId(id)
+        isWorkerSheetOpen = false
+        sound.select()
+        val workerName = workers.find { it.id == id }?.name.orEmpty()
+        island.show("${t("toast_selected")}: $workerName", icon = {
+            MlCheckCircleIcon(size = 16.dp, color = CN.accent)
+        })
+    }
+
+    fun selectGarden(id: Int) {
+        appState.setGardenOwnerId(id)
+        isGardenSheetOpen = false
+        sound.select()
+        val gardenName = gardenOwners.find { it.id == id }?.name.orEmpty()
+        island.show("${t("toast_selected")}: $gardenName", icon = {
+            MlCheckCircleIcon(size = 16.dp, color = CN.accent)
+        })
+    }
+
+    val dockOffsetY by animateDpAsState(
+        targetValue = if (tabBarVisible) 0.dp else 120.dp,
+        animationSpec = spring(dampingRatio = 28f / (2f * kotlin.math.sqrt(300f)), stiffness = 300f),
+        label = "dock_offset",
+    )
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(CN.canvas),
+        contentAlignment = Alignment.TopCenter,
+    ) {
+        Column(
+            modifier = Modifier
+                .widthIn(max = 768.dp) // max-w-3xl
+                .fillMaxSize()
+                .background(CN.canvas),
+        ) {
+            // ── Corner Nook Top Bar ──
+            if (!isModalOpen) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(CN.canvas)
+                        .statusBarsPadding()
+                        .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 10.dp),
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            if (!isToday) {
+                                NookCircleButton(
+                                    onClick = onBack,
+                                    size = 44.dp,
+                                ) {
+                                    IcoBack(size = 19.dp, tint = CN.ink)
+                                }
+                            }
+                            Row(
+                                modifier = Modifier.clickable { onNavigate("/") },
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                PephanLogoMark(size = 34.dp, variant = PephanLogoVariant.Dark)
+                                Text(
+                                    text = "PEPHAN",
+                                    color = CN.ink,
+                                    fontSize = 20.sp,
+                                    lineHeight = 20.sp,
+                                    letterSpacing = (-0.6).sp, // -0.03em
+                                    fontWeight = FontWeight.ExtraBold,
+                                    fontFamily = CN.fontRounded,
+                                    maxLines = 1,
+                                )
+                            }
+                        }
+
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp), // gap-1.5
+                        ) {
+                            NookCircleButton(
+                                onClick = { showSearchOverlay = true },
+                                size = 44.dp,
+                                modifier = Modifier.tourStep(TourStepIds.SEARCH),
+                            ) {
+                                IcoSearch(size = 19.dp, tint = CN.ink)
+                            }
+
+                            if (SHOW_NOTIFICATIONS_BELL) {
+                                NookCircleButton(
+                                    onClick = { notif.isOpen = true },
+                                    size = 44.dp,
+                                ) {
+                                    Text("•", color = CN.accent)
+                                }
+                            }
+
+                            NookCircleButton(
+                                onClick = { themeState.toggleTheme() },
+                                size = 44.dp,
+                            ) {
+                                if (themeState.theme == AppThemeMode.Dark) {
+                                    IcoDockSun(size = 20.dp, tint = CN.ink)
+                                } else {
+                                    IcoMatTrang(size = 19.dp, tint = CN.ink)
+                                }
+                            }
+
+                            if (canShowQrSync) {
+                                NookCircleButton(
+                                    onClick = { showQrSyncModal = true },
+                                    size = 44.dp,
+                                ) {
+                                    IcoQrScan(size = 19.dp, tint = CN.ink)
+                                }
+                            }
+                        }
+                    }
+
+                    // Row 2 on Today: Worker & Garden selector pills
+                    if (isToday && !showSearchOverlay && (khoanCalcType == null || khoanCalcType == "kg" || khoanCalcType == "sao_hecta")) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(top = 10.dp), // pt-2.5
+                            horizontalArrangement = Arrangement.spacedBy(10.dp), // gap-2.5
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .tourStep(TourStepIds.WORKER)
+                                    .clip(RoundedCornerShape(24.dp))
+                                    .background(CN.surface)
+                                    .clickable { isWorkerSheetOpen = true }
+                                    .padding(horizontal = 12.dp, vertical = 10.dp), // px-3 py-2.5
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            ) {
+                                Box(modifier = Modifier.alpha(if (activeWorker != null) 1f else 0.45f)) {
+                                    WorkerAvatarIcon(prefs = prefs, size = 36.dp, workerId = activeWorker?.id)
+                                }
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = workerHeaderLabel,
+                                        color = CN.secondary,
+                                        fontSize = 11.sp,
+                                        lineHeight = 11.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        fontFamily = CN.fontRounded,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.padding(bottom = 4.dp),
+                                    )
+                                    Text(
+                                        text = activeWorker?.name ?: t("not_selected"),
+                                        color = if (activeWorker != null) CN.ink else CN.tertiary,
+                                        fontSize = 14.sp,
+                                        lineHeight = 16.sp,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        fontFamily = CN.fontRounded,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                    if (!wcLabel.isNullOrEmpty()) {
+                                        Text(
+                                            text = wcLabel,
+                                            color = CN.accent,
+                                            fontSize = 10.5.sp,
+                                            lineHeight = 12.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            modifier = Modifier.padding(top = 2.dp),
+                                        )
+                                    }
+                                }
+                            }
+
+                            Row(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .tourStep(TourStepIds.GARDEN)
+                                    .clip(RoundedCornerShape(24.dp))
+                                    .background(CN.surface)
+                                    .clickable { isGardenSheetOpen = true }
+                                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            ) {
+                                Box(modifier = Modifier.alpha(if (activeGarden != null) 1f else 0.45f)) {
+                                    OwnerAvatarIcon(prefs = prefs, size = 36.dp, ownerId = activeGarden?.id)
+                                }
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = when {
+                                            isKhoanSaoOrHo -> t("lc_owner_fallback")
+                                            isEffectiveLamCong -> t("garden_label_lc")
+                                            else -> t("garden_label")
+                                        },
+                                        color = CN.secondary,
+                                        fontSize = 11.sp,
+                                        lineHeight = 11.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        fontFamily = CN.fontRounded,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.padding(bottom = 4.dp),
+                                    )
+                                    Text(
+                                        text = activeGarden?.name ?: t("not_selected"),
+                                        color = if (activeGarden != null) CN.ink else CN.tertiary,
+                                        fontSize = 14.sp,
+                                        lineHeight = 16.sp,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        fontFamily = CN.fontRounded,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+                if (scrolled) {
+                    HorizontalDivider(thickness = 1.dp, color = CN.hairline)
+                }
+            }
+
+            // ── Main Scroll Area ──
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .background(CN.canvas),
+            ) {
+                content()
+            }
+        }
+
+        // ── Signature Corner Nook Split Floating Dock ──
+        Row(
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .widthIn(max = 768.dp)
+                .fillMaxWidth()
+                .offset(y = dockOffsetY)
+                .zIndex(30f)
+                .navigationBarsPadding()
+                .padding(start = 20.dp, end = 20.dp, bottom = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp), // gap-[10px]
+        ) {
+            // White Capsule with 4 Tabs
+            Row(
+                modifier = Modifier
+                    .weight(1f)
+                    .height(64.dp)
+                    .shadow(elevation = CN.dockShadowElevation, shape = RoundedCornerShape(999.dp))
+                    .clip(RoundedCornerShape(999.dp))
+                    .background(CN.surface)
+                    .padding(6.dp), // p-[6px]
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                dockTabs.forEach { tab ->
+                    val isActive = currentRoute == tab.path
+                    val tabModifier = Modifier
+                        .weight(1f)
+                        .height(52.dp)
+                        .then(if (tab.tour != null) Modifier.tourStep(tab.tour) else Modifier)
+                        .clip(RoundedCornerShape(999.dp))
+                        .background(if (isActive) CN.canvas else Color.Transparent)
+                        .clickable { onNavigate(tab.path) }
+                        .padding(horizontal = 4.dp)
+
+                    Column(
+                        modifier = tabModifier,
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterVertically),
+                    ) {
+                        val tint = if (isActive) CN.ink else CN.tertiary
+                        tab.icon(21.dp, tint)
+                        Text(
+                            text = tab.label,
+                            color = tint,
+                            fontSize = 10.5.sp,
+                            lineHeight = 10.5.sp,
+                            fontWeight = FontWeight.Bold,
+                            fontFamily = CN.fontRounded,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+            }
+
+            // Detached 64px Ink Circular Disc (Menu) + Tomato Dot
+            Box(modifier = Modifier.size(64.dp)) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .shadow(elevation = CN.dockShadowElevation, shape = CircleShape)
+                        .clip(CircleShape)
+                        .background(if (isMenuSheetOpen) CN.accent else CN.ink)
+                        .clickable { isMenuSheetOpen = true },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    MlLayoutGridIcon(size = 24.dp, color = CN.inkInverse, strokeWidth = 2.2f)
+                }
+                if (!isMenuSheetOpen) {
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.TopEnd)
+                            .offset(x = (-2).dp, y = 2.dp)
+                            .size(14.dp)
+                            .clip(CircleShape)
+                            .background(CN.accent)
+                            .border(2.5.dp, CN.canvas, CircleShape)
+                            .alpha(if (hasUnread) 1f else 0.95f),
+                    )
+                }
+            }
+        }
+
+        // ── Worker Sheet ──
+        BottomSheet(
+            open = isWorkerSheetOpen,
+            onClose = { isWorkerSheetOpen = false },
+            title = when {
+                isEffectiveLamCong -> if (!wcLabel.isNullOrEmpty()) "${t("pick_worker_lc")} · $wcLabel" else t("pick_worker_lc")
+                isCustomJob -> t("pick_worker_khoan")
+                else -> t("pick_worker")
+            },
+        ) {
+            if (workers.isNotEmpty()) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    workers.forEach { w ->
+                        val selected = appState.workerId == w.id
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(22.dp))
+                                .background(if (selected) CN.ink else CN.canvas)
+                                .clickable { selectWorker(w.id) }
+                                .padding(12.dp), // p-3
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(14.dp), // gap-3.5
+                        ) {
+                            WorkerAvatarIcon(prefs = prefs, size = 40.dp, inverted = selected, workerId = w.id)
+                            Text(
+                                text = w.name,
+                                color = if (selected) CN.inkInverse else CN.ink,
+                                fontSize = 15.sp,
+                                fontWeight = FontWeight.Bold,
+                                fontFamily = CN.fontRounded,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f),
+                            )
+                            if (selected) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(24.dp)
+                                        .clip(CircleShape)
+                                        .background(CN.accent),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    MlCheckCircleIcon(size = 16.dp, color = Color.White)
+                                }
+                            }
+                        }
+                    }
+                }
+            } else {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 40.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Text(
+                        text = when {
+                            isEffectiveLamCong -> t("no_workers_lc")
+                            isCustomJob -> t("no_workers_khoan")
+                            else -> t("no_workers")
+                        },
+                        color = CN.ink,
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.Bold,
+                        fontFamily = CN.fontRounded,
+                        textAlign = TextAlign.Center,
+                    )
+                    Text(
+                        text = t("add_in_settings"),
+                        color = CN.secondary,
+                        fontSize = 13.sp,
+                        fontFamily = CN.fontBody,
+                        textAlign = TextAlign.Center,
+                    )
+                }
+            }
+        }
+
+        // ── Garden Sheet ──
+        BottomSheet(
+            open = isGardenSheetOpen,
+            onClose = { isGardenSheetOpen = false },
+            title = if (isEffectiveLamCong) t("pick_garden_lc") else t("pick_garden"),
+        ) {
+            if (gardenOwners.isNotEmpty()) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    gardenOwners.forEach { g ->
+                        val selected = appState.gardenOwnerId == g.id
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(22.dp))
+                                .background(if (selected) CN.ink else CN.canvas)
+                                .clickable { selectGarden(g.id) }
+                                .padding(12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(14.dp),
+                        ) {
+                            OwnerAvatarIcon(prefs = prefs, size = 40.dp, onWell = selected, ownerId = g.id)
+                            Text(
+                                text = g.name,
+                                color = if (selected) CN.inkInverse else CN.ink,
+                                fontSize = 15.sp,
+                                fontWeight = FontWeight.Bold,
+                                fontFamily = CN.fontRounded,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f),
+                            )
+                            if (selected) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(24.dp)
+                                        .clip(CircleShape)
+                                        .background(CN.accent),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    MlCheckCircleIcon(size = 16.dp, color = Color.White)
+                                }
+                            }
+                        }
+                    }
+                }
+            } else {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 40.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Text(
+                        text = if (isLamCong) t("no_gardens_lc") else t("no_gardens"),
+                        color = CN.ink,
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.Bold,
+                        fontFamily = CN.fontRounded,
+                        textAlign = TextAlign.Center,
+                    )
+                    Text(
+                        text = t("add_in_settings"),
+                        color = CN.secondary,
+                        fontSize = 13.sp,
+                        fontFamily = CN.fontBody,
+                        textAlign = TextAlign.Center,
+                    )
+                }
+            }
+        }
+
+        // ── Menu Sheet ──
+        AnimatedVisibility(
+            visible = isMenuSheetOpen,
+            enter = fadeIn(tween(160)),
+            exit = fadeOut(tween(160)),
+            modifier = Modifier
+                .fillMaxSize()
+                .zIndex(40f),
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Color(0x6115171C))
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                        onClick = { isMenuSheetOpen = false },
+                    ),
+            )
+        }
+        BoxWithConstraints(
+            modifier = Modifier
+                .fillMaxSize()
+                .zIndex(50f),
+            contentAlignment = Alignment.BottomCenter,
+        ) {
+            val maxMenuH = maxHeight * 0.88f
+            AnimatedVisibility(
+                visible = isMenuSheetOpen,
+                enter = slideInVertically(
+                    spring(dampingRatio = 28f / (2f * kotlin.math.sqrt(320f)), stiffness = 320f),
+                    initialOffsetY = { it },
+                ),
+                exit = slideOutVertically(
+                    spring(dampingRatio = 28f / (2f * kotlin.math.sqrt(320f)), stiffness = 320f),
+                    targetOffsetY = { it },
+                ),
+            ) {
+                val shape = RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp)
+                Column(
+                    modifier = Modifier
+                        .widthIn(max = 576.dp)
+                        .fillMaxWidth()
+                        .heightIn(max = maxMenuH)
+                        .shadow(20.dp, shape)
+                        .clip(shape)
+                        .background(CN.surface)
+                        .clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null,
+                            onClick = {},
+                        )
+                        .verticalScroll(rememberScrollState())
+                        .navigationBarsPadding()
+                        .padding(bottom = 24.dp),
+                ) {
+                    // Handle
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 12.dp, bottom = 8.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(width = 40.dp, height = 6.dp)
+                                .clip(RoundedCornerShape(999.dp))
+                                .background(CN.well),
+                        )
+                    }
+
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 16.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        // Ink Greeting Card
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(26.dp))
+                                .background(CN.cardInkBg)
+                                .padding(16.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(14.dp),
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(48.dp)
+                                    .clip(CircleShape)
+                                    .background(CN.cardInkFg)
+                                    .clickable {
+                                        sound.tap()
+                                        onPickProfileAvatar?.invoke()
+                                    },
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                if (profileAvatarBmp != null) {
+                                    Image(
+                                        bitmap = profileAvatarBmp,
+                                        contentDescription = null,
+                                        contentScale = ContentScale.Crop,
+                                        modifier = Modifier.fillMaxSize(),
+                                    )
+                                } else {
+                                    WorkerAvatarIcon(
+                                        prefs = prefs,
+                                        size = 48.dp,
+                                        bgColor = CN.cardInkFg,
+                                        iconColor = CN.cardInkBg,
+                                    )
+                                }
+                            }
+
+                            Column(modifier = Modifier.weight(1f)) {
+                                if (isEditingName) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    ) {
+                                        Box(
+                                            modifier = Modifier
+                                                .weight(1f)
+                                                .clip(RoundedCornerShape(999.dp))
+                                                .background(Color.White.copy(alpha = 0.14f))
+                                                .padding(horizontal = 14.dp, vertical = 6.dp),
+                                        ) {
+                                            BasicTextField(
+                                                value = editNameDraft,
+                                                onValueChange = { editNameDraft = it },
+                                                singleLine = true,
+                                                textStyle = TextStyle(
+                                                    color = Color.White,
+                                                    fontSize = 16.sp,
+                                                    fontWeight = FontWeight.Bold,
+                                                    fontFamily = CN.fontBody,
+                                                ),
+                                                cursorBrush = SolidColor(CN.accent),
+                                                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                                                keyboardActions = KeyboardActions(
+                                                    onDone = {
+                                                        val v = editNameDraft.trim()
+                                                        prefs.edit().apply {
+                                                            if (v.isNotEmpty()) putString(PROFILE_NAME_KEY, v)
+                                                            else remove(PROFILE_NAME_KEY)
+                                                        }.apply()
+                                                        profileName = v
+                                                        isEditingName = false
+                                                    },
+                                                ),
+                                                decorationBox = { inner ->
+                                                    if (editNameDraft.isEmpty()) {
+                                                        Text(
+                                                            text = t("profile_name_ph"),
+                                                            color = Color.White.copy(alpha = 0.5f),
+                                                            fontSize = 16.sp,
+                                                            fontWeight = FontWeight.Bold,
+                                                        )
+                                                    }
+                                                    inner()
+                                                },
+                                            )
+                                        }
+                                        Box(
+                                            modifier = Modifier
+                                                .clip(RoundedCornerShape(999.dp))
+                                                .background(CN.accent)
+                                                .clickable {
+                                                    val v = editNameDraft.trim()
+                                                    prefs.edit().apply {
+                                                        if (v.isNotEmpty()) putString(PROFILE_NAME_KEY, v)
+                                                        else remove(PROFILE_NAME_KEY)
+                                                    }.apply()
+                                                    profileName = v
+                                                    isEditingName = false
+                                                }
+                                                .padding(horizontal = 14.dp, vertical = 6.dp),
+                                        ) {
+                                            Text(
+                                                text = t("profile_name_save"),
+                                                color = Color.White,
+                                                fontSize = 13.sp,
+                                                fontWeight = FontWeight.Bold,
+                                                fontFamily = CN.fontRounded,
+                                            )
+                                        }
+                                    }
+                                } else {
+                                    Column(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .clickable {
+                                                editNameDraft = profileName
+                                                isEditingName = true
+                                            },
+                                    ) {
+                                        val greeting = t("menu_greeting") +
+                                            if (profileName.trim().isNotEmpty()) ", ${profileName.trim()}" else ""
+                                        Text(
+                                            text = greeting,
+                                            color = CN.cardInkFg,
+                                            fontSize = 17.sp,
+                                            fontWeight = FontWeight.ExtraBold,
+                                            fontFamily = CN.fontRounded,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
+                                        Spacer(modifier = Modifier.height(2.dp))
+                                        Text(
+                                            text = t("menu_greeting_sub"),
+                                            color = CN.cardInkMuted,
+                                            fontSize = 12.5.sp,
+                                            fontFamily = CN.fontBody,
+                                        )
+                                    }
+                                }
+                            }
+                        }
+
+                        // Menu items
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            listOf(
+                                Triple("/settings", t("menu_profile")) { s: Dp, c: Color -> IcoCaiDat(size = s, tint = c) },
+                                Triple("/app-settings", t("menu_app_settings")) { s: Dp, c: Color -> IcoSliders(size = s, tint = c) },
+                                Triple("/about", t("menu_about_app")) { s: Dp, c: Color -> IcoThongTin(size = s, tint = c) },
+                            ).forEach { (path, label, iconFn) ->
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clip(RoundedCornerShape(22.dp))
+                                        .background(CN.canvas)
+                                        .clickable {
+                                            isMenuSheetOpen = false
+                                            onNavigate(path)
+                                        }
+                                        .padding(horizontal = 16.dp, vertical = 14.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(14.dp),
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(40.dp)
+                                            .clip(CircleShape)
+                                            .background(CN.surface),
+                                        contentAlignment = Alignment.Center,
+                                    ) {
+                                        iconFn(21.dp, CN.ink)
+                                    }
+                                    Text(
+                                        text = label,
+                                        color = CN.ink,
+                                        fontSize = 15.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        fontFamily = CN.fontRounded,
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                    MlChevronRightIcon(size = 16.dp, color = CN.tertiary)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // ── Search Overlay ──
+        AnimatedVisibility(
+            visible = showSearchOverlay,
+            enter = fadeIn(tween(160)),
+            exit = fadeOut(tween(160)),
+            modifier = Modifier
+                .fillMaxSize()
+                .zIndex(90f),
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Color(0x5C15171C))
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                        onClick = { showSearchOverlay = false },
+                    ),
+            )
+        }
+        AnimatedVisibility(
+            visible = showSearchOverlay,
+            enter = slideInVertically(
+                spring(dampingRatio = 30f / (2f * kotlin.math.sqrt(340f)), stiffness = 340f),
+                initialOffsetY = { it / 6 },
+            ) + fadeIn(tween(160)),
+            exit = slideOutVertically(
+                spring(dampingRatio = 30f / (2f * kotlin.math.sqrt(340f)), stiffness = 340f),
+                targetOffsetY = { it / 6 },
+            ) + fadeOut(tween(140)),
+            modifier = Modifier
+                .fillMaxSize()
+                .zIndex(100f)
+                .statusBarsPadding()
+                .padding(top = 68.dp),
+        ) {
+            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
+                val shape = RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp)
+                Column(
+                    modifier = Modifier
+                        .widthIn(max = 768.dp)
+                        .fillMaxSize()
+                        .shadow(24.dp, shape)
+                        .clip(shape)
+                        .background(CN.canvas),
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 12.dp, bottom = 4.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(width = 40.dp, height = 6.dp)
+                                .clip(RoundedCornerShape(999.dp))
+                                .background(CN.well),
+                        )
+                    }
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 20.dp, vertical = 8.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            modifier = Modifier.weight(1f),
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(40.dp)
+                                    .clip(CircleShape)
+                                    .background(CN.surface),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                IcoSearch(size = 18.dp, tint = CN.ink)
+                            }
+                            Text(
+                                text = t("search_placeholder"),
+                                color = CN.ink,
+                                fontSize = 19.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                letterSpacing = (-0.38).sp,
+                                fontFamily = CN.fontRounded,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                        NookCircleButton(
+                            onClick = { showSearchOverlay = false },
+                            size = 40.dp,
+                            tone = NookCircleTone.Surface,
+                        ) {
+                            IcoClose(size = 17.dp, tint = CN.ink)
+                        }
+                    }
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxWidth()
+                            .padding(horizontal = 4.dp),
+                    ) {
+                        searchOverlayContent { showSearchOverlay = false }
+                    }
+                }
+            }
+        }
+
+        // ── QR Data Sync & Document OCR Modal ──
+        if (canShowQrSync && showQrSyncModal && qrSyncModalContent != null) {
+            qrSyncModalContent(
+                showQrSyncModal,
+                { showQrSyncModal = false },
+                jobType,
+                khoanCalcType,
+                appState.workerId,
+                appState.gardenOwnerId,
+            )
+        }
+    }
+}
