@@ -360,7 +360,7 @@ internal fun LamCongTotals(
                 fontSize = 28.sp,
                 letterSpacing = (-0.5).sp,
             )
-            JobTypeBadge(jobType = jobType, prefs = prefs)
+            JobTypeBadge(jobType = jobType)
         }
 
         // Period selector

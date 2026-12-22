@@ -218,7 +218,7 @@ private fun PephanRouter(
                 defaultOwnerId = ownerId,
                 onToast = onToast,
                 onRecordsChanged = {
-                    localData.refreshAll()
+                    localData.reloadAll()
                     combineVersion++
                 },
             )
@@ -245,7 +245,7 @@ private fun PephanRouter(
                 currentRoute = currentRoute,
                 onDayDeductChanged = { combineVersion++ },
                 onRecordsChanged = {
-                    localData.refreshAll()
+                    localData.reloadAll()
                     combineVersion++
                 },
             )
@@ -273,7 +273,7 @@ private fun PephanRouter(
                 onNavigate = navigate,
                 onPickBackupFile = onPickBackupFile,
                 onDataImported = {
-                    localData.refreshAll()
+                    localData.reloadAll()
                     combineVersion++
                     calcTypeVersion++
                 },
