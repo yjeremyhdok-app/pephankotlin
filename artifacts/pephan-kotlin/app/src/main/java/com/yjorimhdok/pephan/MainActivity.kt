@@ -169,7 +169,7 @@ class MainActivity : ComponentActivity() {
 
     private fun applySystemBarAppearance() {
         val isDark = isNightMode()
-        window.decorView.setBackgroundColor(Color.parseColor(if (isDark) "#0F1114" : "#ECEEF2"))
+        window.decorView.setBackgroundColor(Color.parseColor(if (isDark) "#0F1114" else "#ECEEF2"))
         WindowCompat.getInsetsController(window, window.decorView).apply {
             isAppearanceLightStatusBars = !isDark
             isAppearanceLightNavigationBars = !isDark
