@@ -407,6 +407,7 @@ class LamCongStateHolder(
         attendance = emptyMap()
     }
 
+    @JvmName("updateAdminSalary")
     fun setAdminSalary(v: Int) {
         val u = getUid()
         val w = getWid()
@@ -414,6 +415,7 @@ class LamCongStateHolder(
         prefs.edit().putString(workerKeys.adminSalary(u, w), v.toString()).apply()
     }
 
+    @JvmName("updateOvertimeRate")
     fun setOvertimeRate(v: Int) {
         val u = getUid()
         val w = getWid()
@@ -421,6 +423,7 @@ class LamCongStateHolder(
         prefs.edit().putString(workerKeys.overtimeRate(u, w), v.toString()).apply()
     }
 
+    @JvmName("updateCurrentOvertimeHours")
     fun setCurrentOvertimeHours(h: Double) {
         currentOvertimeHours = h
     }

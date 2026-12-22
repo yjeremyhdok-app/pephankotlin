@@ -32,6 +32,7 @@ class ThemeStateHolder(private val prefs: SharedPreferences) {
     )
         private set
 
+    @JvmName("updateTheme")
     fun setTheme(t: AppThemeMode) {
         theme = t
         prefs.edit().putString(THEME_STORAGE_KEY, t.raw).apply()

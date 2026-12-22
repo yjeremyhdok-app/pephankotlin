@@ -63,6 +63,7 @@ class LanguageStateHolder(private val prefs: SharedPreferences) {
         } catch (_: Throwable) {}
     }
 
+    @JvmName("updateLanguage")
     fun setLanguage(l: Language) {
         language = l
         try {

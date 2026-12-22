@@ -70,6 +70,7 @@ class AppStateHolder(private val prefs: SharedPreferences) {
     var onWorkerChanged: (() -> Unit)? = null
     var onGardenChanged: (() -> Unit)? = null
 
+    @JvmName("updateWorkerId")
     fun setWorkerId(id: Int?) {
         val u = getUid()
         workerId = id
@@ -81,6 +82,7 @@ class AppStateHolder(private val prefs: SharedPreferences) {
         onWorkerChanged?.invoke()
     }
 
+    @JvmName("updateGardenOwnerId")
     fun setGardenOwnerId(id: Int?) {
         val u = getUid()
         gardenOwnerId = id
@@ -91,6 +93,7 @@ class AppStateHolder(private val prefs: SharedPreferences) {
         onGardenChanged?.invoke()
     }
 
+    @JvmName("updateJobType")
     fun setJobType(type: String?) {
         val u = getUid()
         jobType = type
@@ -109,6 +112,7 @@ class AppStateHolder(private val prefs: SharedPreferences) {
         }
     }
 
+    @JvmName("updateWorkerCount")
     fun setWorkerCount(count: Int) {
         val u = getUid()
         val clamped = count.coerceIn(1, 15)
