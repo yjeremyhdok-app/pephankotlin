@@ -130,6 +130,11 @@ object CORNER_NOOK_FONTS {
     val body: FontFamily = FontFamily.SansSerif
 }
 
+object CornerNookFonts {
+    val Rounded: FontFamily get() = CORNER_NOOK_FONTS.rounded
+    val Body: FontFamily get() = CORNER_NOOK_FONTS.body
+}
+
 val LocalCornerNookPalette = staticCompositionLocalOf { CORNER_NOOK_COLORS.light }
 val LocalCornerNookIsDark = staticCompositionLocalOf { false }
 

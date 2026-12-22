@@ -1,0 +1,212 @@
+package com.yjorimhdok.pephan
+
+import android.content.Context
+import android.content.SharedPreferences
+import android.content.res.Configuration
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.Color
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
+import android.net.Uri
+import android.os.Build
+import android.os.Bundle
+import android.view.WindowManager
+import android.widget.Toast
+import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import androidx.core.view.WindowCompat
+import com.yjorimhdok.pephan.lib.AvatarStore
+import com.yjorimhdok.pephan.lib.LocalDb
+import com.yjorimhdok.pephan.lib.ParseBackupResult
+import com.yjorimhdok.pephan.lib.SoundEngine
+import com.yjorimhdok.pephan.lib.compressBitmapToAvatar
+import com.yjorimhdok.pephan.lib.parseBackupUri
+import com.yjorimhdok.pephan.pages.ScanCaptureMode
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+
+/**
+ * Entry point Jetpack Compose thay cho Capacitor BridgeActivity.
+ * Giữ nguyên chế độ edge-to-edge và đấu nối đầy đủ các callback picker/backup/scan/toast
+ * vào [PephanApp].
+ */
+class MainActivity : ComponentActivity() {
+
+    private lateinit var prefs: SharedPreferences
+    private lateinit var db: LocalDb
+    private lateinit var sound: SoundEngine
+
+    private var pendingAvatarPicked: ((String) -> Unit)? = null
+    private var pendingBackupResult: ((ParseBackupResult?) -> Unit)? = null
+    private var pendingScanPicked: ((Bitmap?) -> Unit)? = null
+
+    private val pickProfileAvatarLauncher =
+        registerForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
+            val bitmap = uri?.let { decodeBitmapSafely(it, maxDim = 1024) } ?: return@registerForActivityResult
+            val dataUrl = compressBitmapToAvatar(bitmap)
+            AvatarStore.setProfileAvatar(prefs, dataUrl)
+        }
+
+    private val pickEntityAvatarLauncher =
+        registerForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
+            val callback = pendingAvatarPicked
+            pendingAvatarPicked = null
+            if (callback == null || uri == null) return@registerForActivityResult
+            val bitmap = decodeBitmapSafely(uri, maxDim = 1024) ?: return@registerForActivityResult
+            callback(compressBitmapToAvatar(bitmap))
+        }
+
+    private val pickBackupFileLauncher =
+        registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
+            val callback = pendingBackupResult
+            pendingBackupResult = null
+            if (callback == null) return@registerForActivityResult
+            if (uri == null) {
+                callback(null)
+                return@registerForActivityResult
+            }
+            callback(parseBackupUri(this, prefs, uri))
+        }
+
+    private val pickScanGalleryLauncher =
+        registerForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
+            val callback = pendingScanPicked
+            pendingScanPicked = null
+            if (callback == null) return@registerForActivityResult
+            val bitmap = uri?.let { decodeBitmapSafely(it, maxDim = 2048) }
+            callback(bitmap)
+        }
+
+    private val captureScanCameraLauncher =
+        registerForActivityResult(ActivityResultContracts.TakePicturePreview()) { bitmap: Bitmap? ->
+            val callback = pendingScanPicked
+            pendingScanPicked = null
+            callback?.invoke(bitmap)
+        }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        installSplashScreen()
+        super.onCreate(savedInstanceState)
+
+        prefs = getSharedPreferences("pephan_prefs", Context.MODE_PRIVATE)
+        db = LocalDb(prefs)
+        sound = SoundEngine(prefs)
+
+        setupEdgeToEdge()
+
+        setContent {
+            PephanApp(
+                prefs = prefs,
+                db = db,
+                sound = sound,
+                onPickProfileAvatar = {
+                    pickProfileAvatarLauncher.launch("image/*")
+                },
+                onPickWorkerAvatar = { _, onPicked ->
+                    pendingAvatarPicked = onPicked
+                    pickEntityAvatarLauncher.launch("image/*")
+                },
+                onPickOwnerAvatar = { _, onPicked ->
+                    pendingAvatarPicked = onPicked
+                    pickEntityAvatarLauncher.launch("image/*")
+                },
+                onPickBackupFile = { onResult ->
+                    pendingBackupResult = onResult
+                    pickBackupFileLauncher.launch(arrayOf("application/json", "*/*"))
+                },
+                onPickScanImage = { mode, onPicked ->
+                    pendingScanPicked = onPicked
+                    when (mode) {
+                        ScanCaptureMode.Camera -> captureScanCameraLauncher.launch(null)
+                        ScanCaptureMode.Gallery -> pickScanGalleryLauncher.launch("image/*")
+                    }
+                },
+                onCheckOnline = {
+                    withContext(Dispatchers.IO) { checkOnline() }
+                },
+                onToast = { message, isError ->
+                    Toast.makeText(
+                        this,
+                        message,
+                        if (isError) Toast.LENGTH_LONG else Toast.LENGTH_SHORT,
+                    ).show()
+                },
+            )
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        applySystemBarAppearance()
+    }
+
+    @Suppress("DEPRECATION")
+    private fun setupEdgeToEdge() {
+        val isDark = isNightMode()
+        val barStyle = if (isDark) {
+            SystemBarStyle.dark(Color.TRANSPARENT)
+        } else {
+            SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
+        }
+        enableEdgeToEdge(statusBarStyle = barStyle, navigationBarStyle = barStyle)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            window.attributes = window.attributes.apply {
+                layoutInDisplayCutoutMode =
+                    WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+            }
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            window.isStatusBarContrastEnforced = false
+            window.isNavigationBarContrastEnforced = false
+        }
+        applySystemBarAppearance()
+    }
+
+    private fun applySystemBarAppearance() {
+        val isDark = isNightMode()
+        window.decorView.setBackgroundColor(Color.parseColor(if (isDark) "#0F1114" : "#ECEEF2"))
+        WindowCompat.getInsetsController(window, window.decorView).apply {
+            isAppearanceLightStatusBars = !isDark
+            isAppearanceLightNavigationBars = !isDark
+        }
+    }
+
+    private fun isNightMode(): Boolean {
+        val nightMode = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
+        return nightMode == Configuration.UI_MODE_NIGHT_YES
+    }
+
+    private fun checkOnline(): Boolean = try {
+        val cm = getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
+            ?: return false
+        val network = cm.activeNetwork ?: return false
+        val caps = cm.getNetworkCapabilities(network) ?: return false
+        caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) &&
+            caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+    } catch (_: Throwable) {
+        false
+    }
+
+    private fun decodeBitmapSafely(uri: Uri, maxDim: Int): Bitmap? = try {
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        contentResolver.openInputStream(uri)?.use { stream ->
+            BitmapFactory.decodeStream(stream, null, bounds)
+        }
+        var sampleSize = 1
+        val largest = maxOf(bounds.outWidth, bounds.outHeight)
+        while (largest / sampleSize > maxDim * 2) {
+            sampleSize *= 2
+        }
+        val opts = BitmapFactory.Options().apply { inSampleSize = sampleSize }
+        contentResolver.openInputStream(uri)?.use { stream ->
+            BitmapFactory.decodeStream(stream, null, opts)
+        }
+    } catch (_: Throwable) {
+        null
+    }
+}
