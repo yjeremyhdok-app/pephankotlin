@@ -1685,6 +1685,8 @@ fun TodayLamCongPage(
                         fontSize = 10.sp,
                         lineHeight = 10.sp,
                         color = CN.secondary,
+                        maxLines = 1,
+                        softWrap = false,
                         modifier = Modifier.padding(start = 4.dp),
                     )
                     Row(
@@ -1733,6 +1735,8 @@ fun TodayLamCongPage(
                             fontSize = 10.sp,
                             lineHeight = 10.sp,
                             color = CN.secondary,
+                            maxLines = 1,
+                            softWrap = false,
                         )
                         Row(
                             modifier = Modifier

@@ -3209,8 +3209,8 @@ fun HistoryPage(
             }
         }
 
-        SwitchFAB(prefs = prefs, sound = sound, currentRoute = "/history")
-        GardenSwitchFAB(prefs = prefs, sound = sound)
+        SwitchFAB(prefs = prefs, sound = sound, currentRoute = "/history", alignStart = true)
+        GardenSwitchFAB(prefs = prefs, sound = sound, alignStart = true)
     }
 
     if (showPinVerify) {

@@ -1,7 +1,9 @@
 package com.yjorimhdok.pephan
 
+import android.Manifest
 import android.content.Context
 import android.content.SharedPreferences
+import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -18,14 +20,18 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.core.view.WindowCompat
 import com.yjorimhdok.pephan.lib.AvatarStore
 import com.yjorimhdok.pephan.lib.LocalDb
 import com.yjorimhdok.pephan.lib.ParseBackupResult
 import com.yjorimhdok.pephan.lib.SoundEngine
+import com.yjorimhdok.pephan.lib.callGeminiVision
 import com.yjorimhdok.pephan.lib.compressBitmapToAvatar
+import com.yjorimhdok.pephan.lib.getSavedGeminiApiKey
 import com.yjorimhdok.pephan.lib.parseBackupUri
+import com.yjorimhdok.pephan.pages.ScanAiMethod
 import com.yjorimhdok.pephan.pages.ScanCaptureMode
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -89,6 +95,18 @@ class MainActivity : ComponentActivity() {
             callback?.invoke(bitmap)
         }
 
+    private val requestScanCameraPermissionLauncher =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted: Boolean ->
+            if (granted) {
+                captureScanCameraLauncher.launch(null)
+            } else {
+                val callback = pendingScanPicked
+                pendingScanPicked = null
+                Toast.makeText(this, "Chưa cấp quyền camera", Toast.LENGTH_LONG).show()
+                callback?.invoke(null)
+            }
+        }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
         super.onCreate(savedInstanceState)
@@ -122,8 +140,35 @@ class MainActivity : ComponentActivity() {
                 onPickScanImage = { mode, onPicked ->
                     pendingScanPicked = onPicked
                     when (mode) {
-                        ScanCaptureMode.Camera -> captureScanCameraLauncher.launch(null)
+                        ScanCaptureMode.Camera -> {
+                            val granted = ContextCompat.checkSelfPermission(
+                                this,
+                                Manifest.permission.CAMERA,
+                            ) == PackageManager.PERMISSION_GRANTED
+                            if (granted) {
+                                captureScanCameraLauncher.launch(null)
+                            } else {
+                                requestScanCameraPermissionLauncher.launch(Manifest.permission.CAMERA)
+                            }
+                        }
                         ScanCaptureMode.Gallery -> pickScanGalleryLauncher.launch("image/*")
+                    }
+                },
+                onScanWithAi = { method, imageBase64, mimeType, prompt ->
+                    val apiKey = getSavedGeminiApiKey(prefs)
+                    if (apiKey.isEmpty()) {
+                        throw IllegalStateException("MISSING_API_KEY")
+                    }
+                    when (method) {
+                        ScanAiMethod.Gemini -> callGeminiVision(
+                            apiKey = apiKey,
+                            imageBase64 = imageBase64,
+                            mimeType = mimeType,
+                            prompt = prompt,
+                        )
+                        ScanAiMethod.DeepSeek -> throw IllegalStateException(
+                            "Hiện dùng Gemini API đã thiết lập, vui lòng chọn Gemini",
+                        )
                     }
                 },
                 onCheckOnline = {
@@ -177,6 +222,9 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun isNightMode(): Boolean {
+        if (::prefs.isInitialized) {
+            return prefs.getString("pephan_theme", "light") == "dark"
+        }
         val nightMode = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
         return nightMode == Configuration.UI_MODE_NIGHT_YES
     }

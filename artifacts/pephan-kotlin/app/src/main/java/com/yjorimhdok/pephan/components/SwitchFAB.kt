@@ -391,6 +391,7 @@ fun SwitchFAB(
     sound: SoundEngine,
     currentRoute: String,
     onRecordsChanged: (() -> Unit)? = null,
+    alignStart: Boolean = false,
 ) {
     var open by remember { mutableStateOf(false) }
     var coopMode by remember { mutableStateOf(false) }
@@ -519,11 +520,15 @@ fun SwitchFAB(
 
         Column(
             modifier = Modifier
-                .align(Alignment.BottomEnd)
+                .align(if (alignStart) Alignment.BottomStart else Alignment.BottomEnd)
                 .zIndex(30f)
                 .navigationBarsPadding()
-                .padding(end = 20.dp, bottom = 92.dp), // right: 1.25rem, bottom: 14px + 78px
-            horizontalAlignment = Alignment.End,
+                .padding(
+                    start = if (alignStart) 20.dp else 0.dp,
+                    end = if (alignStart) 0.dp else 20.dp,
+                    bottom = 92.dp,
+                ), // right/left: 1.25rem, bottom: 14px + 78px
+            horizontalAlignment = if (alignStart) Alignment.Start else Alignment.End,
             verticalArrangement = Arrangement.spacedBy(10.dp), // gap-2.5
         ) {
             AnimatedVisibility(
@@ -885,6 +890,7 @@ fun SwitchFAB(
 fun GardenSwitchFAB(
     prefs: SharedPreferences,
     sound: SoundEngine,
+    alignStart: Boolean = false,
 ) {
     var open by remember { mutableStateOf(false) }
     val t = useT()
@@ -927,11 +933,15 @@ fun GardenSwitchFAB(
 
         Column(
             modifier = Modifier
-                .align(Alignment.BottomEnd)
+                .align(if (alignStart) Alignment.BottomStart else Alignment.BottomEnd)
                 .zIndex(30f)
                 .navigationBarsPadding()
-                .padding(end = 78.dp, bottom = 92.dp), // right: 1.25rem + 3.625rem, bottom: 14px + 78px
-            horizontalAlignment = Alignment.End,
+                .padding(
+                    start = if (alignStart) 78.dp else 0.dp,
+                    end = if (alignStart) 0.dp else 78.dp,
+                    bottom = 92.dp,
+                ), // right/left: 1.25rem + 3.625rem, bottom: 14px + 78px
+            horizontalAlignment = if (alignStart) Alignment.Start else Alignment.End,
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             AnimatedVisibility(

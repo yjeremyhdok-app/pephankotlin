@@ -52,9 +52,12 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.yjorimhdok.pephan.components.CameraQrScannerPreview
 import com.yjorimhdok.pephan.components.JobTypeBadge
 import com.yjorimhdok.pephan.components.ReconcileQrCodeModal
 import com.yjorimhdok.pephan.components.ReconcileQrScannerModal
+import com.yjorimhdok.pephan.components.generateQrBitmap
+import com.yjorimhdok.pephan.components.rememberQrImagePicker
 import com.yjorimhdok.pephan.components.icons.IcoCalculator
 import com.yjorimhdok.pephan.components.icons.IcoCart
 import com.yjorimhdok.pephan.components.icons.IcoDollar
@@ -1679,6 +1682,8 @@ internal fun HaiKhoanTotals(
         t = t,
     )
 
+    val pickReconcileQrImage = rememberQrImagePicker()
+
     ReconcileQrCodeModal(
         prefs = prefs,
         open = showReconcileDialog && showReconcileQrCode,
@@ -1689,6 +1694,16 @@ internal fun HaiKhoanTotals(
         jobType = jobType ?: "hai_ca_phe",
         calcType = calcType,
         defaultOwnerId = reconcileOwnerId,
+        onToast = { message, isError ->
+            android.widget.Toast.makeText(
+                context,
+                message,
+                if (isError) android.widget.Toast.LENGTH_LONG else android.widget.Toast.LENGTH_SHORT,
+            ).show()
+        },
+        qrBitmapGenerator = { encoded, sizePx ->
+            generateQrBitmap(encoded, sizePx)
+        },
     )
     ReconcileQrScannerModal(
         prefs = prefs,
@@ -1700,6 +1715,10 @@ internal fun HaiKhoanTotals(
         jobType = jobType ?: "hai_ca_phe",
         calcType = calcType,
         defaultOwnerId = reconcileOwnerId,
+        qrCameraPreviewContent = { onDecoded ->
+            CameraQrScannerPreview(onDecoded = onDecoded)
+        },
+        onPickQrImage = pickReconcileQrImage,
     )
 
     TotalsDeductAdvanceSheet(

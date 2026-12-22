@@ -22,6 +22,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
@@ -46,6 +48,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -68,7 +71,9 @@ import com.yjorimhdok.pephan.lib.getDayName
 import com.yjorimhdok.pephan.theme.CN
 import org.json.JSONArray
 import org.json.JSONObject
+import java.text.Normalizer
 import java.text.SimpleDateFormat
+import java.util.Calendar
 import java.util.Locale
 
 /**
@@ -165,19 +170,39 @@ private fun removeRecentSearch(prefs: SharedPreferences, q: String) {
     prefs.edit().putString(RECENT_SEARCHES_KEY, arr.toString()).apply()
 }
 
-private fun tryParseDate(q: String): String? {
+private fun normalizeSearchText(input: String): String {
+    val lowered = input.trim().lowercase(Locale.ROOT)
+    val nfd = Normalizer.normalize(lowered, Normalizer.Form.NFD)
+    return nfd
+        .replace(Regex("\\p{InCombiningDiacriticalMarks}+"), "")
+        .replace('đ', 'd')
+        .replace('Đ', 'd')
+}
+
+private fun tryParseDate(raw: String): String? {
+    val q = raw.trim().replace('-', '/')
     val outFmt = SimpleDateFormat("yyyy-MM-dd", Locale.US)
     try {
-        val f1 = SimpleDateFormat("dd/MM/yyyy", Locale.US).apply { isLenient = false }
+        val f1 = SimpleDateFormat("d/M/yyyy", Locale.US).apply { isLenient = false }
         val d = f1.parse(q)
         if (d != null && Regex("^\\d{1,2}/\\d{1,2}/\\d{4}$").matches(q)) return outFmt.format(d)
     } catch (_: Throwable) {}
     try {
-        val f2 = SimpleDateFormat("dd/MM", Locale.US).apply { isLenient = false }
-        val d = f2.parse(q)
-        if (d != null && Regex("^\\d{1,2}/\\d{1,2}$").matches(q)) return outFmt.format(d)
+        val match = Regex("^(\\d{1,2})/(\\d{1,2})$").matchEntire(q)
+        if (match != null) {
+            val day = match.groupValues[1].toIntOrNull()
+            val month = match.groupValues[2].toIntOrNull()
+            if (day != null && month != null && month in 1..12 && day in 1..31) {
+                val cal = Calendar.getInstance()
+                val year = cal.get(Calendar.YEAR)
+                cal.isLenient = false
+                cal.set(year, month - 1, day, 0, 0, 0)
+                return outFmt.format(cal.time)
+            }
+        }
     } catch (_: Throwable) {}
-    if (Regex("^\\d{4}-\\d{2}-\\d{2}$").matches(q)) return q
+    val isoCandidate = raw.trim()
+    if (Regex("^\\d{4}-\\d{2}-\\d{2}$").matches(isoCandidate)) return isoCandidate
     return null
 }
 
@@ -253,6 +278,7 @@ fun SearchPage(
     val attendance = lamCong.attendance
 
     LaunchedEffect(Unit) {
+        localData.reloadAll()
         try { focusRequester.requestFocus() } catch (_: Throwable) {}
     }
     LaunchedEffect(query) {
@@ -260,9 +286,10 @@ fun SearchPage(
     }
 
     val q = query.trim().lowercase(Locale.ROOT)
+    val qNorm = normalizeSearchText(query)
     val dateTarget = if (q.isNotEmpty()) tryParseDate(q) else null
 
-    val (flatItems, label) = remember(q, dateTarget, isLamCong, isHarvestJob, attendance, allRecords, workers, gardenOwners, workerId, gardenOwnerId, jobType) {
+    val (flatItems, label) = remember(q, qNorm, dateTarget, isLamCong, isHarvestJob, attendance, allRecords, workers, gardenOwners, workerId, gardenOwnerId, jobType) {
         if (q.isEmpty()) return@remember null to ""
 
         if (isLamCong) {
@@ -278,33 +305,41 @@ fun SearchPage(
                     FlatSearchItem(0, dateTarget, wName, gName, workerId ?: 0, gardenOwnerId ?: 0),
                 ) to "${t("day_num")} $dateStr"
             }
-            val workerMatch = workers.find { it.name.lowercase(Locale.ROOT).contains(q) }
-                ?: return@remember emptyList<FlatSearchItem>() to "\"${query.trim()}\""
+            val workerMatch = workers.find { normalizeSearchText(it.name).contains(qNorm) }
+            val ownerMatch = gardenOwners.find { normalizeSearchText(it.name).contains(qNorm) }
             val workedItems = attendance.entries
-                .filter { (_, entry) -> entry.status == DayStatus.Worked }
+                .filter { (_, entry) ->
+                    entry.status == DayStatus.Worked && (
+                        (workerMatch != null && (entry.workerName.isNullOrEmpty() || normalizeSearchText(entry.workerName).contains(qNorm))) ||
+                            (ownerMatch != null && (entry.gardenOwnerName.isNullOrEmpty() || normalizeSearchText(entry.gardenOwnerName).contains(qNorm))) ||
+                            (!entry.workerName.isNullOrEmpty() && normalizeSearchText(entry.workerName).contains(qNorm)) ||
+                            (!entry.gardenOwnerName.isNullOrEmpty() && normalizeSearchText(entry.gardenOwnerName).contains(qNorm))
+                        )
+                }
                 .sortedByDescending { it.key }
                 .map { (date, entry) ->
                     FlatSearchItem(
                         id = 0,
                         date = date,
-                        workerName = entry.workerName ?: workerMatch.name,
-                        gardenOwnerName = entry.gardenOwnerName ?: gardenOwners.find { it.id == gardenOwnerId }?.name ?: "?",
-                        workerId = workerMatch.id,
-                        gardenOwnerId = gardenOwnerId ?: 0,
+                        workerName = entry.workerName ?: workerMatch?.name ?: workers.find { it.id == workerId }?.name ?: "?",
+                        gardenOwnerName = entry.gardenOwnerName ?: ownerMatch?.name ?: gardenOwners.find { it.id == gardenOwnerId }?.name ?: "?",
+                        workerId = workerMatch?.id ?: workerId ?: 0,
+                        gardenOwnerId = ownerMatch?.id ?: gardenOwnerId ?: 0,
                     )
                 }
-            return@remember workedItems to "\"${workerMatch.name}\""
+            val displayLabel = workerMatch?.name ?: ownerMatch?.name ?: query.trim()
+            return@remember workedItems to "\"$displayLabel\""
         }
 
         if (dateTarget != null) {
             val dateStr = formatIsoDmy(dateTarget)
             val khoanItems = allRecords
-                .filter { it.date == dateTarget }
+                .filter { it.date.take(10) == dateTarget }
                 .sortedByDescending { it.id }
                 .map { r ->
                     FlatSearchItem(
                         id = r.id,
-                        date = r.date,
+                        date = r.date.take(10),
                         workerName = workers.find { it.id == r.workerId }?.name ?: "?",
                         gardenOwnerName = gardenOwners.find { it.id == r.gardenOwnerId }?.name ?: "?",
                         workerId = r.workerId,
@@ -326,16 +361,19 @@ fun SearchPage(
             return@remember (deduplicateKhoanItems(khoanItems) + ngayItems) to "${t("day_num")} $dateStr"
         }
 
-        val matchedWorkerIds = workers.filter { it.name.lowercase(Locale.ROOT).contains(q) }.map { it.id }.toSet()
-        if (matchedWorkerIds.isEmpty()) return@remember emptyList<FlatSearchItem>() to "\"${query.trim()}\""
+        val matchedWorkerIds = workers.filter { normalizeSearchText(it.name).contains(qNorm) }.map { it.id }.toSet()
+        val matchedOwnerIds = gardenOwners.filter { normalizeSearchText(it.name).contains(qNorm) }.map { it.id }.toSet()
+        if (matchedWorkerIds.isEmpty() && matchedOwnerIds.isEmpty()) {
+            return@remember emptyList<FlatSearchItem>() to "\"${query.trim()}\""
+        }
 
         val khoanMatched = allRecords
-            .filter { it.workerId in matchedWorkerIds }
+            .filter { it.workerId in matchedWorkerIds || it.gardenOwnerId in matchedOwnerIds }
             .sortedByDescending { it.date }
             .map { r ->
                 FlatSearchItem(
                     id = r.id,
-                    date = r.date,
+                    date = r.date.take(10),
                     workerName = workers.find { it.id == r.workerId }?.name ?: "?",
                     gardenOwnerName = gardenOwners.find { it.id == r.gardenOwnerId }?.name ?: "?",
                     workerId = r.workerId,
@@ -351,9 +389,15 @@ fun SearchPage(
             attendance.entries
                 .filter { (date, entry) ->
                     date !in khoanDates &&
-                        entry.status == DayStatus.Worked &&
-                        !entry.workerName.isNullOrEmpty() &&
-                        matchedWorkerIds.any { id -> workers.find { it.id == id }?.name == entry.workerName }
+                        entry.status == DayStatus.Worked && (
+                        (!entry.workerName.isNullOrEmpty() && matchedWorkerIds.any { id ->
+                            val wn = workers.find { it.id == id }?.name.orEmpty()
+                            wn.isNotEmpty() && normalizeSearchText(wn) == normalizeSearchText(entry.workerName)
+                        }) || (!entry.gardenOwnerName.isNullOrEmpty() && matchedOwnerIds.any { id ->
+                            val gn = gardenOwners.find { it.id == id }?.name.orEmpty()
+                            gn.isNotEmpty() && normalizeSearchText(gn) == normalizeSearchText(entry.gardenOwnerName)
+                        })
+                        )
                 }
                 .sortedByDescending { it.key }
                 .forEach { (date, entry) ->
@@ -372,8 +416,11 @@ fun SearchPage(
                 }
         }
         val combined = (deduplicateKhoanItems(khoanMatched) + ngayMatched).sortedByDescending { it.date }
-        val workerNames = workers.filter { it.id in matchedWorkerIds }.map { it.name }.distinct().joinToString(", ")
-        combined to "\"$workerNames\""
+        val matchedNames = (
+            workers.filter { it.id in matchedWorkerIds }.map { it.name } +
+                gardenOwners.filter { it.id in matchedOwnerIds }.map { it.name }
+            ).distinct().joinToString(", ")
+        combined to "\"$matchedNames\""
     }
 
     val lamChungMap = remember(flatItems) {
@@ -596,6 +643,16 @@ fun SearchPage(
                         value = query,
                         onValueChange = { query = it },
                         singleLine = true,
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                        keyboardActions = KeyboardActions(
+                            onSearch = {
+                                if (!flatItems.isNullOrEmpty()) {
+                                    addRecentSearch(prefs, query.trim())
+                                    recentSearches = getRecentSearches(prefs)
+                                    view = "results"
+                                }
+                            },
+                        ),
                         textStyle = TextStyle(
                             color = CN.ink,
                             fontSize = 15.sp,

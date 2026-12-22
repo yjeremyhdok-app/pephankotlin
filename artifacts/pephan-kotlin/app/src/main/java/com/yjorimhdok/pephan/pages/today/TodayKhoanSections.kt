@@ -19,8 +19,10 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -1126,7 +1128,8 @@ fun TodayKgGridSection(
                 },
             )
             .horizontalScroll(rememberScrollState(), enabled = !readNumbersMode)
-            .padding(start = 14.dp, end = 14.dp, bottom = 16.dp),
+            .padding(start = 14.dp, end = 14.dp, bottom = 16.dp)
+            .height(IntrinsicSize.Max),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.Top,
     ) {
@@ -1368,6 +1371,7 @@ fun TodayKgGridSection(
         Column(
             modifier = Modifier
                 .width(78.dp)
+                .fillMaxHeight()
                 .heightIn(min = 120.dp)
                 .clip(RoundedCornerShape(18.dp))
                 .drawBehind {

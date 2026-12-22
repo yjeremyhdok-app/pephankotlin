@@ -3,6 +3,7 @@ package com.yjorimhdok.pephan.components
 import android.content.SharedPreferences
 import android.graphics.Bitmap
 import android.util.Base64
+import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
@@ -108,11 +109,14 @@ import com.yjorimhdok.pephan.lib.encodeSyncPayload
 import com.yjorimhdok.pephan.lib.findBestLocalOwnerMatch
 import com.yjorimhdok.pephan.lib.findBestLocalWorkerMatch
 import com.yjorimhdok.pephan.lib.getKhoanRecordsForPair
+import com.yjorimhdok.pephan.lib.hasGeminiApiKey
 import com.yjorimhdok.pephan.lib.importSyncPayloadIntoLocalDb
 import com.yjorimhdok.pephan.lib.isHaiKhoanJob
+import com.yjorimhdok.pephan.lib.parseAiDocumentOrOcrText
 import com.yjorimhdok.pephan.lib.parseDocumentOcrText
 import com.yjorimhdok.pephan.lib.roundKg
 import com.yjorimhdok.pephan.lib.saveImageNative
+import com.yjorimhdok.pephan.lib.scanDocumentWithGemini
 import com.yjorimhdok.pephan.lib.stringColumnsToNumeric
 import com.yjorimhdok.pephan.theme.CN
 import kotlinx.coroutines.delay
@@ -458,6 +462,18 @@ fun QrDataSyncModal(
     val localData = useLocalData()
     val scope = rememberCoroutineScope()
 
+    fun notifyToast(message: String, isError: Boolean = false) {
+        if (onToast != null) {
+            onToast(message, isError)
+        } else {
+            Toast.makeText(
+                context,
+                message,
+                if (isError) Toast.LENGTH_LONG else Toast.LENGTH_SHORT,
+            ).show()
+        }
+    }
+
     val safeJobType = remember(prefs, jobType, calcType) {
         if (!jobType.isNullOrEmpty() && isHaiKhoanJob(prefs, jobType, calcType)) jobType else "hai_ca_phe"
     }
@@ -497,6 +513,9 @@ fun QrDataSyncModal(
     var docRawText by remember { mutableStateOf("") }
     var showOwnerMenu by remember { mutableStateOf(false) }
     var showRawText by remember { mutableStateOf(false) }
+    var showApiSetupDialog by remember { mutableStateOf(false) }
+    var apiKeyVersion by remember { mutableIntStateOf(0) }
+    val hasApiKey = remember(prefs, apiKeyVersion, open) { hasGeminiApiKey(prefs) }
 
     LaunchedEffect(open, defaultOwnerId, defaultWorkerId) {
         if (!open) return@LaunchedEffect
@@ -623,7 +642,7 @@ fun QrDataSyncModal(
         val owner = localData.gardenOwners.find { it.id == genOwnerId }
         val worker = localData.workers.find { it.id == genWorkerId }
         if (owner == null || worker == null) {
-            onToast?.invoke(t("sync_qr_pick_both_err"), true)
+            notifyToast(t("sync_qr_pick_both_err"), true)
             return
         }
         val payload = buildSyncQrPayload(
@@ -637,28 +656,35 @@ fun QrDataSyncModal(
             allDates = genAllDates,
         )
         if (payload.r.isEmpty()) {
-            onToast?.invoke(t("sync_qr_no_data_for_selection"), true)
+            notifyToast(t("sync_qr_no_data_for_selection"), true)
             return
         }
         generatedPayload = payload
     }
 
+    fun ensureApiKeyOrWarn(): Boolean {
+        if (hasGeminiApiKey(prefs)) return true
+        val msg = t("api_setup_required")
+        docError = msg
+        docStage = "capture"
+        notifyToast(msg, true)
+        return false
+    }
+
     fun processDocBitmap(bitmap: Bitmap) {
-        val ocrFn = onRunDocOcr
-        if (ocrFn == null) {
-            docError = t("sync_qr_doc_ocr_failed")
-            docStage = "capture"
-            return
-        }
+        if (!ensureApiKeyOrWarn()) return
         docError = null
         docProgress = 5
         docPreviewBitmap = bitmap
         docStage = "processing"
         scope.launch {
             try {
-                val text = ocrFn(bitmap) { pct -> docProgress = pct }
-                docRawText = text
-                val parsed = parseDocumentOcrText(
+                val text = if (onRunDocOcr != null) {
+                    onRunDocOcr(bitmap) { pct -> docProgress = pct }
+                } else {
+                    scanDocumentWithGemini(prefs, bitmap) { pct -> docProgress = pct }
+                }
+                val parsed = parseAiDocumentOrOcrText(
                     text = text,
                     workers = localData.workers,
                     gardenOwners = localData.gardenOwners,
@@ -666,15 +692,23 @@ fun QrDataSyncModal(
                     fallbackOwnerId = defaultOwnerId,
                     fallbackDate = getLocalTodayYmd(),
                 )
+                docRawText = parsed.rawText.ifEmpty { text }
                 docDate = parsed.date ?: getLocalTodayYmd()
                 docWorkerId = parsed.matchedWorkerId
                 docWorkerName = parsed.workerName
                 docOwnerId = parsed.matchedOwnerId ?: defaultOwnerId ?: localData.gardenOwners.firstOrNull()?.id
                 docColumns = parsed.columns
                 docStage = "review"
-            } catch (_: Throwable) {
-                docError = t("sync_qr_doc_ocr_failed")
+            } catch (err: Throwable) {
+                val rawMsg = err.message.orEmpty()
+                val msg = if (rawMsg == "MISSING_API_KEY") {
+                    t("api_setup_required")
+                } else {
+                    rawMsg.takeIf { it.isNotBlank() }?.take(140) ?: t("sync_qr_doc_ocr_failed")
+                }
+                docError = msg
                 docStage = "capture"
+                notifyToast(msg, true)
             }
         }
     }
@@ -1255,9 +1289,21 @@ fun QrDataSyncModal(
                                             .clip(RoundedCornerShape(999.dp))
                                             .background(CN.well)
                                             .clickable {
-                                                onPickQrImage?.invoke { decoded ->
-                                                    if (!decoded.isNullOrEmpty()) handleDecodedQrString(decoded)
-                                                    else scanError = t("reconcile_qr_not_found_img")
+                                                val picker = onPickQrImage
+                                                if (picker == null) {
+                                                    val msg = "Không mở được thư viện ảnh"
+                                                    scanError = msg
+                                                    notifyToast(msg, true)
+                                                } else {
+                                                    picker { decoded ->
+                                                        if (!decoded.isNullOrEmpty()) {
+                                                            handleDecodedQrString(decoded)
+                                                        } else {
+                                                            val msg = t("reconcile_qr_not_found_img")
+                                                            scanError = msg
+                                                            notifyToast(msg, true)
+                                                        }
+                                                    }
                                                 }
                                             },
                                         horizontalArrangement = Arrangement.Center,
@@ -1420,12 +1466,25 @@ fun QrDataSyncModal(
                                                     modifier = Modifier.fillMaxSize(),
                                                 )
                                             } else {
-                                                Box(
+                                                Column(
                                                     modifier = Modifier
                                                         .fillMaxSize()
                                                         .clip(RoundedCornerShape(16.dp))
-                                                        .background(Color(0xFFECEEF2)),
-                                                )
+                                                        .background(Color(0xFFECEEF2))
+                                                        .padding(16.dp),
+                                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                                    verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically),
+                                                ) {
+                                                    QrAlertCircleIcon(size = 24.dp, color = Color(0xFFB55A4A))
+                                                    Text(
+                                                        text = "Không tạo được mã QR",
+                                                        color = Color(0xFF2A2D34),
+                                                        fontSize = 13.sp,
+                                                        fontWeight = FontWeight.Bold,
+                                                        fontFamily = CN.fontRounded,
+                                                        textAlign = TextAlign.Center,
+                                                    )
+                                                }
                                             }
                                         }
                                     }
@@ -1503,9 +1562,9 @@ fun QrDataSyncModal(
                                                     val fileName = "pephan-sync-${payload.n.replace(Regex("\\s+"), "-")}-$datePart.png"
                                                     val res = saveImageNative(context, fileName, bitmapToPngDataUrl(bmp))
                                                     if (res.saved) {
-                                                        onToast?.invoke("Đã lưu ảnh QR vào thư viện", false)
+                                                        notifyToast("Đã lưu ảnh QR vào thư viện", false)
                                                     } else if (!res.canceled) {
-                                                        onToast?.invoke("Không lưu được ảnh QR", true)
+                                                        notifyToast("Không lưu được ảnh QR", true)
                                                     }
                                                 },
                                             horizontalArrangement = Arrangement.Center,
@@ -1739,10 +1798,10 @@ fun QrDataSyncModal(
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .height(48.dp)
-                                        .alpha(if (canGen) 1f else 0.4f)
+                                        .alpha(if (canGen) 1f else 0.6f)
                                         .clip(RoundedCornerShape(999.dp))
                                         .background(CN.ink)
-                                        .clickable(enabled = canGen) { handleGenerateQr() },
+                                        .clickable { handleGenerateQr() },
                                     horizontalArrangement = Arrangement.Center,
                                     verticalAlignment = Alignment.CenterVertically,
                                 ) {
@@ -1763,6 +1822,17 @@ fun QrDataSyncModal(
                         if (activeTab == SyncTab.Doc) {
                             when (docStage) {
                                 "capture" -> {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.End,
+                                        verticalAlignment = Alignment.CenterVertically,
+                                    ) {
+                                        ApiSetupGearButton(
+                                            hasApiKey = hasApiKey,
+                                            onClick = { showApiSetupDialog = true },
+                                        )
+                                    }
+
                                     Box(
                                         modifier = Modifier
                                             .fillMaxWidth()
@@ -1822,11 +1892,19 @@ fun QrDataSyncModal(
                                     )
 
                                     docError?.let { err ->
+                                        val isMissingApi = err == t("api_setup_required")
                                         Row(
                                             modifier = Modifier
                                                 .fillMaxWidth()
                                                 .clip(RoundedCornerShape(18.dp))
                                                 .background(statusColors.warnBg)
+                                                .then(
+                                                    if (isMissingApi) {
+                                                        Modifier.clickable { showApiSetupDialog = true }
+                                                    } else {
+                                                        Modifier
+                                                    },
+                                                )
                                                 .padding(horizontal = 14.dp, vertical = 10.dp),
                                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                                             verticalAlignment = Alignment.CenterVertically,
@@ -1848,6 +1926,7 @@ fun QrDataSyncModal(
                                                     .clip(RoundedCornerShape(999.dp))
                                                     .background(CN.accent)
                                                     .clickable {
+                                                        if (!ensureApiKeyOrWarn()) return@clickable
                                                         onCaptureDocFrame { bmp ->
                                                             if (bmp != null) processDocBitmap(bmp)
                                                         }
@@ -1873,6 +1952,7 @@ fun QrDataSyncModal(
                                                 .clip(RoundedCornerShape(999.dp))
                                                 .background(CN.well)
                                                 .clickable {
+                                                    if (!ensureApiKeyOrWarn()) return@clickable
                                                     onPickDocImage?.invoke { bmp ->
                                                         if (bmp != null) processDocBitmap(bmp)
                                                     }
@@ -2385,4 +2465,17 @@ fun QrDataSyncModal(
             }
         }
     }
+
+    AiApiSetupDialog(
+        open = showApiSetupDialog,
+        prefs = prefs,
+        onClose = { showApiSetupDialog = false },
+        onSaved = {
+            apiKeyVersion += 1
+            if (docError == t("api_setup_required") && hasGeminiApiKey(prefs)) {
+                docError = null
+            }
+        },
+        onToast = { message, isError -> notifyToast(message, isError) },
+    )
 }

@@ -5,6 +5,7 @@ import android.content.ClipboardManager
 import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
+import android.media.MediaScannerConnection
 import android.os.Build
 import android.os.Environment
 import android.provider.MediaStore
@@ -103,16 +104,32 @@ fun saveImageNative(
                 put(MediaStore.Images.Media.DISPLAY_NAME, fileName)
                 put(MediaStore.Images.Media.MIME_TYPE, mime)
                 put(MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/PEPHAN")
+                put(MediaStore.Images.Media.IS_PENDING, 1)
             }
-            val uri = context.contentResolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values)
+            val resolver = context.contentResolver
+            val uri = resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values)
                 ?: return NativeSaveResult(saved = false)
-            context.contentResolver.openOutputStream(uri)?.use { out -> out.write(bytes) }
-                ?: return NativeSaveResult(saved = false)
+            val wrote = resolver.openOutputStream(uri)?.use { out ->
+                out.write(bytes)
+                true
+            } ?: false
+            if (!wrote) {
+                try { resolver.delete(uri, null, null) } catch (_: Throwable) {}
+                return NativeSaveResult(saved = false)
+            }
+            val doneValues = ContentValues().apply {
+                put(MediaStore.Images.Media.IS_PENDING, 0)
+            }
+            resolver.update(uri, doneValues, null, null)
             NativeSaveResult(saved = true)
         } else {
             val dir = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES), "PEPHAN")
             dir.mkdirs()
-            FileOutputStream(File(dir, fileName)).use { out -> out.write(bytes) }
+            val outFile = File(dir, fileName)
+            FileOutputStream(outFile).use { out -> out.write(bytes) }
+            try {
+                MediaScannerConnection.scanFile(context, arrayOf(outFile.absolutePath), arrayOf(mime), null)
+            } catch (_: Throwable) {}
             NativeSaveResult(saved = true)
         }
     } catch (_: Throwable) {

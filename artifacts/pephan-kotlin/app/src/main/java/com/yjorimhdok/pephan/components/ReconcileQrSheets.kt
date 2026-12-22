@@ -3,6 +3,7 @@ package com.yjorimhdok.pephan.components
 import android.content.SharedPreferences
 import android.graphics.Bitmap
 import android.util.Base64
+import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.expandVertically
@@ -500,23 +501,39 @@ fun ReconcileQrCodeModal(
         else qrBitmapGenerator(encoded, 640)
     }
 
+    fun notifyToast(message: String, isError: Boolean = false) {
+        if (onToast != null) {
+            onToast(message, isError)
+        } else {
+            Toast.makeText(
+                context,
+                message,
+                if (isError) Toast.LENGTH_LONG else Toast.LENGTH_SHORT,
+            ).show()
+        }
+    }
+
     fun handleCopyCode() {
         if (encoded.isEmpty()) return
         val ok = copyTextNative(context, encoded, "Mã đối chiếu PEPHAN")
         if (ok) {
             copied = true
-            onToast?.invoke(t("reconcile_qr_copied"), false)
+            notifyToast(t("reconcile_qr_copied"), false)
             scope.launch {
                 delay(1800)
                 copied = false
             }
         } else {
-            onToast?.invoke(t("reconcile_qr_copy_fail"), true)
+            notifyToast(t("reconcile_qr_copy_fail"), true)
         }
     }
 
     fun handleDownloadQr() {
-        val bmp = qrBitmap ?: return
+        val bmp = qrBitmap
+        if (bmp == null) {
+            notifyToast("Không tạo được mã QR để lưu", true)
+            return
+        }
         val ownerLabel = selectedOwnerId?.let { id ->
             gardenOwners.find { it.id == id }?.name
         } ?: "all"
@@ -524,9 +541,9 @@ fun ReconcileQrCodeModal(
         val dataUrl = qrBitmapToPngDataUrl(bmp)
         val res = saveImageNative(context, fileName, dataUrl)
         if (res.saved) {
-            onToast?.invoke("Đã lưu ảnh QR vào thư viện", false)
+            notifyToast("Đã lưu ảnh QR vào thư viện", false)
         } else if (!res.canceled) {
-            onToast?.invoke("Không lưu được ảnh QR", true)
+            notifyToast("Không lưu được ảnh QR", true)
         }
     }
 
@@ -1049,14 +1066,24 @@ fun ReconcileQrCodeModal(
                                             modifier = Modifier.fillMaxSize(),
                                         )
                                     } else {
-                                        Box(
+                                        Column(
                                             modifier = Modifier
                                                 .fillMaxSize()
                                                 .clip(RoundedCornerShape(16.dp))
-                                                .background(Color(0xFFECEEF2)),
-                                            contentAlignment = Alignment.Center,
+                                                .background(Color(0xFFECEEF2))
+                                                .padding(16.dp),
+                                            horizontalAlignment = Alignment.CenterHorizontally,
+                                            verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically),
                                         ) {
-                                            RqQrCodeIcon(size = 44.dp, color = Color(0xFFB5BCC7), strokeWidth = 1.8f)
+                                            RqQrCodeIcon(size = 40.dp, color = Color(0xFFB5BCC7), strokeWidth = 1.8f)
+                                            Text(
+                                                text = "Không tạo được mã QR",
+                                                color = Color(0xFF2A2D34),
+                                                fontFamily = CN.fontRounded,
+                                                fontWeight = FontWeight.Bold,
+                                                fontSize = 12.5.sp,
+                                                textAlign = TextAlign.Center,
+                                            )
                                         }
                                     }
                                 }

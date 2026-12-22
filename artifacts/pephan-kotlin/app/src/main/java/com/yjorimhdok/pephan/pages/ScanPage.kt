@@ -82,15 +82,19 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
+import com.yjorimhdok.pephan.components.AiApiSetupDialog
+import com.yjorimhdok.pephan.components.ApiSetupGearButton
 import com.yjorimhdok.pephan.components.ui.CornerNookDatePicker
 import com.yjorimhdok.pephan.components.ui.formatDisplayDate
 import com.yjorimhdok.pephan.components.ui.getLocalTodayYmd
 import com.yjorimhdok.pephan.hooks.useAppState
 import com.yjorimhdok.pephan.hooks.useLocalData
+import com.yjorimhdok.pephan.hooks.useT
 import com.yjorimhdok.pephan.lib.JOB_TYPES
 import com.yjorimhdok.pephan.lib.KEYS
 import com.yjorimhdok.pephan.lib.LocalWorker
 import com.yjorimhdok.pephan.lib.RecordInput
+import com.yjorimhdok.pephan.lib.hasGeminiApiKey
 import com.yjorimhdok.pephan.theme.CN
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -634,6 +638,7 @@ fun ScanPage(
     onCheckOnline: (suspend () -> Boolean)? = null,
     onToast: ((message: String, isError: Boolean) -> Unit)? = null,
 ) {
+    val t = useT()
     val appState = useAppState()
     val localData = useLocalData()
     val scope = rememberCoroutineScope()
@@ -669,6 +674,9 @@ fun ScanPage(
     var showMethodDialog by remember { mutableStateOf(false) }
     var pendingCaptureMode by remember { mutableStateOf<ScanCaptureMode?>(null) }
     var scanMethod by remember { mutableStateOf(ScanAiMethod.Gemini) }
+    var showApiSetupDialog by remember { mutableStateOf(false) }
+    var apiKeyVersion by remember { mutableIntStateOf(0) }
+    val hasApiKey = remember(prefs, apiKeyVersion) { hasGeminiApiKey(prefs) }
 
     var isOnline by remember { mutableStateOf(true) }
     var isChecking by remember { mutableStateOf(true) }
@@ -709,8 +717,11 @@ fun ScanPage(
                 }
             }
             try {
+                if (!hasGeminiApiKey(prefs)) {
+                    throw IllegalStateException("MISSING_API_KEY")
+                }
                 if (onScanWithAi == null) {
-                    throw IllegalStateException("Chưa cấu hình proxy AI quét phiếu")
+                    throw IllegalStateException("Chưa cấu hình AI quét phiếu")
                 }
                 val (base64, mimeType) = withContext(Dispatchers.Default) {
                     compressBitmapForAi(bitmap, 1024)
@@ -724,7 +735,15 @@ fun ScanPage(
             } catch (err: Throwable) {
                 ticker.cancel()
                 val label = if (method == ScanAiMethod.Gemini) "Gemini" else "DeepSeek"
-                ocrError = "$label gặp lỗi: ${err.message.orEmpty().take(120)}"
+                val rawMsg = err.message.orEmpty()
+                ocrError = if (rawMsg == "MISSING_API_KEY") {
+                    t("api_setup_required")
+                } else {
+                    "$label gặp lỗi: ${rawMsg.take(120)}"
+                }
+                if (rawMsg == "MISSING_API_KEY") {
+                    toast(t("api_setup_required"), true)
+                }
                 progress = 0
                 if (method == ScanAiMethod.DeepSeek) {
                     scan = ScanState(
@@ -757,6 +776,10 @@ fun ScanPage(
     }
 
     fun handlePickRequest(mode: ScanCaptureMode) {
+        if (!hasGeminiApiKey(prefs)) {
+            toast(t("api_setup_required"), true)
+            return
+        }
         pendingCaptureMode = mode
         showMethodDialog = true
     }
@@ -969,6 +992,11 @@ fun ScanPage(
                             fontFamily = CN.fontRounded,
                         )
                     }
+                } else {
+                    ApiSetupGearButton(
+                        hasApiKey = hasApiKey,
+                        onClick = { showApiSetupDialog = true },
+                    )
                 }
             }
 
@@ -2204,4 +2232,17 @@ fun ScanPage(
             }
         }
     }
+
+    AiApiSetupDialog(
+        open = showApiSetupDialog,
+        prefs = prefs,
+        onClose = { showApiSetupDialog = false },
+        onSaved = {
+            apiKeyVersion += 1
+            if (ocrError == t("api_setup_required") && hasGeminiApiKey(prefs)) {
+                ocrError = null
+            }
+        },
+        onToast = { message, isError -> toast(message, isError) },
+    )
 }

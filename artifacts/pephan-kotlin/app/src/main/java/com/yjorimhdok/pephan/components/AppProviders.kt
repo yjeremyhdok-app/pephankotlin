@@ -1,14 +1,21 @@
 package com.yjorimhdok.pephan.components
 
+import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
 import android.content.SharedPreferences
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalView
+import androidx.core.view.WindowCompat
 import com.yjorimhdok.pephan.components.ui.DynamicIslandController
 import com.yjorimhdok.pephan.components.ui.DynamicIslandProvider
 import com.yjorimhdok.pephan.components.ui.NotificationProvider
 import com.yjorimhdok.pephan.components.ui.TourProvider
 import com.yjorimhdok.pephan.hooks.AppProvider
 import com.yjorimhdok.pephan.hooks.AppStateHolder
+import com.yjorimhdok.pephan.hooks.AppThemeMode
 import com.yjorimhdok.pephan.hooks.AppThemeProvider
 import com.yjorimhdok.pephan.hooks.LamCongProvider
 import com.yjorimhdok.pephan.hooks.LamCongStateHolder
@@ -21,6 +28,7 @@ import com.yjorimhdok.pephan.hooks.UIThemeProvider
 import com.yjorimhdok.pephan.hooks.UIThemeStateHolder
 import com.yjorimhdok.pephan.lib.LocalDb
 import com.yjorimhdok.pephan.lib.SoundEngine
+import com.yjorimhdok.pephan.theme.CornerNookTheme
 
 /**
  * Port 1:1 từ: artifacts/pephan/src/components/AppProviders.tsx
@@ -43,16 +51,34 @@ fun AppProviders(
     val appState = remember(prefs) { AppStateHolder(prefs) }
     val lamCongState = remember(prefs, appState) { LamCongStateHolder(prefs, appState) }
 
+    val isDark = themeState.theme == AppThemeMode.Dark
+    val view = LocalView.current
+    if (!view.isInEditMode) {
+        SideEffect {
+            val activity = view.context.findActivity()
+            if (activity != null) {
+                val window = activity.window
+                window.decorView.setBackgroundColor(if (isDark) 0xFF0F1114.toInt() else 0xFFECEEF2.toInt())
+                WindowCompat.getInsetsController(window, window.decorView).apply {
+                    isAppearanceLightStatusBars = !isDark
+                    isAppearanceLightNavigationBars = !isDark
+                }
+            }
+        }
+    }
+
     AppThemeProvider(state = themeState) {
-        UIThemeProvider(state = uiThemeState) {
-            LanguageProvider(state = languageState) {
-                LocalDataProvider(state = localDataState) {
-                    DynamicIslandProvider(controller = dynamicIsland) {
-                        NotificationProvider {
-                            TourProvider(prefs = prefs, onTourDone = onTourDone) {
-                                AppProvider(state = appState) {
-                                    LamCongProvider(state = lamCongState) {
-                                        content()
+        CornerNookTheme(darkTheme = isDark) {
+            UIThemeProvider(state = uiThemeState) {
+                LanguageProvider(state = languageState) {
+                    LocalDataProvider(state = localDataState) {
+                        DynamicIslandProvider(controller = dynamicIsland) {
+                            NotificationProvider {
+                                TourProvider(prefs = prefs, onTourDone = onTourDone) {
+                                    AppProvider(state = appState) {
+                                        LamCongProvider(state = lamCongState) {
+                                            content()
+                                        }
                                     }
                                 }
                             }
@@ -62,4 +88,10 @@ fun AppProviders(
             }
         }
     }
+}
+
+private tailrec fun Context.findActivity(): Activity? = when (this) {
+    is Activity -> this
+    is ContextWrapper -> baseContext.findActivity()
+    else -> null
 }

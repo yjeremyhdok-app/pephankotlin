@@ -65,7 +65,11 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -182,6 +186,87 @@ private fun rememberProfileAvatar(prefs: SharedPreferences): String? {
     }
 }
 
+private class DockScrollTracker(
+    private val minScrollToHidePx: Float,
+    private val topResetPx: Float,
+    private val dividerThresholdPx: Float,
+    private val directionDeltaPx: Float,
+    private val onScrolledChange: (Boolean) -> Unit,
+    private val onHiddenChange: (Boolean) -> Unit,
+) : NestedScrollConnection {
+    private var estimatedScrollY = 0f
+    private var deltaAccum = 0f
+    private var isScrolled = false
+    private var isHidden = false
+
+    fun reset() {
+        estimatedScrollY = 0f
+        deltaAccum = 0f
+        if (isScrolled) {
+            isScrolled = false
+            onScrolledChange(false)
+        }
+        if (isHidden) {
+            isHidden = false
+            onHiddenChange(false)
+        }
+    }
+
+    override fun onPostScroll(
+        consumed: Offset,
+        available: Offset,
+        source: NestedScrollSource,
+    ): Offset {
+        val dy = consumed.y
+        if (dy == 0f) {
+            if (available.y > 0f) {
+                reset()
+            }
+            return Offset.Zero
+        }
+
+        // In Compose: consumed.y < 0 means scrolling down; consumed.y > 0 means scrolling up
+        estimatedScrollY = (estimatedScrollY - dy).coerceAtLeast(0f)
+        val nextScrolled = estimatedScrollY > dividerThresholdPx
+        if (isScrolled != nextScrolled) {
+            isScrolled = nextScrolled
+            onScrolledChange(nextScrolled)
+        }
+
+        if (estimatedScrollY <= topResetPx) {
+            deltaAccum = 0f
+            if (isHidden) {
+                isHidden = false
+                onHiddenChange(false)
+            }
+            return Offset.Zero
+        }
+
+        val scrollDelta = -dy // positive = scrolling down, negative = scrolling up
+        if ((scrollDelta > 0f && deltaAccum < 0f) || (scrollDelta < 0f && deltaAccum > 0f)) {
+            deltaAccum = scrollDelta
+        } else {
+            deltaAccum += scrollDelta
+        }
+
+        if (deltaAccum > directionDeltaPx && estimatedScrollY > minScrollToHidePx) {
+            if (!isHidden) {
+                isHidden = true
+                onHiddenChange(true)
+            }
+            deltaAccum = 0f
+        } else if (deltaAccum < -directionDeltaPx) {
+            if (isHidden) {
+                isHidden = false
+                onHiddenChange(false)
+            }
+            deltaAccum = 0f
+        }
+
+        return Offset.Zero
+    }
+}
+
 @Composable
 fun MobileLayout(
     prefs: SharedPreferences,
@@ -232,9 +317,35 @@ fun MobileLayout(
         if (openGardenSheetSignal > 0) isGardenSheetOpen = true
     }
 
+    val density = LocalDensity.current
+    val minScrollToHidePx = with(density) { 48.dp.toPx() }
+    val topResetPx = with(density) { 32.dp.toPx() }
+    val dividerThresholdPx = with(density) { 16.dp.toPx() }
+    val directionDeltaPx = with(density) { 12.dp.toPx() }
+
+    var isScrollHidden by remember { mutableStateOf(false) }
+    var nestedScrolled by remember { mutableStateOf(false) }
+
+    val scrollTracker = remember(
+        minScrollToHidePx,
+        topResetPx,
+        dividerThresholdPx,
+        directionDeltaPx,
+    ) {
+        DockScrollTracker(
+            minScrollToHidePx = minScrollToHidePx,
+            topResetPx = topResetPx,
+            dividerThresholdPx = dividerThresholdPx,
+            directionDeltaPx = directionDeltaPx,
+            onScrolledChange = { nestedScrolled = it },
+            onHiddenChange = { isScrollHidden = it },
+        )
+    }
+
     LaunchedEffect(currentRoute) {
         isWorkerSheetOpen = false
         isGardenSheetOpen = false
+        scrollTracker.reset()
         mainScrollState.scrollTo(0)
     }
 
@@ -321,8 +432,8 @@ fun MobileLayout(
         }
     }
 
-    val scrolled = mainScrollState.value > 32
-    val tabBarVisible = !isModalOpen && !isMenuSheetOpen && !showSearchOverlay
+    val scrolled = mainScrollState.value > 32 || nestedScrolled
+    val tabBarVisible = !isScrollHidden && !isModalOpen && !isMenuSheetOpen && !showSearchOverlay
 
     val workerHeaderLabel = when {
         isCustomJob && khoanCalcType == "sao_hecta" -> t("doi_lam_label")
@@ -365,9 +476,14 @@ fun MobileLayout(
     }
 
     val dockOffsetY by animateDpAsState(
-        targetValue = if (tabBarVisible) 0.dp else 120.dp,
+        targetValue = if (tabBarVisible) 0.dp else 160.dp,
         animationSpec = spring(dampingRatio = 28f / (2f * kotlin.math.sqrt(300f)), stiffness = 300f),
         label = "dock_offset",
+    )
+    val dockAlpha by animateFloatAsState(
+        targetValue = if (tabBarVisible) 1f else 0f,
+        animationSpec = tween(durationMillis = 180),
+        label = "dock_alpha",
     )
 
     Box(
@@ -484,7 +600,6 @@ fun MobileLayout(
                                     .tourStep(TourStepIds.WORKER)
                                     .clip(RoundedCornerShape(24.dp))
                                     .background(CN.surface)
-                                    .clickable { isWorkerSheetOpen = true }
                                     .padding(horizontal = 12.dp, vertical = 10.dp), // px-3 py-2.5
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -533,7 +648,6 @@ fun MobileLayout(
                                     .tourStep(TourStepIds.GARDEN)
                                     .clip(RoundedCornerShape(24.dp))
                                     .background(CN.surface)
-                                    .clickable { isGardenSheetOpen = true }
                                     .padding(horizontal = 12.dp, vertical = 10.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -582,7 +696,8 @@ fun MobileLayout(
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxWidth()
-                    .background(CN.canvas),
+                    .background(CN.canvas)
+                    .nestedScroll(scrollTracker),
             ) {
                 content()
             }
@@ -595,6 +710,7 @@ fun MobileLayout(
                 .widthIn(max = 768.dp)
                 .fillMaxWidth()
                 .offset(y = dockOffsetY)
+                .alpha(dockAlpha)
                 .zIndex(30f)
                 .navigationBarsPadding()
                 .padding(start = 20.dp, end = 20.dp, bottom = 14.dp),

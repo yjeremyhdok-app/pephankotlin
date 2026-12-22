@@ -13,10 +13,17 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import com.yjorimhdok.pephan.components.AppProviders
+import com.yjorimhdok.pephan.components.CameraDocCaptureController
+import com.yjorimhdok.pephan.components.CameraDocCapturePreview
+import com.yjorimhdok.pephan.components.CameraQrScannerPreview
 import com.yjorimhdok.pephan.components.IntroScreen
 import com.yjorimhdok.pephan.components.QrDataSyncModal
 import com.yjorimhdok.pephan.components.SplashScreen
+import com.yjorimhdok.pephan.components.generateQrBitmap
+import com.yjorimhdok.pephan.components.rememberDocImagePicker
+import com.yjorimhdok.pephan.components.rememberQrImagePicker
 import com.yjorimhdok.pephan.components.layout.MobileLayout
 import com.yjorimhdok.pephan.components.ui.AuroraBackground
 import com.yjorimhdok.pephan.components.ui.useDynamicIsland
@@ -207,6 +214,10 @@ private fun PephanRouter(
             )
         },
         qrSyncModalContent = { open, onClose, jobType, calcType, workerId, ownerId ->
+            val context = LocalContext.current
+            val docCaptureController = remember { CameraDocCaptureController() }
+            val pickQrImage = rememberQrImagePicker()
+            val pickDocImage = rememberDocImagePicker()
             QrDataSyncModal(
                 prefs = prefs,
                 sound = sound,
@@ -221,6 +232,20 @@ private fun PephanRouter(
                     localData.reloadAll()
                     combineVersion++
                 },
+                qrBitmapGenerator = { content, sizePx ->
+                    generateQrBitmap(content, sizePx)
+                },
+                qrCameraPreviewContent = { onDecoded ->
+                    CameraQrScannerPreview(onDecoded = onDecoded)
+                },
+                onPickQrImage = pickQrImage,
+                docCameraPreviewContent = {
+                    CameraDocCapturePreview(controller = docCaptureController)
+                },
+                onCaptureDocFrame = { onBitmapReady ->
+                    docCaptureController.capture(context, onBitmapReady)
+                },
+                onPickDocImage = pickDocImage,
             )
         },
     ) {
