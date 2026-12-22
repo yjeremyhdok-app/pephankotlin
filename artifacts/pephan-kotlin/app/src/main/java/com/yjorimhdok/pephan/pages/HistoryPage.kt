@@ -57,7 +57,6 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -86,6 +85,7 @@ import com.yjorimhdok.pephan.components.icons.IconKhoan
 import com.yjorimhdok.pephan.components.icons.IconLich
 import com.yjorimhdok.pephan.components.icons.IconLichSu
 import com.yjorimhdok.pephan.components.icons.IconNguoi
+import com.yjorimhdok.pephan.components.rememberAvatarBitmap
 import com.yjorimhdok.pephan.components.rememberOwnerAvatar
 import com.yjorimhdok.pephan.components.rememberWorkerAvatar
 import com.yjorimhdok.pephan.components.ui.EmptyState
@@ -99,7 +99,7 @@ import com.yjorimhdok.pephan.hooks.useLamCong
 import com.yjorimhdok.pephan.hooks.useLocalData
 import com.yjorimhdok.pephan.hooks.useT
 import com.yjorimhdok.pephan.lib.LocalGardenOwner
-import com.yjorimhdok.pephan.lib.LocalRecordWithRelations
+import com.yjorimhdok.pephan.lib.LocalRecord
 import com.yjorimhdok.pephan.lib.LocalWorker
 import com.yjorimhdok.pephan.lib.MAX_COL_BAGS
 import com.yjorimhdok.pephan.lib.PERIOD_RAINBOW
@@ -175,7 +175,7 @@ private data class HistLcEntry(
 )
 
 private sealed class HistMergedEntry(val date: String, val key: String) {
-    class Khoan(val record: LocalRecordWithRelations, val secIncome: Double) :
+    class Khoan(val record: LocalRecord, val secIncome: Double) :
         HistMergedEntry(record.date, "khoan-${record.id}")
     class Ngay(date: String, val entry: DayRecord) :
         HistMergedEntry(date, "ngay-$date")
@@ -359,7 +359,7 @@ private fun histYmKey(year: Int, monthZero: Int): String = "%04d-%02d".format(ye
 
 @Composable
 private fun WorkerFabIcon(prefs: SharedPreferences, size: Dp = 20.dp, workerId: Int?) {
-    val bmp = rememberWorkerAvatar(prefs, workerId)
+    val bmp = rememberAvatarBitmap(rememberWorkerAvatar(prefs, workerId))
     val iconSize = max(11, (size.value * 0.56f).roundToInt()).dp
     if (bmp != null) {
         Box(
@@ -370,7 +370,7 @@ private fun WorkerFabIcon(prefs: SharedPreferences, size: Dp = 20.dp, workerId: 
                 .border(1.dp, CN.hairline, CircleShape),
         ) {
             Image(
-                bitmap = bmp.asImageBitmap(),
+                bitmap = bmp,
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize(),
@@ -402,7 +402,7 @@ private fun WorkerFabIcon(prefs: SharedPreferences, size: Dp = 20.dp, workerId: 
 
 @Composable
 private fun OwnerFabIcon(prefs: SharedPreferences, size: Dp = 20.dp, onWell: Boolean = false, ownerId: Int?) {
-    val bmp = rememberOwnerAvatar(prefs, ownerId)
+    val bmp = rememberAvatarBitmap(rememberOwnerAvatar(prefs, ownerId))
     val iconSize = max(11, (size.value * 0.56f).roundToInt()).dp
     if (bmp != null) {
         Box(
@@ -413,7 +413,7 @@ private fun OwnerFabIcon(prefs: SharedPreferences, size: Dp = 20.dp, onWell: Boo
                 .border(1.dp, if (onWell) CN.surface else CN.accentSoft, CircleShape),
         ) {
             Image(
-                bitmap = bmp.asImageBitmap(),
+                bitmap = bmp,
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize(),
@@ -1330,11 +1330,12 @@ private fun HarvestPeriodEntryPreview(
             val record = item.record
             val gardenName = gardenOwners.find { it.id == record.gardenOwnerId }?.name ?: t("not_selected")
             val workerName = workers.find { it.id == record.workerId }?.name
-            val calcType = if (isCustomJob && !record.jobType.isNullOrEmpty()) {
-                histGetCalcTypeForJob(prefs, record.jobType) ?: record.calcType
+            val recJobType = record.jobType.orEmpty()
+            val calcType = if (isCustomJob && recJobType.isNotEmpty()) {
+                histGetCalcTypeForJob(prefs, recJobType) ?: record.calcType
             } else record.calcType
-            val extra = if (!record.jobType.isNullOrEmpty()) {
-                histLoadKhoanExtra(prefs, record.jobType, record.workerId, record.gardenOwnerId, record.date, calcType)
+            val extra = if (recJobType.isNotEmpty()) {
+                histLoadKhoanExtra(prefs, recJobType, record.workerId, record.gardenOwnerId, record.date, calcType)
             } else HistKhoanExtra()
             val displayValue = when (calcType) {
                 "sao_hecta" -> extra.areaValue ?: record.totalKg
@@ -1647,7 +1648,7 @@ private fun CombineHistory(prefs: SharedPreferences, combineMode: HistCombineMod
                 val recs = localData.allRecords.filter {
                     it.workerId == appState.workerId &&
                         it.gardenOwnerId == appState.gardenOwnerId &&
-                        (it.jobType.ifEmpty { "hai_ca_phe" } == jt)
+                        (it.jobType.orEmpty().ifEmpty { "hai_ca_phe" } == jt)
                 }
                 val recDates = mutableSetOf<String>()
                 for (r in recs) {
@@ -1826,7 +1827,7 @@ fun HistoryPage(
         else localData.allRecords.filter { r ->
             r.workerId == workerId &&
                 (gardenOwnerId == null || r.gardenOwnerId == gardenOwnerId) &&
-                (jobType == null || r.jobType.ifEmpty { "hai_ca_phe" } == jobType)
+                (jobType == null || r.jobType.orEmpty().ifEmpty { "hai_ca_phe" } == jobType)
         }.sortedByDescending { it.date }
     }
 
@@ -2328,19 +2329,20 @@ fun HistoryPage(
                                             val draftTotalKg = if (isEditing) draftColumns.sumOf { it.sum() } else record.totalKg
                                             val draftTotalBags = if (isEditing) computeTotalBags(activeColBags) else getRecordTotalBags(record)
 
-                                            var ct: String? = if (isCustomJob && record.jobType.isNotEmpty()) {
-                                                histGetCalcTypeForJob(prefs, record.jobType) ?: record.calcType
+                                            val recJobType = record.jobType.orEmpty()
+                                            var ct: String? = if (isCustomJob && recJobType.isNotEmpty()) {
+                                                histGetCalcTypeForJob(prefs, recJobType) ?: record.calcType
                                             } else record.calcType
-                                            if (ct == null && record.jobType.isNotEmpty()) {
+                                            if (ct == null && recJobType.isNotEmpty()) {
                                                 for (ctTry in listOf("san_luong_kg", "bao", "ho", "sao_hecta")) {
-                                                    if (prefs.contains("pephan_khoan_extra_${record.jobType}_${ctTry}_${record.workerId}_${record.gardenOwnerId}_${record.date}")) {
+                                                    if (prefs.contains("pephan_khoan_extra_${recJobType}_${ctTry}_${record.workerId}_${record.gardenOwnerId}_${record.date}")) {
                                                         ct = ctTry
                                                         break
                                                     }
                                                 }
                                             }
-                                            val extra = if ((isCustomJob || ct != null) && record.jobType.isNotEmpty()) {
-                                                histLoadKhoanExtra(prefs, record.jobType, record.workerId, record.gardenOwnerId, record.date, ct)
+                                            val extra = if ((isCustomJob || ct != null) && recJobType.isNotEmpty()) {
+                                                histLoadKhoanExtra(prefs, recJobType, record.workerId, record.gardenOwnerId, record.date, ct)
                                             } else HistKhoanExtra()
                                             val dayPrice = getRecordPrice(record, selectedPrice)
                                             val coopCount = getRecordCoopCount(record)
@@ -2355,8 +2357,8 @@ fun HistoryPage(
                                             val saoPrice = if (ct == "sao_hecta") extra.pricePerArea else null
                                             val pph = if (ct == "ho" || ct == "bao" || ct == "san_luong_kg") extra.pricePerHole else null
 
-                                            val coWorkerNames = if (extra.lamChung && record.jobType.isNotEmpty()) {
-                                                histLoadHoSession(prefs, record.jobType, record.date, ct).workerIds
+                                            val coWorkerNames = if (extra.lamChung && recJobType.isNotEmpty()) {
+                                                histLoadHoSession(prefs, recJobType, record.date, ct).workerIds
                                                     .filter { it != record.workerId }
                                                     .mapNotNull { id -> localData.workers.find { it.id == id }?.name }
                                             } else emptyList()
@@ -2535,7 +2537,7 @@ fun HistoryPage(
                                                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                                                     ) {
                                                         OwnerFabIcon(prefs, 24.dp, ownerId = gardenOwnerId)
-                                                        val oLbl = if (isCustomJob && record.jobType.isNotEmpty() && histGetCalcTypeForJob(prefs, record.jobType) != "kg") "${t("lc_owner_fallback")}:" else t("garden_owner_label")
+                                                        val oLbl = if (isCustomJob && recJobType.isNotEmpty() && histGetCalcTypeForJob(prefs, recJobType) != "kg") "${t("lc_owner_fallback")}:" else t("garden_owner_label")
                                                         Text("$oLbl $gName", fontFamily = CornerNookFonts.Body, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = CN.ink)
                                                     }
 
@@ -2697,7 +2699,7 @@ fun HistoryPage(
                                                                 Text(t("update_btn"), fontFamily = CornerNookFonts.Rounded, fontWeight = FontWeight.ExtraBold, fontSize = 14.sp, color = CN.surface)
                                                             }
                                                         } else {
-                                                            val ct2 = if (isCustomJob && record.jobType.isNotEmpty()) histGetCalcTypeForJob(prefs, record.jobType) else null
+                                                            val ct2 = if (isCustomJob && recJobType.isNotEmpty()) histGetCalcTypeForJob(prefs, recJobType) else null
                                                             if (ct2 !in listOf("ho", "sao_hecta", "bao", "san_luong_kg")) {
                                                                 Row(
                                                                     modifier = Modifier.clip(CircleShape).background(CN.well).clickable {
@@ -2724,8 +2726,8 @@ fun HistoryPage(
                                                     }
 
                                                     // Secondary job (Việc phụ)
-                                                    val secJob = remember(secVersion, workerId, record.gardenOwnerId, record.date, record.jobType) {
-                                                        if (record.jobType.isNotEmpty()) getSecondaryJob(prefs, workerId, record.gardenOwnerId, record.date, record.jobType) else null
+                                                    val secJob = remember(secVersion, workerId, record.gardenOwnerId, record.date, recJobType) {
+                                                        if (recJobType.isNotEmpty()) getSecondaryJob(prefs, workerId, record.gardenOwnerId, record.date, recJobType) else null
                                                     }
                                                     if (secJob != null) {
                                                         val isEditingSec = editingSecId == record.id
@@ -2824,7 +2826,7 @@ fun HistoryPage(
                                                                     }
                                                                     Row(
                                                                         modifier = Modifier.clip(CircleShape).background(CN.accent).clickable {
-                                                                            setSecondaryJob(prefs, workerId, record.gardenOwnerId, record.date, record.jobType, secJob.copy(columns = draftSecColumns))
+                                                                            setSecondaryJob(prefs, workerId, record.gardenOwnerId, record.date, recJobType, secJob.copy(columns = draftSecColumns))
                                                                             editingSecId = null
                                                                             draftSecColumns = emptyList()
                                                                             secVersion += 1

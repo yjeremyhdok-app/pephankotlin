@@ -1330,7 +1330,7 @@ fun TodayLamCongPage(
     val tryMarkWorked: (String, () -> Unit) -> Unit = { dateStr, doMark ->
         val conflict = allWorkerRecords.find { it.date == dateStr }
         if (conflict != null) {
-            val conflictJobType = conflict.jobType.ifEmpty { "hai_ca_phe" }
+            val conflictJobType = conflict.jobType.orEmpty().ifEmpty { "hai_ca_phe" }
             val baseLabel = allJobTypes.find { it.key == conflictJobType }?.label ?: conflictJobType
             val jobLabel = if (conflictJobType == "hai_ca_phe" || conflictJobType == "hai_tieu") {
                 "$baseLabel – hái khoán"
