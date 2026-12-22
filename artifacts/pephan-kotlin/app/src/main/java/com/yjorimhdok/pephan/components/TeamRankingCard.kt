@@ -155,7 +155,7 @@ private fun RankColumnPanel(
                         fontSize = 9.5.sp,
                         fontWeight = FontWeight.Bold,
                         fontFamily = CN.fontRounded,
-                        fontFeatureSettings = "tnum",
+                        style = androidx.compose.material3.LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
                     )
                 }
             }
@@ -222,7 +222,7 @@ private fun RankColumnPanel(
                                 lineHeight = 9.sp,
                                 fontWeight = FontWeight.Black,
                                 fontFamily = CN.fontRounded,
-                                fontFeatureSettings = "tnum",
+                                style = androidx.compose.material3.LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
                                 modifier = Modifier.padding(bottom = 2.dp), // mb-0.5
                             )
                             Box(
@@ -255,7 +255,7 @@ private fun RankColumnPanel(
                                 lineHeight = 8.5.sp,
                                 fontWeight = FontWeight.ExtraBold,
                                 fontFamily = CN.fontRounded,
-                                fontFeatureSettings = "tnum",
+                                style = androidx.compose.material3.LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
                             )
                         }
 
@@ -284,7 +284,7 @@ private fun RankColumnPanel(
                                 lineHeight = 11.sp,
                                 fontWeight = FontWeight.Bold,
                                 fontFamily = CN.fontRounded,
-                                fontFeatureSettings = "tnum",
+                                style = androidx.compose.material3.LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
                                 maxLines = 1,
                             )
                             Text(
@@ -294,7 +294,7 @@ private fun RankColumnPanel(
                                 lineHeight = 10.5.sp,
                                 fontWeight = FontWeight.SemiBold,
                                 fontFamily = CN.fontRounded,
-                                fontFeatureSettings = "tnum",
+                                style = androidx.compose.material3.LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
                                 maxLines = 1,
                             )
                         }

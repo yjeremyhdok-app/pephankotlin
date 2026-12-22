@@ -1033,7 +1033,7 @@ private fun HaiKhoanPage(
                             fontSize = 13.sp,
                             fontWeight = FontWeight.Bold,
                             fontFamily = CN.fontRounded,
-                            fontFeatureSettings = "tnum",
+                            style = androidx.compose.material3.LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
                         )
                         TodayLucideChevronDown(size = 12.dp, color = fg)
                     }
@@ -1237,7 +1237,7 @@ private fun HaiKhoanPage(
                                     fontSize = 11.sp,
                                     fontWeight = FontWeight.ExtraBold,
                                     fontFamily = CN.fontRounded,
-                                    fontFeatureSettings = "tnum",
+                                    style = androidx.compose.material3.LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
                                 )
                             }
                             // Split read-nums / reread button
@@ -1345,7 +1345,7 @@ private fun HaiKhoanPage(
                                     fontSize = 11.sp,
                                     fontWeight = FontWeight.Bold,
                                     fontFamily = CN.fontRounded,
-                                    fontFeatureSettings = "tnum",
+                                    style = androidx.compose.material3.LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
                                 )
                             }
                         }

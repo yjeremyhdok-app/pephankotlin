@@ -292,7 +292,7 @@ fun TourProvider(
                                         color = Color(0xFFD1D5DB), // text-gray-300
                                         fontSize = 10.sp,
                                         fontWeight = FontWeight.Medium,
-                                        fontFeatureSettings = "tnum",
+                                        style = androidx.compose.material3.LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
                                     )
                                     Row(
                                         horizontalArrangement = Arrangement.spacedBy(6.dp), // gap-1.5

@@ -417,7 +417,7 @@ fun BackupWorkerDialog(
                                             color = CN.secondary,
                                             fontSize = 11.5.sp,
                                             fontWeight = FontWeight.Medium,
-                                            fontFeatureSettings = "tnum",
+                                            style = androidx.compose.material3.LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
                                         )
                                     }
                                 }
@@ -470,7 +470,7 @@ fun BackupWorkerDialog(
                                             fontSize = 12.sp,
                                             fontWeight = FontWeight.Bold,
                                             fontFamily = CN.fontRounded,
-                                            fontFeatureSettings = "tnum",
+                                            style = androidx.compose.material3.LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
                                         )
                                     }
                                 }
@@ -531,7 +531,7 @@ fun BackupWorkerDialog(
                                                     color = CN.secondary,
                                                     fontSize = 12.sp,
                                                     fontWeight = FontWeight.Medium,
-                                                    fontFeatureSettings = "tnum",
+                                                    style = androidx.compose.material3.LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
                                                     maxLines = 1,
                                                     overflow = TextOverflow.Ellipsis,
                                                 )
@@ -604,7 +604,7 @@ fun BackupWorkerDialog(
                                                     color = if (includeAdvances) CN.accent else CN.secondary,
                                                     fontSize = 12.sp,
                                                     fontWeight = FontWeight.Medium,
-                                                    fontFeatureSettings = "tnum",
+                                                    style = androidx.compose.material3.LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
                                                     maxLines = 1,
                                                     overflow = TextOverflow.Ellipsis,
                                                 )
@@ -744,7 +744,7 @@ fun BackupWorkerDialog(
                                     fontSize = 14.5.sp,
                                     fontWeight = FontWeight.ExtraBold,
                                     fontFamily = CN.fontRounded,
-                                    fontFeatureSettings = "tnum",
+                                    style = androidx.compose.material3.LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
                                 )
                             }
                         }
@@ -886,7 +886,7 @@ fun BackupWorkerDialog(
                                                 lineHeight = 22.sp,
                                                 fontWeight = FontWeight.ExtraBold,
                                                 fontFamily = CN.fontRounded,
-                                                fontFeatureSettings = "tnum",
+                                                style = androidx.compose.material3.LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
                                             )
                                             Spacer(modifier = Modifier.height(6.dp))
                                             Text(
@@ -942,7 +942,7 @@ fun BackupWorkerDialog(
                                                         fontSize = 13.5.sp,
                                                         fontWeight = FontWeight.ExtraBold,
                                                         fontFamily = CN.fontRounded,
-                                                        fontFeatureSettings = "tnum",
+                                                        style = androidx.compose.material3.LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
                                                     )
                                                     Text(
                                                         text = rec.gardenName,
@@ -959,7 +959,7 @@ fun BackupWorkerDialog(
                                                     fontSize = 13.5.sp,
                                                     fontWeight = FontWeight.ExtraBold,
                                                     fontFamily = CN.fontRounded,
-                                                    fontFeatureSettings = "tnum",
+                                                    style = androidx.compose.material3.LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
                                                 )
                                             }
                                         }
@@ -1002,7 +1002,7 @@ fun BackupWorkerDialog(
                                                 fontSize = 12.5.sp,
                                                 fontWeight = FontWeight.ExtraBold,
                                                 fontFamily = CN.fontRounded,
-                                                fontFeatureSettings = "tnum",
+                                                style = androidx.compose.material3.LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
                                             )
                                         }
                                         activeWorkerSummary.recentAdvances.forEach { adv ->
@@ -1026,7 +1026,7 @@ fun BackupWorkerDialog(
                                                         fontSize = 13.5.sp,
                                                         fontWeight = FontWeight.ExtraBold,
                                                         fontFamily = CN.fontRounded,
-                                                        fontFeatureSettings = "tnum",
+                                                        style = androidx.compose.material3.LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
                                                     )
                                                     if (subtitle.isNotEmpty()) {
                                                         Text(
@@ -1045,7 +1045,7 @@ fun BackupWorkerDialog(
                                                     fontSize = 13.5.sp,
                                                     fontWeight = FontWeight.ExtraBold,
                                                     fontFamily = CN.fontRounded,
-                                                    fontFeatureSettings = "tnum",
+                                                    style = androidx.compose.material3.LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
                                                 )
                                             }
                                         }

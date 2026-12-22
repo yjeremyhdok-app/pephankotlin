@@ -284,7 +284,7 @@ fun TodayPriceDialog(
                                         fontSize = 14.sp,
                                         fontWeight = FontWeight.Bold,
                                         fontFamily = CN.fontRounded,
-                                        fontFeatureSettings = "tnum",
+                                        style = androidx.compose.material3.LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
                                     )
                                 }
                             }
@@ -695,7 +695,7 @@ fun TodaySecondaryJobDialog(
                                 fontSize = 12.5.sp,
                                 fontWeight = FontWeight.Bold,
                                 fontFamily = CN.fontRounded,
-                                fontFeatureSettings = "tnum",
+                                style = androidx.compose.material3.LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
                             )
                         }
                     }
@@ -883,7 +883,7 @@ fun TodaySecondaryJobDialog(
                                     fontSize = 13.sp,
                                     fontWeight = FontWeight.Bold,
                                     fontFamily = CN.fontRounded,
-                                    fontFeatureSettings = "tnum",
+                                    style = androidx.compose.material3.LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
                                     modifier = Modifier.padding(top = 2.dp),
                                 )
                             }
@@ -1377,7 +1377,7 @@ fun TodayDupWarnDialog(
                     }
                     Column {
                         Text(t("dup_warn_title"), color = CN.ink, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, fontFamily = CN.fontRounded)
-                        Text(displayDate, color = CN.secondary, fontSize = 12.sp, fontFeatureSettings = "tnum")
+                        Text(displayDate, color = CN.secondary, fontSize = 12.sp, style = androidx.compose.material3.LocalTextStyle.current.copy(fontFeatureSettings = "tnum"))
                     }
                 }
                 Box(
@@ -1622,7 +1622,7 @@ fun TodayAddBagPresetDialog(
                                     fontSize = 12.sp,
                                     fontWeight = FontWeight.ExtraBold,
                                     fontFamily = CN.fontRounded,
-                                    fontFeatureSettings = "tnum",
+                                    style = androidx.compose.material3.LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
                                 )
                                 Box(
                                     modifier = Modifier

@@ -199,7 +199,7 @@ fun KhoanPeriodControls(
                         fontSize = 12.5.sp,
                         fontWeight = FontWeight.Bold,
                         fontFamily = CN.fontRounded,
-                        fontFeatureSettings = "tnum",
+                        style = androidx.compose.material3.LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
                     )
                 }
             }

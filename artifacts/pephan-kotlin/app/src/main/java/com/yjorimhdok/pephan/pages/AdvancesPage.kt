@@ -1096,7 +1096,7 @@ fun AdvancesPage(
                                             lineHeight = 22.sp,
                                             fontWeight = FontWeight.ExtraBold,
                                             fontFamily = CN.fontRounded,
-                                            fontFeatureSettings = "tnum",
+                                            style = androidx.compose.material3.LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
                                         )
                                         Text(
                                             text = buildString {
@@ -1116,7 +1116,7 @@ fun AdvancesPage(
                                                 fontSize = 11.sp,
                                                 fontWeight = FontWeight.Bold,
                                                 fontFamily = CN.fontBody,
-                                                fontFeatureSettings = "tnum",
+                                                style = androidx.compose.material3.LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
                                                 modifier = Modifier.padding(top = 2.dp),
                                             )
                                         }
@@ -1177,7 +1177,7 @@ fun AdvancesPage(
                             lineHeight = 26.sp,
                             fontWeight = FontWeight.ExtraBold,
                             fontFamily = CN.fontRounded,
-                            fontFeatureSettings = "tnum",
+                            style = androidx.compose.material3.LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
                         )
                     }
                 }
@@ -1281,7 +1281,7 @@ fun AdvancesPage(
                             fontSize = 12.5.sp,
                             fontWeight = FontWeight.Bold,
                             fontFamily = CN.fontBody,
-                            fontFeatureSettings = "tnum",
+                            style = androidx.compose.material3.LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
                         )
                     }
 
@@ -1368,7 +1368,7 @@ fun AdvancesPage(
                                         fontSize = 16.sp,
                                         fontWeight = FontWeight.ExtraBold,
                                         fontFamily = CN.fontRounded,
-                                        fontFeatureSettings = "tnum",
+                                        style = androidx.compose.material3.LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
                                         textDecoration = if (isPaid) TextDecoration.LineThrough else TextDecoration.None,
                                     )
                                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -1458,7 +1458,7 @@ fun AdvancesPage(
                             fontSize = 12.5.sp,
                             fontWeight = FontWeight.Bold,
                             fontFamily = CN.fontBody,
-                            fontFeatureSettings = "tnum",
+                            style = androidx.compose.material3.LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
                         )
                     }
 
@@ -1546,7 +1546,7 @@ fun AdvancesPage(
                                         fontSize = 16.sp,
                                         fontWeight = FontWeight.ExtraBold,
                                         fontFamily = CN.fontRounded,
-                                        fontFeatureSettings = "tnum",
+                                        style = androidx.compose.material3.LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
                                         textDecoration = if (isPaid) TextDecoration.LineThrough else TextDecoration.None,
                                     )
                                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -1589,7 +1589,7 @@ fun AdvancesPage(
                                     fontSize = 11.5.sp,
                                     fontWeight = FontWeight.ExtraBold,
                                     fontFamily = CN.fontRounded,
-                                    fontFeatureSettings = "tnum",
+                                    style = androidx.compose.material3.LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
                                 )
                                 FlowRow(
                                     horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -1618,7 +1618,7 @@ fun AdvancesPage(
                                                 fontSize = 11.5.sp,
                                                 fontWeight = FontWeight.Bold,
                                                 fontFamily = CN.fontRounded,
-                                                fontFeatureSettings = "tnum",
+                                                style = androidx.compose.material3.LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
                                             )
                                         }
                                     }
@@ -2059,7 +2059,7 @@ fun AdvancesPage(
                                                     fontSize = 17.sp,
                                                     fontWeight = FontWeight.ExtraBold,
                                                     fontFamily = CN.fontRounded,
-                                                    fontFeatureSettings = "tnum",
+                                                    style = androidx.compose.material3.LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
                                                 )
                                             }
                                         }
@@ -2210,7 +2210,7 @@ fun AdvancesPage(
                                         fontSize = 15.sp,
                                         fontWeight = FontWeight.ExtraBold,
                                         fontFamily = CN.fontRounded,
-                                        fontFeatureSettings = "tnum",
+                                        style = androidx.compose.material3.LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
                                     )
                                 }
                             }
@@ -2603,7 +2603,7 @@ private fun AdvanceFormBottomSheet(
                                                     color = if (selected) Color.White else CN.secondary,
                                                     fontSize = 11.sp,
                                                     fontWeight = FontWeight.ExtraBold,
-                                                    fontFeatureSettings = "tnum",
+                                                    style = androidx.compose.material3.LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
                                                 )
                                             }
                                         }
@@ -2623,7 +2623,7 @@ private fun AdvanceFormBottomSheet(
                                             fontSize = 12.sp,
                                             fontWeight = FontWeight.Bold,
                                             fontFamily = CN.fontBody,
-                                            fontFeatureSettings = "tnum",
+                                            style = androidx.compose.material3.LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
                                         )
                                         FlowRow(
                                             horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -2639,7 +2639,7 @@ private fun AdvanceFormBottomSheet(
                                                     fontSize = 11.5.sp,
                                                     fontWeight = FontWeight.SemiBold,
                                                     fontFamily = CN.fontBody,
-                                                    fontFeatureSettings = "tnum",
+                                                    style = androidx.compose.material3.LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
                                                 )
                                             }
                                         }

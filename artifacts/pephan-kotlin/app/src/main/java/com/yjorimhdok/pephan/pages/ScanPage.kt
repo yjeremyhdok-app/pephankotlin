@@ -1166,7 +1166,7 @@ fun ScanPage(
                                                     fontSize = 12.sp,
                                                     fontWeight = FontWeight.Black,
                                                     fontFamily = CN.fontRounded,
-                                                    fontFeatureSettings = "tnum",
+                                                    style = androidx.compose.material3.LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
                                                 )
                                             }
                                             Text(
@@ -1242,7 +1242,7 @@ fun ScanPage(
                                         color = CN.secondary,
                                         fontSize = 13.sp,
                                         fontFamily = CN.fontBody,
-                                        fontFeatureSettings = "tnum",
+                                        style = androidx.compose.material3.LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
                                     )
                                     Box(
                                         modifier = Modifier
@@ -1424,7 +1424,7 @@ fun ScanPage(
                                     fontSize = 15.sp,
                                     fontWeight = FontWeight.ExtraBold,
                                     fontFamily = CN.fontRounded,
-                                    fontFeatureSettings = "tnum",
+                                    style = androidx.compose.material3.LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
                                     modifier = Modifier.weight(1f),
                                 )
                                 ScanChevronRightIcon(size = 16.dp, color = CN.tertiary)
@@ -1444,7 +1444,7 @@ fun ScanPage(
                                     fontSize = 12.sp,
                                     fontWeight = FontWeight.ExtraBold,
                                     fontFamily = CN.fontRounded,
-                                    fontFeatureSettings = "tnum",
+                                    style = androidx.compose.material3.LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
                                 )
                                 Box(
                                     modifier = Modifier
@@ -1650,7 +1650,7 @@ fun ScanPage(
                                                 fontSize = 13.sp,
                                                 fontWeight = FontWeight.Black,
                                                 fontFamily = CN.fontRounded,
-                                                fontFeatureSettings = "tnum",
+                                                style = androidx.compose.material3.LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
                                             )
                                         }
 
@@ -1717,7 +1717,7 @@ fun ScanPage(
                                     fontWeight = FontWeight.Black,
                                     letterSpacing = (-0.48).sp,
                                     fontFamily = CN.fontRounded,
-                                    fontFeatureSettings = "tnum",
+                                    style = androidx.compose.material3.LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
                                 )
                             }
 

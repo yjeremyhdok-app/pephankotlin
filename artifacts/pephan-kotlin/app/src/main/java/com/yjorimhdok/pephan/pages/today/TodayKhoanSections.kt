@@ -216,7 +216,7 @@ fun TodayAudioSettingsPanel(
                         fontSize = 11.5.sp,
                         fontWeight = FontWeight.ExtraBold,
                         fontFamily = CN.fontRounded,
-                        fontFeatureSettings = "tnum",
+                        style = androidx.compose.material3.LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
                     )
                 }
             }
@@ -381,7 +381,7 @@ fun TodayBagPresetsRow(
                         fontSize = 11.sp,
                         fontWeight = FontWeight.ExtraBold,
                         fontFamily = CN.fontRounded,
-                        fontFeatureSettings = "tnum",
+                        style = androidx.compose.material3.LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
                     )
                 }
             }
@@ -1196,7 +1196,7 @@ fun TodayKgGridSection(
                         fontSize = 11.sp,
                         fontWeight = FontWeight.ExtraBold,
                         fontFamily = CN.fontRounded,
-                        fontFeatureSettings = "tnum",
+                        style = androidx.compose.material3.LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f),
@@ -1326,7 +1326,7 @@ fun TodayKgGridSection(
                                         lineHeight = 8.sp,
                                         fontWeight = FontWeight.Black,
                                         fontFamily = CN.fontRounded,
-                                        fontFeatureSettings = "tnum",
+                                        style = androidx.compose.material3.LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
                                     )
                                 }
                             }
@@ -1589,7 +1589,7 @@ fun TodayKgGridSection(
                         fontWeight = FontWeight.ExtraBold,
                         letterSpacing = (-0.6).sp,
                         fontFamily = CN.fontRounded,
-                        fontFeatureSettings = "tnum",
+                        style = androidx.compose.material3.LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
                     )
                     if (divideBy != null) {
                         Text(

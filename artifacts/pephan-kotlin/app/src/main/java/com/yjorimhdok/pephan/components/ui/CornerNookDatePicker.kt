@@ -372,7 +372,7 @@ fun CornerNookDatePicker(
                                 fontWeight = FontWeight.ExtraBold,
                                 letterSpacing = (-0.27).sp, // -0.015em
                                 fontFamily = CN.fontRounded,
-                                fontFeatureSettings = "tnum",
+                                style = androidx.compose.material3.LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
                             )
                             Box(modifier = Modifier.rotate(chevronRotation)) {
                                 DpChevronDown(size = 16.dp, color = CN.accent)
@@ -499,7 +499,7 @@ fun CornerNookDatePicker(
                                                                     fontSize = 15.sp,
                                                                     fontWeight = FontWeight.ExtraBold,
                                                                     fontFamily = CN.fontRounded,
-                                                                    fontFeatureSettings = "tnum",
+                                                                    style = androidx.compose.material3.LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
                                                                 )
                                                                 if (isSelected && isToday) {
                                                                     Box(
@@ -578,7 +578,7 @@ fun CornerNookDatePicker(
                                                         fontSize = 14.sp,
                                                         fontWeight = FontWeight.ExtraBold,
                                                         fontFamily = CN.fontRounded,
-                                                        fontFeatureSettings = "tnum",
+                                                        style = androidx.compose.material3.LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
                                                     )
                                                 }
                                             }

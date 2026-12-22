@@ -297,7 +297,7 @@ private fun PinPad(
                                         fontSize = 24.sp, // text-2xl
                                         fontWeight = FontWeight.Black,
                                         fontFamily = CN.fontRounded,
-                                        fontFeatureSettings = "tnum",
+                                        style = androidx.compose.material3.LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
                                     )
                                 }
                             }

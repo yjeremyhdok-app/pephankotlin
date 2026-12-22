@@ -363,7 +363,7 @@ private fun NotificationCenter(controller: NotificationController) {
                                     fontSize = 12.sp,
                                     fontWeight = FontWeight.ExtraBold,
                                     fontFamily = CN.fontRounded,
-                                    fontFeatureSettings = "tnum",
+                                    style = androidx.compose.material3.LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
                                 )
                             }
                         }
@@ -577,7 +577,7 @@ private fun NotifItem(
                     color = CN.tertiary,
                     fontSize = 11.sp,
                     fontWeight = FontWeight.SemiBold,
-                    fontFeatureSettings = "tnum",
+                    style = androidx.compose.material3.LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
                     fontFamily = CN.fontBody,
                 )
             }

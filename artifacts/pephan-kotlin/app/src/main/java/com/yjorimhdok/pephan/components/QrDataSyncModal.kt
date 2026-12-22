@@ -987,7 +987,7 @@ fun QrDataSyncModal(
                                                     lineHeight = 18.sp,
                                                     fontWeight = FontWeight.Black,
                                                     fontFamily = CN.fontRounded,
-                                                    fontFeatureSettings = "tnum",
+                                                    style = androidx.compose.material3.LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
                                                 )
                                                 Spacer(modifier = Modifier.height(4.dp))
                                                 Text(
@@ -1349,7 +1349,7 @@ fun QrDataSyncModal(
                                                 fontSize = 11.5.sp,
                                                 fontWeight = FontWeight.ExtraBold,
                                                 fontFamily = CN.fontRounded,
-                                                fontFeatureSettings = "tnum",
+                                                style = androidx.compose.material3.LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
                                             )
                                         }
                                     }
@@ -1663,7 +1663,7 @@ fun QrDataSyncModal(
                                             color = CN.secondary,
                                             fontSize = 11.sp,
                                             fontWeight = FontWeight.Bold,
-                                            fontFeatureSettings = "tnum",
+                                            style = androidx.compose.material3.LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
                                         )
                                     }
 
@@ -1713,7 +1713,7 @@ fun QrDataSyncModal(
                                                     fontSize = 12.sp,
                                                     fontWeight = FontWeight.ExtraBold,
                                                     fontFamily = CN.fontRounded,
-                                                    fontFeatureSettings = "tnum",
+                                                    style = androidx.compose.material3.LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
                                                 )
                                             }
                                         }
@@ -1984,7 +1984,7 @@ fun QrDataSyncModal(
                                                 fontSize = 12.sp,
                                                 fontWeight = FontWeight.ExtraBold,
                                                 fontFamily = CN.fontRounded,
-                                                fontFeatureSettings = "tnum",
+                                                style = androidx.compose.material3.LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
                                             )
                                         }
                                     }
@@ -2104,7 +2104,7 @@ fun QrDataSyncModal(
                                                         fontSize = 13.sp,
                                                         fontWeight = FontWeight.ExtraBold,
                                                         fontFamily = CN.fontRounded,
-                                                        fontFeatureSettings = "tnum",
+                                                        style = androidx.compose.material3.LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
                                                         maxLines = 1,
                                                         overflow = TextOverflow.Ellipsis,
                                                     )
@@ -2303,7 +2303,7 @@ fun QrDataSyncModal(
                                                         fontSize = 11.5.sp,
                                                         fontWeight = FontWeight.Black,
                                                         fontFamily = CN.fontRounded,
-                                                        fontFeatureSettings = "tnum",
+                                                        style = androidx.compose.material3.LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
                                                         textAlign = TextAlign.Center,
                                                         modifier = Modifier
                                                             .fillMaxWidth()

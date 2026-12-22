@@ -678,7 +678,7 @@ fun SwitchFAB(
                                     fontSize = 10.5.sp,
                                     fontWeight = FontWeight.SemiBold,
                                     fontFamily = CN.fontBody,
-                                    fontFeatureSettings = "tnum",
+                                    style = androidx.compose.material3.LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
                                 )
                             }
                         }
