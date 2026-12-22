@@ -1212,7 +1212,7 @@ private fun PeriodHistorySection(
                                             verticalAlignment = Alignment.CenterVertically,
                                             horizontalArrangement = Arrangement.spacedBy(4.dp),
                                         ) {
-                                            IconLichSu(size = 12.dp, color = CN.ink)
+                                            IconLichSu(size = 12.dp, tint = CN.ink)
                                             Text("${histFmtNum(entry.overtimeHours)}${t("ot_hour_unit")} ${t("overtime_btn")}", fontFamily = CornerNookFonts.Rounded, fontWeight = FontWeight.Bold, fontSize = 11.sp, color = CN.ink)
                                         }
                                     }
@@ -1223,7 +1223,7 @@ private fun PeriodHistorySection(
                                             verticalAlignment = Alignment.CenterVertically,
                                             horizontalArrangement = Arrangement.spacedBy(4.dp),
                                         ) {
-                                            IconNguoi(size = 12.dp, color = CN.secondary)
+                                            IconNguoi(size = 12.dp, tint = CN.secondary)
                                             Text(
                                                 text = when {
                                                     wc == 2 -> t("worker_count_pair")
@@ -1391,7 +1391,7 @@ private fun HarvestPeriodEntryPreview(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(4.dp),
                         ) {
-                            IconKhoan(size = 12.dp, color = CN.ink)
+                            IconKhoan(size = 12.dp, tint = CN.ink)
                             Text(if (isCustomJob) t("badge_lam_khoan") else t("badge_hai_khoan"), fontFamily = CornerNookFonts.Rounded, fontWeight = FontWeight.Bold, fontSize = 11.sp, color = CN.ink)
                         }
                         Text("${histFmtNum(displayValue)} $displayUnit", fontFamily = CornerNookFonts.Rounded, fontWeight = FontWeight.Black, fontSize = 20.sp, color = CN.ink)
@@ -1550,7 +1550,7 @@ private fun LamCongHistory(prefs: SharedPreferences) {
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.spacedBy(4.dp),
                                 ) {
-                                    IconLichSu(size = 12.dp, color = CN.ink)
+                                    IconLichSu(size = 12.dp, tint = CN.ink)
                                     Text("${histFmtNum(entry.overtimeHours)}${t("ot_hour_unit")} ${t("overtime_btn")}", fontFamily = CornerNookFonts.Rounded, fontWeight = FontWeight.Bold, fontSize = 11.sp, color = CN.ink)
                                 }
                             } else {
@@ -1565,7 +1565,7 @@ private fun LamCongHistory(prefs: SharedPreferences) {
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.spacedBy(4.dp),
                                 ) {
-                                    IconNguoi(size = 12.dp, color = CN.text)
+                                    IconNguoi(size = 12.dp, tint = CN.text)
                                     Text(
                                         text = when {
                                             wc == 2 -> t("worker_count_pair")
@@ -1708,7 +1708,7 @@ private fun CombineHistory(prefs: SharedPreferences, combineMode: HistCombineMod
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Box(Modifier.size(56.dp).clip(CircleShape).background(CN.well), contentAlignment = Alignment.Center) {
-                    IconLich(size = 28.dp, color = CN.secondary)
+                    IconLich(size = 28.dp, tint = CN.secondary)
                 }
                 Spacer(Modifier.height(12.dp))
                 Text(t("no_data"), fontFamily = CornerNookFonts.Body, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = CN.secondary)
@@ -1802,7 +1802,7 @@ private fun CombineHistory(prefs: SharedPreferences, combineMode: HistCombineMod
 @Composable
 fun HistoryPage(
     prefs: SharedPreferences = LocalContext.current.getSharedPreferences("pephan_prefs", Context.MODE_PRIVATE),
-    sound: SoundEngine = remember { SoundEngine() },
+    sound: SoundEngine = remember(prefs) { SoundEngine(prefs) },
     combineChangeTick: Int = 0,
     modifier: Modifier = Modifier,
 ) {
@@ -2089,7 +2089,7 @@ fun HistoryPage(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                             ) {
-                                IconKhoan(size = 14.dp, color = CN.ink)
+                                IconKhoan(size = 14.dp, tint = CN.ink)
                                 Text(histGetCustomJobLabel(prefs, jobType), fontFamily = CornerNookFonts.Rounded, fontWeight = FontWeight.Bold, fontSize = 11.sp, color = CN.ink)
                             }
                         } else if (isHarvestJob) {
@@ -2183,7 +2183,7 @@ fun HistoryPage(
                                 horizontalAlignment = Alignment.CenterHorizontally,
                             ) {
                                 Box(Modifier.size(56.dp).clip(CircleShape).background(CN.well), contentAlignment = Alignment.Center) {
-                                    IconLich(size = 28.dp, color = CN.secondary)
+                                    IconLich(size = 28.dp, tint = CN.secondary)
                                 }
                                 Spacer(Modifier.height(12.dp))
                                 Text(t("no_data"), fontFamily = CornerNookFonts.Body, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = CN.secondary)
@@ -2268,7 +2268,7 @@ fun HistoryPage(
                                                             verticalAlignment = Alignment.CenterVertically,
                                                             horizontalArrangement = Arrangement.spacedBy(4.dp),
                                                         ) {
-                                                            IconLich(size = 12.dp, color = CN.ink)
+                                                            IconLich(size = 12.dp, tint = CN.ink)
                                                             Text(if (isCustomJob) t("badge_lam_ngay") else t("badge_hai_ngay"), fontFamily = CornerNookFonts.Rounded, fontWeight = FontWeight.Bold, fontSize = 11.sp, color = CN.ink)
                                                         }
                                                         if (isWorked) {
@@ -2308,7 +2308,7 @@ fun HistoryPage(
                                                             }
                                                             if (entry.overtimeHours > 0.0) {
                                                                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                                                                    IconLichSu(size = 12.dp, color = CN.secondary)
+                                                                    IconLichSu(size = 12.dp, tint = CN.secondary)
                                                                     Text("${histFmtNum(entry.overtimeHours)}${t("ot_hour_unit")} ${t("overtime_btn")}", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = CN.secondary)
                                                                 }
                                                             }
@@ -2396,7 +2396,7 @@ fun HistoryPage(
                                                             verticalAlignment = Alignment.CenterVertically,
                                                             horizontalArrangement = Arrangement.spacedBy(4.dp),
                                                         ) {
-                                                            IconKhoan(size = 12.dp, color = CN.ink)
+                                                            IconKhoan(size = 12.dp, tint = CN.ink)
                                                             Text(if (isCustomJob) t("badge_lam_khoan") else t("badge_hai_khoan"), fontFamily = CornerNookFonts.Rounded, fontWeight = FontWeight.Bold, fontSize = 11.sp, color = CN.ink)
                                                         }
                                                         if (isCustomJob && ct != null) {
