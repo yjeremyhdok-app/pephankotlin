@@ -854,7 +854,7 @@ internal fun HaiKhoanTotals(
                             calcType == "san_luong_kg" -> t("worker_label_khoan")
                             totalsIsHoLike(calcType) -> t("doi_label")
                             calcType == "sao_hecta" -> t("doi_lam_label")
-                            else -> t(if (isCustomJob) "worker_label_khoan" : "worker_label")
+                            else -> t(if (isCustomJob) "worker_label_khoan" else "worker_label")
                         },
                         color = CN.secondary,
                         fontSize = 11.sp,

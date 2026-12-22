@@ -1555,7 +1555,7 @@ internal fun TotalsHkPrintSheet(
                                         text = when {
                                             totalsIsHoLike(calcType) -> t("doi_label")
                                             calcType == "sao_hecta" -> t("doi_lam_label")
-                                            else -> t(if (isCustomJob) "worker_label_khoan" : "worker_label")
+                                            else -> t(if (isCustomJob) "worker_label_khoan" else "worker_label")
                                         },
                                         color = CN.secondary,
                                         fontSize = 11.5.sp,
