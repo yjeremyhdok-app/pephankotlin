@@ -915,6 +915,17 @@ internal object TranslationsVi {
         m["bubble_events_pre"] = "Bạn có "
         m["bubble_events_suf"] = " thông báo mới"
         m["bubble_tap"] = "Nhấn để xem →"
+        m["notif_settings_title"] = "Thông báo"
+        m["notif_settings_sub"] = "Tất cả mặc định tắt — chỉ hiện khi bạn bật"
+        m["notif_opt_ranking_title"] = "Thông báo xếp hạng (30 phút)"
+        m["notif_opt_ranking_sub"] = "Báo tên người Nhất / Nhì / Bét sau 30p sửa số kg"
+        m["notif_opt_lamcong_title"] = "Nhắc nhở chấm công Làm công"
+        m["notif_opt_lamcong_sub"] = "Hiện nút Chấm công / Nghỉ / Tăng ca lúc 18:00"
+        m["notif_opt_auto_absent_title"] = "Tự đánh dấu Nghỉ cuối ngày"
+        m["notif_opt_auto_absent_sub"] = "Tự ghi Nghỉ nếu chưa chấm công (23:55)"
+        m["notif_opt_harvest_title"] = "Cập nhật thu hoạch liên tục"
+        m["notif_opt_harvest_sub"] = "Báo tóm tắt sản lượng định kỳ khi mở app"
+        m["notif_perm_hint"] = "Đã bật — nếu máy chưa cấp quyền thông báo, hãy cho phép trong cài đặt hệ thống."
 
         // Tour
         m["tour_skip"] = "Bỏ qua"

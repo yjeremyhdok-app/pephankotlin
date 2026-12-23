@@ -1,6 +1,12 @@
 package com.yjorimhdok.pephan.pages
 
+import android.Manifest
 import android.content.SharedPreferences
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -62,11 +68,16 @@ import com.yjorimhdok.pephan.components.formatBackupTimestamp
 import com.yjorimhdok.pephan.components.icons.IcoAlertCircle
 import com.yjorimhdok.pephan.components.icons.IcoBaoMat
 import com.yjorimhdok.pephan.components.icons.IcoBaomatOff
+import com.yjorimhdok.pephan.components.icons.IcoDockClock
+import com.yjorimhdok.pephan.components.icons.IcoHomNay
 import com.yjorimhdok.pephan.components.icons.IcoKhoa
 import com.yjorimhdok.pephan.components.icons.IcoMatTrang
 import com.yjorimhdok.pephan.components.icons.IcoMatTroi
 import com.yjorimhdok.pephan.components.icons.IcoNhapDuLieu
+import com.yjorimhdok.pephan.components.icons.IcoTinhKg
+import com.yjorimhdok.pephan.components.icons.IcoTrophy
 import com.yjorimhdok.pephan.components.icons.IcoXuatDuLieu
+import com.yjorimhdok.pephan.notifications.PephanNotificationScheduler
 import com.yjorimhdok.pephan.hooks.AppThemeMode
 import com.yjorimhdok.pephan.hooks.Language
 import com.yjorimhdok.pephan.hooks.useAppState
@@ -131,6 +142,64 @@ private fun AsXIcon(size: Dp, color: Color) {
     }
 }
 
+@Composable
+private fun NotifToggleRow(
+    title: String,
+    subtitle: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    icon: @Composable () -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(22.dp))
+            .background(CN.canvas)
+            .clickable { onCheckedChange(!checked) }
+            .padding(horizontal = 14.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Box(
+            modifier = Modifier
+                .size(40.dp)
+                .clip(CircleShape)
+                .background(CN.surface),
+            contentAlignment = Alignment.Center,
+        ) {
+            icon()
+        }
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = title,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.ExtraBold,
+                fontFamily = CN.fontRounded,
+                color = CN.ink,
+            )
+            Text(
+                text = subtitle,
+                fontSize = 11.5.sp,
+                fontWeight = FontWeight.Medium,
+                fontFamily = CN.fontBody,
+                color = CN.secondary,
+                lineHeight = 15.sp,
+            )
+        }
+        Switch(
+            checked = checked,
+            onCheckedChange = onCheckedChange,
+            colors = SwitchDefaults.colors(
+                checkedThumbColor = CN.surface,
+                checkedTrackColor = CN.ink,
+                uncheckedThumbColor = CN.surface,
+                uncheckedTrackColor = CN.well,
+                uncheckedBorderColor = Color.Transparent,
+            ),
+        )
+    }
+}
+
 private const val SHOW_GOOGLE_DRIVE_BACKUP = false
 
 private data class ImportStatusMsg(val ok: Boolean, val msg: String)
@@ -166,6 +235,52 @@ fun AppSettingsPage(
     val appState = useAppState()
 
     var pinHasPin by remember(prefs) { mutableStateOf(hasPin(prefs)) }
+    var notifRankingEnabled by remember(prefs) {
+        mutableStateOf(PephanNotificationScheduler.isRankingEnabled(prefs))
+    }
+    var notifLamCongEnabled by remember(prefs) {
+        mutableStateOf(PephanNotificationScheduler.isLamCongEnabled(prefs))
+    }
+    var notifAutoAbsentEnabled by remember(prefs) {
+        mutableStateOf(PephanNotificationScheduler.isAutoAbsentEnabled(prefs))
+    }
+    var notifHarvestEnabled by remember(prefs) {
+        mutableStateOf(PephanNotificationScheduler.isHarvestUpdatesEnabled(prefs))
+    }
+    var notifPermWarning by remember { mutableStateOf(false) }
+
+    val notifPermLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission(),
+    ) { granted ->
+        notifPermWarning = !granted
+    }
+
+    fun ensureNotifPermissionIfEnabling(enabling: Boolean) {
+        if (!enabling) {
+            notifPermWarning = false
+            return
+        }
+        val granted = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            ContextCompat.checkSelfPermission(
+                context,
+                Manifest.permission.POST_NOTIFICATIONS,
+            ) == PackageManager.PERMISSION_GRANTED
+        } else {
+            PephanNotificationScheduler.canPostNotifications(context)
+        }
+        if (granted) {
+            notifPermWarning = false
+        } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            try {
+                notifPermLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+            } catch (_: Throwable) {
+                notifPermWarning = true
+            }
+        } else {
+            notifPermWarning = true
+        }
+    }
+
     var showPinCreate by remember { mutableStateOf(false) }
     var showPinChange by remember { mutableStateOf(false) }
     var showPinVerify by remember { mutableStateOf(false) }
@@ -894,6 +1009,105 @@ fun AppSettingsPage(
                             )
                         }
                         AsChevronRight(16.dp, CN.tertiary)
+                    }
+                }
+            }
+
+            // ── NOTIFICATIONS (all default OFF) ──
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(28.dp))
+                    .background(CN.surface)
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Column(modifier = Modifier.padding(horizontal = 4.dp)) {
+                    Text(
+                        text = t("notif_settings_title"),
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        fontFamily = CN.fontRounded,
+                        color = CN.ink,
+                    )
+                    Spacer(Modifier.height(2.dp))
+                    Text(
+                        text = t("notif_settings_sub"),
+                        fontSize = 12.5.sp,
+                        fontWeight = FontWeight.Medium,
+                        fontFamily = CN.fontBody,
+                        color = CN.secondary,
+                    )
+                }
+
+                NotifToggleRow(
+                    title = t("notif_opt_ranking_title"),
+                    subtitle = t("notif_opt_ranking_sub"),
+                    checked = notifRankingEnabled,
+                    onCheckedChange = { enabled ->
+                        notifRankingEnabled = enabled
+                        PephanNotificationScheduler.setRankingEnabled(context, enabled)
+                        ensureNotifPermissionIfEnabling(enabled)
+                    },
+                    icon = { IcoTrophy(size = 20.dp, tint = if (notifRankingEnabled) CN.ink else CN.secondary) },
+                )
+
+                NotifToggleRow(
+                    title = t("notif_opt_lamcong_title"),
+                    subtitle = t("notif_opt_lamcong_sub"),
+                    checked = notifLamCongEnabled,
+                    onCheckedChange = { enabled ->
+                        notifLamCongEnabled = enabled
+                        PephanNotificationScheduler.setLamCongEnabled(context, enabled)
+                        ensureNotifPermissionIfEnabling(enabled)
+                    },
+                    icon = { IcoHomNay(size = 20.dp, tint = if (notifLamCongEnabled) CN.ink else CN.secondary) },
+                )
+
+                NotifToggleRow(
+                    title = t("notif_opt_auto_absent_title"),
+                    subtitle = t("notif_opt_auto_absent_sub"),
+                    checked = notifAutoAbsentEnabled,
+                    onCheckedChange = { enabled ->
+                        notifAutoAbsentEnabled = enabled
+                        PephanNotificationScheduler.setAutoAbsentEnabled(context, enabled)
+                        ensureNotifPermissionIfEnabling(enabled)
+                    },
+                    icon = { IcoDockClock(size = 20.dp, tint = if (notifAutoAbsentEnabled) CN.ink else CN.secondary) },
+                )
+
+                NotifToggleRow(
+                    title = t("notif_opt_harvest_title"),
+                    subtitle = t("notif_opt_harvest_sub"),
+                    checked = notifHarvestEnabled,
+                    onCheckedChange = { enabled ->
+                        notifHarvestEnabled = enabled
+                        PephanNotificationScheduler.setHarvestUpdatesEnabled(prefs, enabled)
+                        ensureNotifPermissionIfEnabling(enabled)
+                    },
+                    icon = { IcoTinhKg(size = 20.dp, tint = if (notifHarvestEnabled) CN.ink else CN.secondary) },
+                )
+
+                if (notifPermWarning) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(16.dp))
+                            .background(CN.canvas)
+                            .padding(horizontal = 12.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        IcoAlertCircle(size = 16.dp, tint = CN.secondary)
+                        Text(
+                            text = t("notif_perm_hint"),
+                            fontSize = 11.5.sp,
+                            fontWeight = FontWeight.Medium,
+                            fontFamily = CN.fontBody,
+                            color = CN.secondary,
+                            lineHeight = 15.sp,
+                            modifier = Modifier.weight(1f),
+                        )
                     }
                 }
             }

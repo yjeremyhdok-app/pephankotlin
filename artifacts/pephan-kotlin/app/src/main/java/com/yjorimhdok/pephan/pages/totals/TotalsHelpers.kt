@@ -686,23 +686,31 @@ internal fun totalsBuildLamCongPrintHtml(
   <meta charset="utf-8">
   <title>Phiếu làm công – ${totalsEscHtml(wName)}</title>
   <style>
-    body { font-family: Arial, sans-serif; padding: 28px; font-size: 13px; color: #111; }
-    h2 { text-align: center; font-size: 18px; margin-bottom: 4px; letter-spacing: 1px; }
-    .subtitle { text-align: center; font-size: 12px; color: #555; margin-bottom: 18px; }
-    .info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 24px; margin-bottom: 18px; }
+    body { font-family: Arial, sans-serif; padding: 24px; font-size: 12.5px; color: #111; }
+    h2 { text-align: center; font-size: 17px; margin: 0 0 3px; letter-spacing: 0.8px; }
+    .subtitle { text-align: center; font-size: 11.5px; color: #555; margin: 0 0 12px; }
+    .info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 5px 20px; margin-bottom: 12px; }
     .info-row { font-size: 12px; }
     .info-label { color: #666; }
     .info-val { font-weight: bold; }
     table { width: 100%; border-collapse: collapse; margin-top: 4px; }
-    th { background: #f0fdf4; border: 1px solid #aaa; padding: 7px 8px; text-align: center; font-size: 12px; }
-    td { border: 1px solid #aaa; padding: 6px 8px; text-align: center; font-size: 12px; }
+    thead { display: table-header-group; }
+    tfoot { display: table-row-group; break-inside: avoid; page-break-inside: avoid; }
+    tr { break-inside: avoid; page-break-inside: avoid; }
+    th { background: #f0fdf4; border: 1px solid #aaa; padding: 6px 6px; text-align: center; font-size: 11.5px; }
+    td { border: 1px solid #aaa; padding: 5px 6px; text-align: center; font-size: 11.5px; }
     tr.absent td { color: #999; background: #fafafa; }
     tr:nth-child(even):not(.absent) td { background: #f9fafb; }
-    .total-row td { background: #fef3c7; font-weight: bold; font-size: 13px; }
+    .total-row td { background: #fef3c7; font-weight: bold; font-size: 12px; }
     .deduct-row td { color: #dc2626; }
-    .net-row td { background: #065f46; color: white; font-weight: bold; font-size: 14px; }
-    .footer { margin-top: 24px; display: flex; justify-content: space-between; font-size: 12px; color: #555; }
-    @media print { body { padding: 12px; } }
+    .net-row td { background: #065f46; color: white; font-weight: bold; font-size: 13.5px; }
+    .footer { margin-top: 14px; display: flex; justify-content: space-between; font-size: 11px; color: #555; break-inside: avoid; page-break-inside: avoid; }
+    @page { size: A4; margin: 9mm; }
+    @media print {
+      body { padding: 4px 2px; font-size: 11.5px; }
+      th, td { padding: 4px 5px; font-size: 11px; }
+      .net-row td { font-size: 12.5px; }
+    }
   </style>
 </head>
 <body>
@@ -1071,44 +1079,50 @@ internal fun totalsBuildHaiKhoanPrintHtml(
   <style>
     * { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
     body { font-family: Arial, Helvetica, sans-serif; margin: 0; padding: 0; font-size: 12.5px; color: #111827; background: #f3f4f6; }
-    .page { width: 100%; max-width: 780px; margin: 0 auto 16px; background: #fff; padding: 22px 24px 18px; page-break-after: always; break-after: page; }
+    .page { width: 100%; max-width: 780px; margin: 0 auto 12px; background: #fff; padding: 16px 18px 14px; page-break-after: always; break-after: page; }
     .page.last-page { page-break-after: auto; break-after: auto; }
-    .page-head { border-bottom: 2px solid #111827; padding-bottom: 10px; margin-bottom: 14px; }
-    h2 { text-align: center; font-size: 17px; margin: 0 0 3px; letter-spacing: 0.6px; color: #111827; }
-    .subtitle { text-align: center; font-size: 12px; color: #4b5563; margin: 0 0 10px; }
-    .meta-bar { display: flex; flex-wrap: wrap; gap: 4px 18px; justify-content: space-between; font-size: 12px; color: #374151; }
-    .days-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 11px; align-items: stretch; }
-    .day-card { border: 1px solid #d1d5db; border-radius: 10px; padding: 10px 12px; background: #ffffff; display: flex; flex-direction: column; page-break-inside: avoid; break-inside: avoid; }
+    .page-head { border-bottom: 2px solid #111827; padding-bottom: 7px; margin-bottom: 9px; }
+    h2 { text-align: center; font-size: 16px; margin: 0 0 2px; letter-spacing: 0.5px; color: #111827; }
+    .subtitle { text-align: center; font-size: 11.5px; color: #4b5563; margin: 0 0 7px; }
+    .meta-bar { display: flex; flex-wrap: wrap; gap: 3px 16px; justify-content: space-between; font-size: 11.5px; color: #374151; }
+    .days-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; align-items: stretch; }
+    .day-card { border: 1px solid #d1d5db; border-radius: 9px; padding: 7px 10px; background: #ffffff; display: flex; flex-direction: column; page-break-inside: avoid; break-inside: avoid; }
     .day-card-wide { grid-column: 1 / -1; }
-    .day-head { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 4px 8px; padding-bottom: 6px; margin-bottom: 7px; border-bottom: 1px solid #e5e7eb; }
-    .day-date { font-size: 13.5px; font-weight: 700; color: #111827; }
-    .day-owner { font-size: 12px; color: #374151; }
-    .stacks-wrap { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 10px 20px; margin: 2px 0 8px; padding: 0 2px; }
-    .num-stack { display: inline-flex; flex-direction: column; min-width: 72px; }
-    .num-row { display: flex; align-items: baseline; line-height: 1.45; font-size: 13px; font-variant-numeric: tabular-nums; }
-    .num-idx { width: 22px; flex-shrink: 0; font-size: 11px; font-weight: 600; color: #6b7280; }
-    .num-val { min-width: 40px; text-align: right; font-weight: 600; color: #111827; }
-    .num-note { margin-left: 6px; font-size: 10.5px; font-weight: 700; color: #c2410c; white-space: nowrap; }
-    .num-rule { margin-left: 22px; width: 44px; border-top: 1.5px solid #111827; margin-top: 3px; margin-bottom: 3px; }
+    .day-head { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 3px 8px; padding-bottom: 4px; margin-bottom: 5px; border-bottom: 1px solid #e5e7eb; }
+    .day-date { font-size: 12.5px; font-weight: 700; color: #111827; }
+    .day-owner { font-size: 11px; color: #374151; }
+    .stacks-wrap { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 7px 16px; margin: 2px 0 5px; padding: 0 2px; }
+    .num-stack { display: inline-flex; flex-direction: column; min-width: 68px; }
+    .num-row { display: flex; align-items: baseline; line-height: 1.32; font-size: 12px; font-variant-numeric: tabular-nums; }
+    .num-idx { width: 20px; flex-shrink: 0; font-size: 10.5px; font-weight: 600; color: #6b7280; }
+    .num-val { min-width: 36px; text-align: right; font-weight: 600; color: #111827; }
+    .num-note { margin-left: 5px; font-size: 10px; font-weight: 700; color: #c2410c; white-space: nowrap; }
+    .num-rule { margin-left: 20px; width: 40px; border-top: 1.5px solid #111827; margin-top: 2px; margin-bottom: 2px; }
     .num-sum-row .num-note { color: #9a3412; font-weight: 600; }
-    .num-sum { min-width: 40px; text-align: right; font-size: 13.5px; font-weight: 800; color: #0f766e; }
-    .cells-empty { font-size: 11.5px; color: #9ca3af; font-style: italic; margin-bottom: 6px; }
-    .day-total { margin-top: auto; display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 4px 8px; padding-top: 6px; border-top: 1px dashed #d1d5db; font-size: 12px; }
+    .num-sum { min-width: 36px; text-align: right; font-size: 12.5px; font-weight: 800; color: #0f766e; }
+    .cells-empty { font-size: 11px; color: #9ca3af; font-style: italic; margin-bottom: 4px; }
+    .day-total { margin-top: auto; display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 3px 8px; padding-top: 4px; border-top: 1px dashed #d1d5db; font-size: 11.5px; }
     .day-total-qty { color: #374151; }
-    .day-total-money { font-size: 13px; font-weight: 700; color: #065f46; }
-    .sec-note { font-size: 11px; color: #6d28d9; margin-top: 5px; }
-    .summary-box { margin-top: 14px; border: 1.5px solid #065f46; border-radius: 10px; padding: 10px 14px; background: #f0fdf4; page-break-inside: avoid; break-inside: avoid; }
-    .summary-line { display: flex; justify-content: space-between; padding: 3px 0; font-size: 12.5px; color: #1f2937; }
+    .day-total-money { font-size: 12.5px; font-weight: 700; color: #065f46; }
+    .sec-note { font-size: 10.5px; color: #6d28d9; margin-top: 3px; }
+    .summary-box { margin-top: 9px; border: 1.5px solid #065f46; border-radius: 9px; padding: 8px 12px; background: #f0fdf4; page-break-inside: avoid; break-inside: avoid; -webkit-column-break-inside: avoid; }
+    .summary-line { display: flex; justify-content: space-between; padding: 2px 0; font-size: 12px; color: #1f2937; }
     .summary-line.deduct { color: #dc2626; font-style: italic; }
-    .summary-net { display: flex; justify-content: space-between; margin-top: 6px; padding-top: 7px; border-top: 1.5px solid #065f46; font-size: 15px; font-weight: 800; color: #065f46; }
-    .extra-section { margin-top: 12px; border: 1px solid #e5e7eb; border-radius: 10px; padding: 9px 13px; page-break-inside: avoid; break-inside: avoid; }
-    .extra-title { font-size: 12.5px; font-weight: 700; padding-bottom: 5px; margin-bottom: 5px; border-bottom: 1px solid #e5e7eb; }
-    .extra-row { display: flex; justify-content: space-between; gap: 10px; padding: 3px 0; font-size: 11.5px; color: #374151; }
-    .extra-sub { font-size: 11px; color: #6b7280; margin-top: 4px; }
-    .extra-total { display: flex; justify-content: space-between; padding-top: 5px; margin-top: 4px; border-top: 1px dashed #d1d5db; font-size: 12px; font-weight: 700; }
-    .footer { margin-top: 16px; padding-top: 8px; border-top: 1px solid #e5e7eb; display: flex; justify-content: space-between; font-size: 11px; color: #6b7280; }
-    @page { size: A4; margin: 10mm; }
-    @media print { body { background: #fff; } .page { max-width: none; margin: 0; padding: 4px 2px; } }
+    .summary-net { display: flex; justify-content: space-between; margin-top: 5px; padding-top: 5px; border-top: 1.5px solid #065f46; font-size: 14.5px; font-weight: 800; color: #065f46; page-break-inside: avoid; break-inside: avoid; }
+    .extra-section { margin-top: 8px; border: 1px solid #e5e7eb; border-radius: 9px; padding: 7px 11px; page-break-inside: avoid; break-inside: avoid; }
+    .extra-title { font-size: 12px; font-weight: 700; padding-bottom: 4px; margin-bottom: 4px; border-bottom: 1px solid #e5e7eb; }
+    .extra-row { display: flex; justify-content: space-between; gap: 10px; padding: 2px 0; font-size: 11px; color: #374151; }
+    .extra-sub { font-size: 10.5px; color: #6b7280; margin-top: 3px; }
+    .extra-total { display: flex; justify-content: space-between; padding-top: 4px; margin-top: 3px; border-top: 1px dashed #d1d5db; font-size: 11.5px; font-weight: 700; }
+    .footer { margin-top: 10px; padding-top: 6px; border-top: 1px solid #e5e7eb; display: flex; justify-content: space-between; font-size: 10.5px; color: #6b7280; page-break-inside: avoid; break-inside: avoid; }
+    @page { size: A4; margin: 8mm; }
+    @media print {
+      body { background: #fff; font-size: 11.5px; }
+      .page { max-width: none; margin: 0; padding: 2px 0; }
+      .summary-box { margin-top: 8px; padding: 7px 11px; page-break-inside: avoid; break-inside: avoid; }
+      .summary-net { font-size: 13.5px; }
+      .footer { margin-top: 8px; }
+    }
   </style>
 </head>
 <body>

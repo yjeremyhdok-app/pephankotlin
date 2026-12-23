@@ -110,6 +110,8 @@ object notifKeys {
     const val lamCongMinute = "pephan_notif_lam_cong_minute"
     const val autoAbsentEnabled = "pephan_notif_auto_absent_enabled"
     const val autoAbsentStartDate = "pephan_notif_auto_absent_start_date"
+    const val rankingEnabled = "pephan_notif_ranking_enabled"
+    const val harvestUpdatesEnabled = "pephan_notif_harvest_updates_enabled"
     const val lastRankingDate = "pephan_notif_last_ranking_date"
     const val lastRankingJob = "pephan_notif_last_ranking_job"
     const val lastRankingOwner = "pephan_notif_last_ranking_owner"

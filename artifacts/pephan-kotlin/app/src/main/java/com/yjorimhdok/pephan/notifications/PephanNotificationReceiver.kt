@@ -28,6 +28,7 @@ class PephanNotificationReceiver : BroadcastReceiver() {
             }
 
             PephanNotificationScheduler.ACTION_DAILY_LAM_CONG_REMINDER -> {
+                if (!PephanNotificationScheduler.isLamCongEnabled(prefs)) return
                 val today = PephanNotificationScheduler.todayKey()
                 if (!PephanNotificationScheduler.isDateMarked(prefs, today)) {
                     PephanNotificationScheduler.postLamCongAttendanceNotification(appCtx, today)
@@ -36,11 +37,13 @@ class PephanNotificationReceiver : BroadcastReceiver() {
             }
 
             PephanNotificationScheduler.ACTION_AUTO_MARK_ABSENT -> {
+                if (!PephanNotificationScheduler.isAutoAbsentEnabled(prefs)) return
                 PephanNotificationScheduler.autoMarkMissedLamCongDays(appCtx, includeToday = true)
                 PephanNotificationScheduler.scheduleDailyAutoAbsentCheck(appCtx)
             }
 
             PephanNotificationScheduler.ACTION_HAI_KHOAN_RANKING_DUE -> {
+                if (!PephanNotificationScheduler.isRankingEnabled(prefs)) return
                 PephanNotificationScheduler.postHaiKhoanRankingNotification(appCtx, dateStr)
             }
 

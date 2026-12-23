@@ -15,6 +15,7 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import com.yjorimhdok.pephan.lib.KEYS
+import com.yjorimhdok.pephan.lib.notifKeys
 import kotlinx.coroutines.delay
 import org.json.JSONArray
 import java.text.NumberFormat
@@ -157,6 +158,7 @@ fun HarvestNotificationsEffect(
         if (!isActive) return@LaunchedEffect
         while (true) {
             delay(getRandomIntervalMs())
+            if (!prefs.getBoolean(notifKeys.harvestUpdatesEnabled, false)) continue
             val stats = getTodayStats(prefs)
             val message = buildMessage(prefs, stats) ?: continue
             onShowDynamicIsland(message, 5500L)

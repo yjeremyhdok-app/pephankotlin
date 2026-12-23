@@ -391,6 +391,12 @@ val TRANSLATION_SECTIONS: List<TranslationSection> = listOf(
             "notif_no_price_hai_suf", "notif_enter_price", "notif_no_price_khoan",
             "notif_default_salary", "notif_check", "bubble_pending_pre", "bubble_pending_suf",
             "bubble_events_pre", "bubble_events_suf", "bubble_tap",
+            "notif_settings_title", "notif_settings_sub",
+            "notif_opt_ranking_title", "notif_opt_ranking_sub",
+            "notif_opt_lamcong_title", "notif_opt_lamcong_sub",
+            "notif_opt_auto_absent_title", "notif_opt_auto_absent_sub",
+            "notif_opt_harvest_title", "notif_opt_harvest_sub",
+            "notif_perm_hint",
         ),
     ),
     TranslationSection(

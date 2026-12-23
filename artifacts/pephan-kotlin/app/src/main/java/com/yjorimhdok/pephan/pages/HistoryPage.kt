@@ -20,9 +20,11 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -739,7 +741,6 @@ private fun MonthlySummaryCard(
             for (e in harvestEntries.filter { it.date.startsWith(targetMonth) }) {
                 when (e) {
                     is HistMergedEntry.Khoan -> {
-                        worked++
                         val isHoLike = ct == "ho" || ct == "bao" || ct == "san_luong_kg"
                         if (isHoLike && jobType != null && workerId != null && gardenOwnerId != null) {
                             val ex = histLoadKhoanExtra(prefs, jobType, workerId, gardenOwnerId, e.date, ct)
@@ -906,106 +907,371 @@ private fun MonthlySummaryCard(
         }
 
         // Stats row
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(start = 12.dp, end = 12.dp, bottom = 12.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            if (!showOnlyKgAndIncome) {
-                Column(
-                    modifier = Modifier
-                        .weight(1f)
-                        .clip(RoundedCornerShape(20.dp))
-                        .background(CN.surface.copy(alpha = 0.09f))
-                        .padding(12.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    Text("$worked", fontFamily = CornerNookFonts.Rounded, fontWeight = FontWeight.Black, fontSize = 24.sp, lineHeight = 24.sp, color = CN.surface)
-                    Text(t("month_summary_worked"), fontFamily = CornerNookFonts.Body, fontWeight = FontWeight.SemiBold, fontSize = 11.sp, color = CN.surface.copy(alpha = 0.7f), textAlign = TextAlign.Center)
-                }
-                Column(
-                    modifier = Modifier
-                        .weight(1f)
-                        .clip(RoundedCornerShape(20.dp))
-                        .background(CN.surface.copy(alpha = 0.09f))
-                        .padding(12.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    Text("$absent", fontFamily = CornerNookFonts.Rounded, fontWeight = FontWeight.Black, fontSize = 24.sp, lineHeight = 24.sp, color = CN.accent)
-                    Text(t("month_summary_absent"), fontFamily = CornerNookFonts.Body, fontWeight = FontWeight.SemiBold, fontSize = 11.sp, color = CN.surface.copy(alpha = 0.7f), textAlign = TextAlign.Center)
-                }
+        if (mode == "harvest" && !showOnlyKgAndIncome) {
+            val kgVal = totalKg ?: 0.0
+            val prevVal = prevKg ?: 0.0
+            val pct = if (prevVal > 0.0) (((kgVal - prevVal) / prevVal) * 100.0).roundToInt() else null
+            val up = pct != null && pct >= 0
+            val ct = jobType?.let { histGetCalcTypeForJob(prefs, it) }
+            val kgLabel = when (ct) {
+                "ho" -> t("total_hole_label")
+                "sao_hecta" -> t("total_area_label")
+                "bao" -> t("total_bag_label_hist")
+                "san_luong_kg" -> t("total_sl_kg_label_hist")
+                else -> t("total_kg_label")
             }
-            if (showOnlyKgAndIncome || totalKg != null) {
-                val kgVal = totalKg ?: 0.0
-                val prevVal = prevKg ?: 0.0
-                val pct = if (prevVal > 0.0) (((kgVal - prevVal) / prevVal) * 100.0).roundToInt() else null
-                val up = pct != null && pct >= 0
-                val ct = jobType?.let { histGetCalcTypeForJob(prefs, it) }
-                val kgLabel = when (ct) {
-                    "ho" -> t("total_hole_label")
-                    "sao_hecta" -> t("total_area_label")
-                    "bao" -> t("total_bag_label_hist")
-                    "san_luong_kg" -> t("total_sl_kg_label_hist")
-                    else -> t("total_kg_label")
-                }
-                Column(
-                    modifier = Modifier
-                        .weight(1f)
-                        .clip(RoundedCornerShape(20.dp))
-                        .background(CN.surface.copy(alpha = 0.09f))
-                        .padding(12.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(2.dp),
-                ) {
-                    Text(histFmtNum(kgVal), fontFamily = CornerNookFonts.Rounded, fontWeight = FontWeight.Black, fontSize = 20.sp, lineHeight = 22.sp, color = CN.surface)
-                    Text(kgLabel, fontFamily = CornerNookFonts.Body, fontWeight = FontWeight.SemiBold, fontSize = 11.sp, color = CN.surface.copy(alpha = 0.7f), textAlign = TextAlign.Center)
-                    if (totalBags > 0.0) {
-                        Box(
-                            modifier = Modifier
-                                .padding(top = 2.dp)
-                                .clip(CircleShape)
-                                .background(CN.surface.copy(alpha = 0.16f))
-                                .padding(horizontal = 8.dp, vertical = 2.dp),
-                        ) {
-                            Text("${formatBagCount(totalBags)} ${t("bao_unit")}", fontFamily = CornerNookFonts.Rounded, fontWeight = FontWeight.ExtraBold, fontSize = 10.sp, color = CN.surface)
-                        }
-                    }
-                    if (pct != null) {
-                        Row(
-                            modifier = Modifier
-                                .padding(top = 2.dp)
-                                .clip(CircleShape)
-                                .background(if (up) CN.accent else CN.surface.copy(alpha = 0.18f))
-                                .padding(horizontal = 8.dp, vertical = 2.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(2.dp),
-                        ) {
-                            if (up) HArrowUp(10.dp, CN.surface) else HArrowDown(10.dp, CN.surface)
-                            Text("${abs(pct)}%", fontFamily = CornerNookFonts.Rounded, fontWeight = FontWeight.ExtraBold, fontSize = 10.sp, color = CN.surface)
-                        }
-                    }
-                }
+            val incomeText = if (income > 0.0) "${histFmtVnd(income)} đ" else "—"
+            val incomeFontSize = when {
+                incomeText.length >= 13 -> 8.5.sp
+                incomeText.length >= 11 -> 9.5.sp
+                incomeText.length >= 9 -> 10.5.sp
+                else -> 12.sp
             }
-            Column(
+
+            Row(
                 modifier = Modifier
-                    .weight(1f)
-                    .clip(RoundedCornerShape(20.dp))
-                    .background(CN.surface.copy(alpha = 0.12f))
-                    .padding(12.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center,
+                    .fillMaxWidth()
+                    .height(IntrinsicSize.Min)
+                    .padding(start = 10.dp, end = 10.dp, bottom = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(
-                    text = if (income > 0.0) "${histFmtVnd(income)} đ" else "—",
-                    fontFamily = CornerNookFonts.Rounded,
-                    fontWeight = FontWeight.Black,
-                    fontSize = 14.sp,
-                    lineHeight = 17.sp,
-                    color = CN.surface,
-                    textAlign = TextAlign.Center,
-                )
-                Text(t("month_summary_income"), fontFamily = CornerNookFonts.Body, fontWeight = FontWeight.SemiBold, fontSize = 11.sp, color = CN.surface.copy(alpha = 0.7f), textAlign = TextAlign.Center)
+                // Group 1: Hái ngày (Ngày làm + Ngày nghỉ)
+                Column(
+                    modifier = Modifier
+                        .weight(0.92f)
+                        .fillMaxHeight()
+                        .clip(RoundedCornerShape(18.dp))
+                        .background(CN.surface.copy(alpha = 0.06f))
+                        .padding(5.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Text(
+                        text = t("badge_hai_ngay"),
+                        fontFamily = CornerNookFonts.Rounded,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 9.5.sp,
+                        lineHeight = 11.sp,
+                        color = CN.surface.copy(alpha = 0.72f),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(bottom = 4.dp),
+                    )
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .weight(1f),
+                        horizontalArrangement = Arrangement.spacedBy(5.dp),
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxHeight()
+                                .clip(RoundedCornerShape(14.dp))
+                                .background(CN.surface.copy(alpha = 0.09f))
+                                .padding(horizontal = 4.dp, vertical = 8.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Center,
+                        ) {
+                            Text(
+                                text = "$worked",
+                                fontFamily = CornerNookFonts.Rounded,
+                                fontWeight = FontWeight.Black,
+                                fontSize = 20.sp,
+                                lineHeight = 21.sp,
+                                color = CN.surface,
+                            )
+                            Text(
+                                text = t("month_summary_worked"),
+                                fontFamily = CornerNookFonts.Body,
+                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 9.5.sp,
+                                lineHeight = 11.sp,
+                                color = CN.surface.copy(alpha = 0.7f),
+                                textAlign = TextAlign.Center,
+                            )
+                        }
+                        Column(
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxHeight()
+                                .clip(RoundedCornerShape(14.dp))
+                                .background(CN.surface.copy(alpha = 0.09f))
+                                .padding(horizontal = 4.dp, vertical = 8.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Center,
+                        ) {
+                            Text(
+                                text = "$absent",
+                                fontFamily = CornerNookFonts.Rounded,
+                                fontWeight = FontWeight.Black,
+                                fontSize = 20.sp,
+                                lineHeight = 21.sp,
+                                color = CN.accent,
+                            )
+                            Text(
+                                text = t("month_summary_absent"),
+                                fontFamily = CornerNookFonts.Body,
+                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 9.5.sp,
+                                lineHeight = 11.sp,
+                                color = CN.surface.copy(alpha = 0.7f),
+                                textAlign = TextAlign.Center,
+                            )
+                        }
+                    }
+                }
+
+                // Diagonal slash divider separating Hái ngày and Hái khoán
+                Canvas(
+                    modifier = Modifier
+                        .width(12.dp)
+                        .fillMaxHeight()
+                        .padding(vertical = 8.dp),
+                ) {
+                    drawLine(
+                        color = CN.surface.copy(alpha = 0.30f),
+                        start = Offset(size.width * 0.18f, size.height),
+                        end = Offset(size.width * 0.82f, 0f),
+                        strokeWidth = 1.5.dp.toPx(),
+                        cap = StrokeCap.Round,
+                    )
+                }
+
+                // Group 2: Hái khoán (Tổng kg + Thu nhập)
+                Column(
+                    modifier = Modifier
+                        .weight(1.16f)
+                        .fillMaxHeight()
+                        .clip(RoundedCornerShape(18.dp))
+                        .background(CN.surface.copy(alpha = 0.06f))
+                        .padding(5.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Text(
+                        text = t("badge_hai_khoan"),
+                        fontFamily = CornerNookFonts.Rounded,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 9.5.sp,
+                        lineHeight = 11.sp,
+                        color = CN.surface.copy(alpha = 0.72f),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(bottom = 4.dp),
+                    )
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .weight(1f),
+                        horizontalArrangement = Arrangement.spacedBy(5.dp),
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .weight(0.95f)
+                                .fillMaxHeight()
+                                .clip(RoundedCornerShape(14.dp))
+                                .background(CN.surface.copy(alpha = 0.09f))
+                                .padding(horizontal = 4.dp, vertical = 8.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Center,
+                        ) {
+                            Text(
+                                text = histFmtNum(kgVal),
+                                fontFamily = CornerNookFonts.Rounded,
+                                fontWeight = FontWeight.Black,
+                                fontSize = if (histFmtNum(kgVal).length >= 5) 15.sp else 17.sp,
+                                lineHeight = 18.sp,
+                                color = CN.surface,
+                                maxLines = 1,
+                                softWrap = false,
+                            )
+                            Text(
+                                text = kgLabel,
+                                fontFamily = CornerNookFonts.Body,
+                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 9.5.sp,
+                                lineHeight = 11.sp,
+                                color = CN.surface.copy(alpha = 0.7f),
+                                textAlign = TextAlign.Center,
+                            )
+                            if (totalBags > 0.0) {
+                                Box(
+                                    modifier = Modifier
+                                        .padding(top = 2.dp)
+                                        .clip(CircleShape)
+                                        .background(CN.surface.copy(alpha = 0.16f))
+                                        .padding(horizontal = 6.dp, vertical = 1.dp),
+                                ) {
+                                    Text(
+                                        text = "${formatBagCount(totalBags)} ${t("bao_unit")}",
+                                        fontFamily = CornerNookFonts.Rounded,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        fontSize = 9.sp,
+                                        lineHeight = 11.sp,
+                                        color = CN.surface,
+                                        maxLines = 1,
+                                        softWrap = false,
+                                    )
+                                }
+                            }
+                            if (pct != null) {
+                                Row(
+                                    modifier = Modifier
+                                        .padding(top = 2.dp)
+                                        .clip(CircleShape)
+                                        .background(if (up) CN.accent else CN.surface.copy(alpha = 0.18f))
+                                        .padding(horizontal = 6.dp, vertical = 1.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(2.dp),
+                                ) {
+                                    if (up) HArrowUp(9.dp, CN.surface) else HArrowDown(9.dp, CN.surface)
+                                    Text(
+                                        text = "${abs(pct)}%",
+                                        fontFamily = CornerNookFonts.Rounded,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        fontSize = 9.sp,
+                                        lineHeight = 11.sp,
+                                        color = CN.surface,
+                                    )
+                                }
+                            }
+                        }
+                        Column(
+                            modifier = Modifier
+                                .weight(1.12f)
+                                .fillMaxHeight()
+                                .clip(RoundedCornerShape(14.dp))
+                                .background(CN.surface.copy(alpha = 0.12f))
+                                .padding(horizontal = 4.dp, vertical = 8.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Center,
+                        ) {
+                            Text(
+                                text = incomeText,
+                                fontFamily = CornerNookFonts.Rounded,
+                                fontWeight = FontWeight.Black,
+                                fontSize = incomeFontSize,
+                                lineHeight = 13.sp,
+                                color = CN.surface,
+                                textAlign = TextAlign.Center,
+                                maxLines = 1,
+                                softWrap = false,
+                            )
+                            Spacer(Modifier.height(2.dp))
+                            Text(
+                                text = t("month_summary_income"),
+                                fontFamily = CornerNookFonts.Body,
+                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 9.5.sp,
+                                lineHeight = 11.sp,
+                                color = CN.surface.copy(alpha = 0.7f),
+                                textAlign = TextAlign.Center,
+                            )
+                        }
+                    }
+                }
+            }
+        } else {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = 12.dp, end = 12.dp, bottom = 12.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                if (!showOnlyKgAndIncome) {
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(20.dp))
+                            .background(CN.surface.copy(alpha = 0.09f))
+                            .padding(12.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        Text("$worked", fontFamily = CornerNookFonts.Rounded, fontWeight = FontWeight.Black, fontSize = 24.sp, lineHeight = 24.sp, color = CN.surface)
+                        Text(t("month_summary_worked"), fontFamily = CornerNookFonts.Body, fontWeight = FontWeight.SemiBold, fontSize = 11.sp, color = CN.surface.copy(alpha = 0.7f), textAlign = TextAlign.Center)
+                    }
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(20.dp))
+                            .background(CN.surface.copy(alpha = 0.09f))
+                            .padding(12.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        Text("$absent", fontFamily = CornerNookFonts.Rounded, fontWeight = FontWeight.Black, fontSize = 24.sp, lineHeight = 24.sp, color = CN.accent)
+                        Text(t("month_summary_absent"), fontFamily = CornerNookFonts.Body, fontWeight = FontWeight.SemiBold, fontSize = 11.sp, color = CN.surface.copy(alpha = 0.7f), textAlign = TextAlign.Center)
+                    }
+                }
+                if (showOnlyKgAndIncome || totalKg != null) {
+                    val kgVal = totalKg ?: 0.0
+                    val prevVal = prevKg ?: 0.0
+                    val pct = if (prevVal > 0.0) (((kgVal - prevVal) / prevVal) * 100.0).roundToInt() else null
+                    val up = pct != null && pct >= 0
+                    val ct = jobType?.let { histGetCalcTypeForJob(prefs, it) }
+                    val kgLabel = when (ct) {
+                        "ho" -> t("total_hole_label")
+                        "sao_hecta" -> t("total_area_label")
+                        "bao" -> t("total_bag_label_hist")
+                        "san_luong_kg" -> t("total_sl_kg_label_hist")
+                        else -> t("total_kg_label")
+                    }
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(20.dp))
+                            .background(CN.surface.copy(alpha = 0.09f))
+                            .padding(12.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(2.dp),
+                    ) {
+                        Text(histFmtNum(kgVal), fontFamily = CornerNookFonts.Rounded, fontWeight = FontWeight.Black, fontSize = 20.sp, lineHeight = 22.sp, color = CN.surface)
+                        Text(kgLabel, fontFamily = CornerNookFonts.Body, fontWeight = FontWeight.SemiBold, fontSize = 11.sp, color = CN.surface.copy(alpha = 0.7f), textAlign = TextAlign.Center)
+                        if (totalBags > 0.0) {
+                            Box(
+                                modifier = Modifier
+                                    .padding(top = 2.dp)
+                                    .clip(CircleShape)
+                                    .background(CN.surface.copy(alpha = 0.16f))
+                                    .padding(horizontal = 8.dp, vertical = 2.dp),
+                            ) {
+                                Text("${formatBagCount(totalBags)} ${t("bao_unit")}", fontFamily = CornerNookFonts.Rounded, fontWeight = FontWeight.ExtraBold, fontSize = 10.sp, color = CN.surface)
+                            }
+                        }
+                        if (pct != null) {
+                            Row(
+                                modifier = Modifier
+                                    .padding(top = 2.dp)
+                                    .clip(CircleShape)
+                                    .background(if (up) CN.accent else CN.surface.copy(alpha = 0.18f))
+                                    .padding(horizontal = 8.dp, vertical = 2.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(2.dp),
+                            ) {
+                                if (up) HArrowUp(10.dp, CN.surface) else HArrowDown(10.dp, CN.surface)
+                                Text("${abs(pct)}%", fontFamily = CornerNookFonts.Rounded, fontWeight = FontWeight.ExtraBold, fontSize = 10.sp, color = CN.surface)
+                            }
+                        }
+                    }
+                }
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(20.dp))
+                        .background(CN.surface.copy(alpha = 0.12f))
+                        .padding(12.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center,
+                ) {
+                    Text(
+                        text = if (income > 0.0) "${histFmtVnd(income)} đ" else "—",
+                        fontFamily = CornerNookFonts.Rounded,
+                        fontWeight = FontWeight.Black,
+                        fontSize = 14.sp,
+                        lineHeight = 17.sp,
+                        color = CN.surface,
+                        textAlign = TextAlign.Center,
+                    )
+                    Text(t("month_summary_income"), fontFamily = CornerNookFonts.Body, fontWeight = FontWeight.SemiBold, fontSize = 11.sp, color = CN.surface.copy(alpha = 0.7f), textAlign = TextAlign.Center)
+                }
             }
         }
 

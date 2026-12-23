@@ -1686,33 +1686,42 @@ fun TodayLamCongPage(
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.Bottom,
-                horizontalArrangement = Arrangement.spacedBy(if (onToggleMode != null) 5.dp else 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(if (onToggleMode != null) 4.dp else 7.dp),
             ) {
+                val topLabelBandH = 16.dp
                 // Job switcher chip (takes remaining width so sibling pills never move or shrink)
                 Column(
                     modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                    verticalArrangement = Arrangement.spacedBy(3.dp),
                     horizontalAlignment = Alignment.Start,
                 ) {
-                    Text(
-                        text = t("hint_switch_job"),
-                        fontFamily = CornerNookFonts.Body,
-                        fontWeight = FontWeight.Medium,
-                        fontSize = 10.sp,
-                        lineHeight = 10.sp,
-                        color = CN.secondary,
-                        maxLines = 1,
-                        softWrap = false,
-                        modifier = Modifier.padding(start = 4.dp),
-                    )
+                    Box(
+                        modifier = Modifier
+                            .height(topLabelBandH)
+                            .padding(start = 4.dp),
+                        contentAlignment = Alignment.BottomStart,
+                    ) {
+                        Text(
+                            text = t("hint_switch_job"),
+                            fontFamily = CornerNookFonts.Body,
+                            fontWeight = FontWeight.Medium,
+                            fontSize = 6.5.sp,
+                            lineHeight = 7.5.sp,
+                            letterSpacing = (-0.15).sp,
+                            color = CN.secondary,
+                            maxLines = 1,
+                            softWrap = false,
+                        )
+                    }
                     Row(
                         modifier = Modifier
+                            .height(34.dp)
                             .clip(CircleShape)
                             .background(CN.surface)
                             .clickable { showJobDialog = true }
-                            .padding(horizontal = if (isHaiNgayMode) 10.dp else 14.dp, vertical = 8.dp),
+                            .padding(horizontal = if (isHaiNgayMode) 9.dp else 12.dp),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(5.dp),
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
                         if (isHaiNgayMode) {
                             when (jobType) {
@@ -1748,30 +1757,38 @@ fun TodayLamCongPage(
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 12.sp,
                                 color = CN.ink,
+                                maxLines = 1,
                             )
                         }
-                        LcChevronRight(size = 13.dp, tint = CN.tertiary)
+                        LcChevronRight(size = 12.dp, tint = CN.tertiary)
                     }
                 }
 
                 // Mode toggle (only in Hái ngày mode)
                 if (onToggleMode != null) {
                     Column(
-                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                        verticalArrangement = Arrangement.spacedBy(3.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
-                        Text(
-                            text = t("hint_switch_mode"),
-                            fontFamily = CornerNookFonts.Body,
-                            fontWeight = FontWeight.Medium,
-                            fontSize = 10.sp,
-                            lineHeight = 10.sp,
-                            color = CN.secondary,
-                            maxLines = 1,
-                            softWrap = false,
-                        )
+                        Box(
+                            modifier = Modifier.height(topLabelBandH),
+                            contentAlignment = Alignment.BottomCenter,
+                        ) {
+                            Text(
+                                text = t("hint_switch_mode"),
+                                fontFamily = CornerNookFonts.Body,
+                                fontWeight = FontWeight.Medium,
+                                fontSize = 6.5.sp,
+                                lineHeight = 7.5.sp,
+                                letterSpacing = (-0.15).sp,
+                                color = CN.secondary,
+                                maxLines = 1,
+                                softWrap = false,
+                            )
+                        }
                         Row(
                             modifier = Modifier
+                                .height(34.dp)
                                 .clip(CircleShape)
                                 .background(CN.well)
                                 .padding(4.dp),
@@ -1780,20 +1797,20 @@ fun TodayLamCongPage(
                             val khoanActive = haiMode != "ngay"
                             Box(
                                 modifier = Modifier
+                                    .size(26.dp)
                                     .clip(CircleShape)
                                     .background(if (khoanActive) CN.ink else Color.Transparent)
-                                    .clickable { if (haiMode == "ngay") onToggleMode() }
-                                    .padding(6.dp),
+                                    .clickable { if (haiMode == "ngay") onToggleMode() },
                                 contentAlignment = Alignment.Center,
                             ) {
                                 IcoBox(size = 14.dp, tint = if (khoanActive) CN.surface else CN.tertiary)
                             }
                             Box(
                                 modifier = Modifier
+                                    .size(26.dp)
                                     .clip(CircleShape)
                                     .background(if (!khoanActive) CN.ink else Color.Transparent)
-                                    .clickable { if (haiMode != "ngay") onToggleMode() }
-                                    .padding(6.dp),
+                                    .clickable { if (haiMode != "ngay") onToggleMode() },
                                 contentAlignment = Alignment.Center,
                             ) {
                                 IcoLich(size = 14.dp, tint = if (!khoanActive) CN.surface else CN.tertiary)
@@ -1803,25 +1820,33 @@ fun TodayLamCongPage(
                 }
 
                 // Salary pill
-                val rightLabelMaxW = if (onToggleMode != null) 62.dp else 74.dp
-                val pillPadH = if (onToggleMode != null) 8.dp else 12.dp
+                val rightLabelMaxW = if (onToggleMode != null) 58.dp else 72.dp
+                val pillPadH = if (onToggleMode != null) 8.dp else 11.dp
                 Column(
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                    verticalArrangement = Arrangement.spacedBy(3.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    Text(
-                        text = t("hint_lc_salary"),
-                        fontFamily = CornerNookFonts.Body,
-                        fontWeight = FontWeight.Medium,
-                        fontSize = 7.5.sp,
-                        lineHeight = 8.5.sp,
-                        color = CN.secondary,
-                        textAlign = TextAlign.Center,
-                        maxLines = 3,
-                        modifier = Modifier.widthIn(max = rightLabelMaxW),
-                    )
+                    Box(
+                        modifier = Modifier
+                            .height(topLabelBandH)
+                            .widthIn(max = rightLabelMaxW),
+                        contentAlignment = Alignment.BottomCenter,
+                    ) {
+                        Text(
+                            text = t("hint_lc_salary"),
+                            fontFamily = CornerNookFonts.Body,
+                            fontWeight = FontWeight.Medium,
+                            fontSize = 6.2.sp,
+                            lineHeight = 7.2.sp,
+                            letterSpacing = (-0.15).sp,
+                            color = CN.secondary,
+                            textAlign = TextAlign.Center,
+                            maxLines = 2,
+                        )
+                    }
                     Row(
                         modifier = Modifier
+                            .height(34.dp)
                             .clip(CircleShape)
                             .background(CN.surface)
                             .clickable {
@@ -1829,7 +1854,7 @@ fun TodayLamCongPage(
                                 showCustomSalaryInput = false
                                 customSalaryVal = ""
                             }
-                            .padding(horizontal = pillPadH, vertical = 8.dp),
+                            .padding(horizontal = pillPadH),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(3.dp),
                     ) {
@@ -1840,28 +1865,37 @@ fun TodayLamCongPage(
                             fontWeight = FontWeight.Bold,
                             fontSize = 11.5.sp,
                             color = CN.ink,
+                            maxLines = 1,
                         )
                     }
                 }
 
                 // Overtime rate pill
                 Column(
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                    verticalArrangement = Arrangement.spacedBy(3.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    Text(
-                        text = t("hint_lc_overtime_rate"),
-                        fontFamily = CornerNookFonts.Body,
-                        fontWeight = FontWeight.Medium,
-                        fontSize = 7.5.sp,
-                        lineHeight = 8.5.sp,
-                        color = CN.secondary,
-                        textAlign = TextAlign.Center,
-                        maxLines = 3,
-                        modifier = Modifier.widthIn(max = rightLabelMaxW),
-                    )
                     Box(
                         modifier = Modifier
+                            .height(topLabelBandH)
+                            .widthIn(max = rightLabelMaxW),
+                        contentAlignment = Alignment.BottomCenter,
+                    ) {
+                        Text(
+                            text = t("hint_lc_overtime_rate"),
+                            fontFamily = CornerNookFonts.Body,
+                            fontWeight = FontWeight.Medium,
+                            fontSize = 6.2.sp,
+                            lineHeight = 7.2.sp,
+                            letterSpacing = (-0.15).sp,
+                            color = CN.secondary,
+                            textAlign = TextAlign.Center,
+                            maxLines = 2,
+                        )
+                    }
+                    Box(
+                        modifier = Modifier
+                            .height(34.dp)
                             .clip(CircleShape)
                             .background(CN.surface)
                             .clickable {
@@ -1869,7 +1903,7 @@ fun TodayLamCongPage(
                                 showCustomRateInput = false
                                 customRateVal = ""
                             }
-                            .padding(horizontal = pillPadH, vertical = 8.dp),
+                            .padding(horizontal = pillPadH),
                         contentAlignment = Alignment.Center,
                     ) {
                         Text(
@@ -1878,35 +1912,44 @@ fun TodayLamCongPage(
                             fontWeight = FontWeight.Bold,
                             fontSize = 11.5.sp,
                             color = CN.ink,
+                            maxLines = 1,
                         )
                     }
                 }
 
                 // Gear menu button
                 Column(
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                    verticalArrangement = Arrangement.spacedBy(3.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    Text(
-                        text = t("hint_reset"),
-                        fontFamily = CornerNookFonts.Body,
-                        fontWeight = FontWeight.Medium,
-                        fontSize = 7.5.sp,
-                        lineHeight = 8.5.sp,
-                        color = CN.secondary,
-                        textAlign = TextAlign.Center,
-                        maxLines = 2,
-                        modifier = Modifier.widthIn(max = 46.dp),
-                    )
                     Box(
                         modifier = Modifier
-                            .size(36.dp)
+                            .height(topLabelBandH)
+                            .widthIn(max = 42.dp),
+                        contentAlignment = Alignment.BottomCenter,
+                    ) {
+                        Text(
+                            text = t("hint_reset"),
+                            fontFamily = CornerNookFonts.Body,
+                            fontWeight = FontWeight.Medium,
+                            fontSize = 6.2.sp,
+                            lineHeight = 7.2.sp,
+                            letterSpacing = (-0.15).sp,
+                            color = CN.secondary,
+                            textAlign = TextAlign.Center,
+                            maxLines = 1,
+                            softWrap = false,
+                        )
+                    }
+                    Box(
+                        modifier = Modifier
+                            .size(34.dp)
                             .clip(CircleShape)
                             .background(CN.well)
                             .clickable { showOtMenu = !showOtMenu },
                         contentAlignment = Alignment.Center,
                     ) {
-                        IcoGear(size = 16.dp, tint = CN.ink)
+                        IcoGear(size = 15.dp, tint = CN.ink)
                     }
                 }
             }

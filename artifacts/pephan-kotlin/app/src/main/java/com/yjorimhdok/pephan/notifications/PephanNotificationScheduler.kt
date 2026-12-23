@@ -333,6 +333,76 @@ object PephanNotificationScheduler {
         return target.timeInMillis
     }
 
+    fun isLamCongEnabled(prefs: SharedPreferences): Boolean =
+        prefs.getBoolean(notifKeys.lamCongEnabled, false)
+
+    fun isAutoAbsentEnabled(prefs: SharedPreferences): Boolean =
+        prefs.getBoolean(notifKeys.autoAbsentEnabled, false)
+
+    fun isRankingEnabled(prefs: SharedPreferences): Boolean =
+        prefs.getBoolean(notifKeys.rankingEnabled, false)
+
+    fun isHarvestUpdatesEnabled(prefs: SharedPreferences): Boolean =
+        prefs.getBoolean(notifKeys.harvestUpdatesEnabled, false)
+
+    fun setLamCongEnabled(context: Context, enabled: Boolean) {
+        val appCtx = context.applicationContext
+        prefs(appCtx).edit().putBoolean(notifKeys.lamCongEnabled, enabled).apply()
+        if (enabled) {
+            ensureChannels(appCtx)
+        } else {
+            try {
+                NotificationManagerCompat.from(appCtx).cancel(NOTIF_ID_ATTENDANCE)
+            } catch (_: Throwable) {
+            }
+        }
+        scheduleDailyLamCongReminder(appCtx)
+    }
+
+    fun setAutoAbsentEnabled(context: Context, enabled: Boolean) {
+        val appCtx = context.applicationContext
+        val editor = prefs(appCtx).edit().putBoolean(notifKeys.autoAbsentEnabled, enabled)
+        if (enabled) {
+            // Avoid retroactively marking earlier days absent when the user newly enables this toggle
+            editor.putString(notifKeys.autoAbsentStartDate, todayKey())
+        }
+        editor.apply()
+        if (enabled) {
+            ensureChannels(appCtx)
+        } else {
+            try {
+                NotificationManagerCompat.from(appCtx).cancel(NOTIF_ID_AUTO_ABSENT)
+            } catch (_: Throwable) {
+            }
+        }
+        scheduleDailyAutoAbsentCheck(appCtx)
+    }
+
+    fun setRankingEnabled(context: Context, enabled: Boolean) {
+        val appCtx = context.applicationContext
+        prefs(appCtx).edit().putBoolean(notifKeys.rankingEnabled, enabled).apply()
+        if (enabled) {
+            ensureChannels(appCtx)
+        } else {
+            cancelRankingAlarm(appCtx)
+            try {
+                NotificationManagerCompat.from(appCtx).cancel(NOTIF_ID_RANKING)
+            } catch (_: Throwable) {
+            }
+        }
+    }
+
+    fun setHarvestUpdatesEnabled(prefs: SharedPreferences, enabled: Boolean) {
+        prefs.edit().putBoolean(notifKeys.harvestUpdatesEnabled, enabled).apply()
+    }
+
+    fun cancelRankingAlarm(context: Context) {
+        val appCtx = context.applicationContext
+        val am = appCtx.getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return
+        val pi = receiverPendingIntent(appCtx, RC_RANKING_30M, ACTION_HAI_KHOAN_RANKING_DUE)
+        am.cancel(pi)
+    }
+
     fun initialize(context: Context) {
         val appCtx = context.applicationContext
         val p = prefs(appCtx)
@@ -342,6 +412,9 @@ object PephanNotificationScheduler {
         ensureChannels(appCtx)
         scheduleDailyLamCongReminder(appCtx)
         scheduleDailyAutoAbsentCheck(appCtx)
+        if (!isRankingEnabled(p)) {
+            cancelRankingAlarm(appCtx)
+        }
         autoMarkMissedLamCongDays(appCtx, includeToday = false)
     }
 
@@ -350,7 +423,7 @@ object PephanNotificationScheduler {
         val p = prefs(appCtx)
         val am = appCtx.getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return
         val pi = receiverPendingIntent(appCtx, RC_DAILY_REMINDER, ACTION_DAILY_LAM_CONG_REMINDER)
-        val enabled = p.getBoolean(notifKeys.lamCongEnabled, true)
+        val enabled = isLamCongEnabled(p)
         if (!enabled) {
             am.cancel(pi)
             return
@@ -365,7 +438,7 @@ object PephanNotificationScheduler {
         val p = prefs(appCtx)
         val am = appCtx.getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return
         val pi = receiverPendingIntent(appCtx, RC_AUTO_ABSENT, ACTION_AUTO_MARK_ABSENT)
-        val enabled = p.getBoolean(notifKeys.autoAbsentEnabled, true)
+        val enabled = isAutoAbsentEnabled(p)
         if (!enabled) {
             am.cancel(pi)
             return
@@ -376,7 +449,7 @@ object PephanNotificationScheduler {
     fun autoMarkMissedLamCongDays(context: Context, includeToday: Boolean): List<String> {
         val appCtx = context.applicationContext
         val p = prefs(appCtx)
-        if (!p.getBoolean(notifKeys.autoAbsentEnabled, true)) return emptyList()
+        if (!isAutoAbsentEnabled(p)) return emptyList()
         if (activeAttendanceTarget(p) == null) return emptyList()
 
         val fmt = SimpleDateFormat("yyyy-MM-dd", Locale.US)
@@ -420,6 +493,7 @@ object PephanNotificationScheduler {
 
     fun postLamCongAttendanceNotification(context: Context, dateStr: String = todayKey()) {
         val appCtx = context.applicationContext
+        if (!isLamCongEnabled(prefs(appCtx))) return
         ensureChannels(appCtx)
         if (!canPostNotifications(appCtx)) return
 
@@ -564,6 +638,10 @@ object PephanNotificationScheduler {
     ) {
         val appCtx = context.applicationContext
         val p = prefs(appCtx)
+        if (!isRankingEnabled(p)) {
+            cancelRankingAlarm(appCtx)
+            return
+        }
         val normalizedJob = jobType?.takeIf { it.isNotEmpty() } ?: "hai_ca_phe"
         if (normalizedJob == "lam_cong") return
 
@@ -589,6 +667,7 @@ object PephanNotificationScheduler {
     fun postHaiKhoanRankingNotification(context: Context, overrideDate: String? = null) {
         val appCtx = context.applicationContext
         val p = prefs(appCtx)
+        if (!isRankingEnabled(p)) return
         ensureChannels(appCtx)
         if (!canPostNotifications(appCtx)) return
 

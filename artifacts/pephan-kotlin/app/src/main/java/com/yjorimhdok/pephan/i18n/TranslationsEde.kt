@@ -915,6 +915,17 @@ internal object TranslationsEde {
         m["bubble_events_pre"] = "Ih mâo "
         m["bubble_events_suf"] = " klei hưn mrâo"
         m["bubble_tap"] = "Tit čiăng kơ čiăng dlăng →"
+        m["notif_settings_title"] = "Hưn"
+        m["notif_settings_sub"] = "Jih jang mphŭn pă — hưn man ih pơk"
+        m["notif_opt_ranking_title"] = "Hưn dăp rêñ (30 minit)"
+        m["notif_opt_ranking_sub"] = "Hưn anăn tal sa / dua / klăp êdei 30 minit"
+        m["notif_opt_lamcong_title"] = "Mñă čăm kông Mă bruă hruê"
+        m["notif_opt_lamcong_sub"] = "Hưn čăm kông / pơdơi / đĭ ka: 18:00"
+        m["notif_opt_auto_absent_title"] = "Pô̆ čhi pơdơi tluôn hruê"
+        m["notif_opt_auto_absent_sub"] = "Pô̆ čhi pơdơi tơdah ka čăm kông (23:55)"
+        m["notif_opt_harvest_title"] = "Hưn pĕ kphê / tiu hlăk"
+        m["notif_opt_harvest_sub"] = "Hưn ênoh pĕ tơdah pơk app"
+        m["notif_perm_hint"] = "Pơk leh — tơdah ka mâo hriăm quyền, bơk hlăm cài đặt máy."
 
         // Tour
         m["tour_skip"] = "Čhuang êgao"
