@@ -78,7 +78,9 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.zIndex
 import com.yjorimhdok.pephan.components.PinDialog
 import com.yjorimhdok.pephan.components.PinDialogFlow
-import com.yjorimhdok.pephan.components.icons.IcoAlertCircle
+import com.yjorimhdok.pephan.components.cornernook.PephanLogoMark
+import com.yjorimhdok.pephan.components.cornernook.PephanLogoVariant
+import com.yjorimhdok.pephan.theme.CNMotion
 import com.yjorimhdok.pephan.components.icons.IcoCart
 import com.yjorimhdok.pephan.components.icons.IcoCheck
 import com.yjorimhdok.pephan.components.icons.IcoClose
@@ -1701,8 +1703,10 @@ fun AdvancesPage(
         // Validation Toast
         AnimatedVisibility(
             visible = validationMsg != null,
-            enter = fadeIn(tween(150)) + slideInVertically { 20 },
-            exit = fadeOut(tween(150)) + slideOutVertically { 20 },
+            enter = fadeIn(tween(240, easing = CNMotion.EaseOutExpo)) +
+                slideInVertically(CNMotion.OffsetSpring) { 24 },
+            exit = fadeOut(tween(180, easing = CNMotion.EaseOutSoft)) +
+                slideOutVertically(tween(200, easing = CNMotion.EaseOutSoft)) { 20 },
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .padding(bottom = 156.dp, start = 20.dp, end = 20.dp)
@@ -1713,11 +1717,11 @@ fun AdvancesPage(
                     .shadow(CN.dockShadowElevation, CircleShape, ambientColor = CN.dockShadow, spotColor = CN.dockShadow)
                     .clip(CircleShape)
                     .background(CN.accent)
-                    .padding(horizontal = 20.dp, vertical = 10.dp),
+                    .padding(horizontal = 18.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                IcoAlertCircle(size = 16.dp, tint = Color.White)
+                PephanLogoMark(size = 20.dp, variant = PephanLogoVariant.Light)
                 Text(
                     text = validationMsg.orEmpty(),
                     color = Color.White,

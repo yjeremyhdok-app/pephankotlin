@@ -70,7 +70,9 @@ import com.yjorimhdok.pephan.components.PinDialog
 import com.yjorimhdok.pephan.components.PinDialogFlow
 import com.yjorimhdok.pephan.components.SwitchFAB
 import com.yjorimhdok.pephan.components.TeamRankingCard
-import com.yjorimhdok.pephan.components.icons.IcoAlertCircle
+import com.yjorimhdok.pephan.components.cornernook.PephanLogoMark
+import com.yjorimhdok.pephan.components.cornernook.PephanLogoVariant
+import com.yjorimhdok.pephan.theme.CNMotion
 import com.yjorimhdok.pephan.components.icons.IcoBox
 import com.yjorimhdok.pephan.components.icons.IcoCaPheLogo
 import com.yjorimhdok.pephan.components.icons.IcoDollar
@@ -1101,7 +1103,7 @@ private fun HaiKhoanPage(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    IcoAlertCircle(size = 16.dp, tint = CN.accent)
+                    PephanLogoMark(size = 20.dp, variant = PephanLogoVariant.Dark)
                     Text(
                         text = if (workerId == null) t(if (isCustomJob) "warn_need_worker_khoan" else "warn_need_worker_hai") else t("warn_need_garden"),
                         color = CN.accent,
@@ -1124,7 +1126,7 @@ private fun HaiKhoanPage(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    IcoAlertCircle(size = 16.dp, tint = CN.accent)
+                    PephanLogoMark(size = 20.dp, variant = PephanLogoVariant.Dark)
                     Text(
                         text = buildAnnotatedString {
                             append("${t("day_num")} $dayNum ${t("dup_warn_body_mid")} ")
@@ -1365,7 +1367,7 @@ private fun HaiKhoanPage(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(4.dp),
                             ) {
-                                IcoAlertCircle(size = 12.dp, tint = CN.accent)
+                                PephanLogoMark(size = 14.dp, variant = PephanLogoVariant.Dark)
                                 Text(t("calc_type_choose_btn"), color = CN.accent, fontSize = 11.sp, fontWeight = FontWeight.Bold, fontFamily = CN.fontRounded)
                             }
                         }
@@ -1510,7 +1512,7 @@ private fun HaiKhoanPage(
                                     .background(CN.accentSoft),
                                 contentAlignment = Alignment.Center,
                             ) {
-                                IcoAlertCircle(size = 28.dp, tint = CN.accent)
+                                PephanLogoMark(size = 34.dp, variant = PephanLogoVariant.Dark)
                             }
                             Text(t("calc_type_required"), color = CN.text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, fontFamily = CN.fontBody, textAlign = TextAlign.Center)
                             Box(
@@ -2030,8 +2032,10 @@ fun TodayPage(
         ) {
             AnimatedVisibility(
                 visible = modeToast != null,
-                enter = fadeIn(tween(180)) + slideInVertically(tween(180)) { 30 },
-                exit = fadeOut(tween(180)) + slideOutVertically(tween(180)) { 30 },
+                enter = fadeIn(tween(240, easing = CNMotion.EaseOutExpo)) +
+                    slideInVertically(CNMotion.OffsetSpring) { 30 },
+                exit = fadeOut(tween(180, easing = CNMotion.EaseOutSoft)) +
+                    slideOutVertically(tween(200, easing = CNMotion.EaseOutSoft)) { 24 },
             ) {
                 Row(
                     modifier = Modifier

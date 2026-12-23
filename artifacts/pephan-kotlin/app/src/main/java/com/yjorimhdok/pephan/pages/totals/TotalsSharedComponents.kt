@@ -62,7 +62,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import com.yjorimhdok.pephan.components.icons.IcoAlertCircle
+import com.yjorimhdok.pephan.components.cornernook.PephanLogoMark
+import com.yjorimhdok.pephan.components.cornernook.PephanLogoVariant
 import com.yjorimhdok.pephan.components.icons.IcoCart
 import com.yjorimhdok.pephan.components.icons.IconTinhTong
 import com.yjorimhdok.pephan.components.rememberAvatarBitmap
@@ -222,7 +223,7 @@ internal fun TotalsValidationToast(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            IcoAlertCircle(modifier = Modifier.size(16.dp), tint = CN.accent)
+            PephanLogoMark(size = 18.dp, variant = PephanLogoVariant.Light)
             Text(
                 text = message,
                 color = CN.surface,

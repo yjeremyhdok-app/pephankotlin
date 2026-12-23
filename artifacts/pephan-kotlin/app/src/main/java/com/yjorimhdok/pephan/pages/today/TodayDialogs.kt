@@ -72,7 +72,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import com.yjorimhdok.pephan.components.icons.IcoAlertCircle
+import com.yjorimhdok.pephan.components.cornernook.PephanLogoMark
+import com.yjorimhdok.pephan.components.cornernook.PephanLogoVariant
 import com.yjorimhdok.pephan.components.icons.IcoBox
 import com.yjorimhdok.pephan.components.icons.IcoCaPheLogo
 import com.yjorimhdok.pephan.components.icons.IcoClose
@@ -1373,7 +1374,7 @@ fun TodayDupWarnDialog(
                             .background(CN.accentSoft),
                         contentAlignment = Alignment.Center,
                     ) {
-                        IcoAlertCircle(size = 20.dp, tint = CN.accent)
+                        PephanLogoMark(size = 24.dp, variant = PephanLogoVariant.Dark)
                     }
                     Column {
                         Text(t("dup_warn_title"), color = CN.ink, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, fontFamily = CN.fontRounded)

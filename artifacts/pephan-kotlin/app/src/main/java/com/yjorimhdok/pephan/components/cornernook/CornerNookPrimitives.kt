@@ -50,6 +50,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.yjorimhdok.pephan.theme.CN
+import com.yjorimhdok.pephan.theme.CNMotion
 import com.yjorimhdok.pephan.theme.getAvatarPastel
 import com.yjorimhdok.pephan.theme.getInitials
 import kotlin.math.max
@@ -170,8 +171,8 @@ fun NookInkCard(
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
     val scale by animateFloatAsState(
-        targetValue = if (onClick != null && isPressed) 0.985f else 1f,
-        animationSpec = tween(durationMillis = 120),
+        targetValue = if (onClick != null && isPressed) 0.975f else 1f,
+        animationSpec = CNMotion.PressSpring,
         label = "NookInkCardScale",
     )
 
@@ -240,7 +241,10 @@ fun NookInkCard(
             .then(
                 if (onClick != null) {
                     Modifier
-                        .scale(scale)
+                        .graphicsLayer {
+                            scaleX = scale
+                            scaleY = scale
+                        }
                         .clickable(
                             interactionSource = interactionSource,
                             indication = null,
@@ -327,15 +331,15 @@ fun NookRankingBar(
     val pctTarget = (ratio * 100f).roundToInt().coerceIn(4, 100) / 100f
     val pct by animateFloatAsState(
         targetValue = pctTarget,
-        animationSpec = tween(durationMillis = 300),
+        animationSpec = tween(durationMillis = 460, easing = CNMotion.EaseOutExpo),
         label = "NookRankingBarWidth",
     )
 
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
     val scale by animateFloatAsState(
-        targetValue = if (onClick != null && isPressed) 0.985f else 1f,
-        animationSpec = tween(durationMillis = 120),
+        targetValue = if (onClick != null && isPressed) 0.975f else 1f,
+        animationSpec = CNMotion.PressSpring,
         label = "NookRankingBarScale",
     )
 
@@ -345,7 +349,10 @@ fun NookRankingBar(
             .then(
                 if (onClick != null) {
                     Modifier
-                        .scale(scale)
+                        .graphicsLayer {
+                            scaleX = scale
+                            scaleY = scale
+                        }
                         .clickable(
                             interactionSource = interactionSource,
                             indication = null,
@@ -439,15 +446,18 @@ fun NookCircleButton(
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
     val scale by animateFloatAsState(
-        targetValue = if (enabled && isPressed) 0.95f else 1f,
-        animationSpec = tween(durationMillis = 100),
+        targetValue = if (enabled && isPressed) 0.91f else 1f,
+        animationSpec = CNMotion.PressSpring,
         label = "NookCircleButtonScale",
     )
 
     Box(
         modifier = modifier
             .size(size)
-            .scale(scale)
+            .graphicsLayer {
+                scaleX = scale
+                scaleY = scale
+            }
             .clip(CircleShape)
             .background(bg)
             .clickable(

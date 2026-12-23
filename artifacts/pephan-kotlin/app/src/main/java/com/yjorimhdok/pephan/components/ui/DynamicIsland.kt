@@ -2,6 +2,7 @@ package com.yjorimhdok.pephan.components.ui
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
@@ -39,8 +40,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
+import com.yjorimhdok.pephan.components.cornernook.PephanLogoMark
+import com.yjorimhdok.pephan.components.cornernook.PephanLogoVariant
 import com.yjorimhdok.pephan.lib.SoundEngine
 import com.yjorimhdok.pephan.theme.CN
+import com.yjorimhdok.pephan.theme.CNMotion
 import kotlinx.coroutines.delay
 
 /**
@@ -99,12 +103,12 @@ fun DynamicIslandProvider(
 
             AnimatedVisibility(
                 visible = controller.visible,
-                enter = fadeIn(spring(dampingRatio = 0.78f, stiffness = 320f)) +
-                    slideInVertically(spring(dampingRatio = 0.78f, stiffness = 320f)) { -it } +
-                    scaleIn(spring(dampingRatio = 0.78f, stiffness = 320f), initialScale = 0.92f),
-                exit = fadeOut(spring(dampingRatio = 0.78f, stiffness = 320f)) +
-                    slideOutVertically(spring(dampingRatio = 0.78f, stiffness = 320f)) { -it } +
-                    scaleOut(spring(dampingRatio = 0.78f, stiffness = 320f), targetScale = 0.92f),
+                enter = fadeIn(tween(260, easing = CNMotion.EaseOutExpo)) +
+                    slideInVertically(CNMotion.OffsetSpring) { -it } +
+                    scaleIn(tween(300, easing = CNMotion.EaseOutExpo), initialScale = 0.90f),
+                exit = fadeOut(tween(180, easing = CNMotion.EaseOutSoft)) +
+                    slideOutVertically(tween(220, easing = CNMotion.EaseOutSoft)) { -it } +
+                    scaleOut(tween(200, easing = CNMotion.EaseOutSoft), targetScale = 0.92f),
                 modifier = Modifier
                     .align(Alignment.TopCenter)
                     .statusBarsPadding()
@@ -130,8 +134,10 @@ fun DynamicIslandProvider(
                     val ic = controller.icon
                     if (ic != null) {
                         ic()
-                        Spacer(Modifier.width(8.dp))
+                    } else {
+                        PephanLogoMark(size = 18.dp, variant = PephanLogoVariant.Light)
                     }
+                    Spacer(Modifier.width(8.dp))
                     Text(
                         text = controller.message,
                         color = CN.cardInkFg,

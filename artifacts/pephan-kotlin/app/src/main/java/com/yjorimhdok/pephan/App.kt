@@ -4,6 +4,16 @@ import android.content.Intent
 import android.content.SharedPreferences
 import android.graphics.Bitmap
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
@@ -63,6 +73,7 @@ import com.yjorimhdok.pephan.pages.SettingsPage
 import com.yjorimhdok.pephan.pages.TodayPage
 import com.yjorimhdok.pephan.pages.TotalsPage
 import com.yjorimhdok.pephan.pages.TranslationAdminPage
+import com.yjorimhdok.pephan.theme.CNMotion
 
 /**
  * Port 1:1 từ: artifacts/pephan/src/App.tsx
@@ -345,7 +356,19 @@ private fun PephanRouter(
             )
         },
     ) {
-        when (currentRoute) {
+        AnimatedContent(
+            targetState = currentRoute,
+            transitionSpec = {
+                val enter = fadeIn(tween(260, easing = CNMotion.EaseOutExpo)) +
+                    slideInVertically(tween(280, easing = CNMotion.EaseOutExpo)) { (it * 0.025f).toInt() } +
+                    scaleIn(tween(280, easing = CNMotion.EaseOutExpo), initialScale = 0.988f)
+                val exit = fadeOut(tween(150, easing = CNMotion.EaseOutSoft)) +
+                    scaleOut(tween(150, easing = CNMotion.EaseOutSoft), targetScale = 0.992f)
+                (enter togetherWith exit).using(SizeTransform(clip = false))
+            },
+            label = "app_route_transition",
+        ) { route ->
+        when (route) {
             "/", "/index.html" -> TodayPage(
                 prefs = prefs,
                 sound = sound,
@@ -457,6 +480,7 @@ private fun PephanRouter(
                 onBack = goBack,
             )
             else -> NotFound()
+        }
         }
     }
 }

@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -62,6 +63,7 @@ import com.yjorimhdok.pephan.components.icons.IconLichSu
 import com.yjorimhdok.pephan.components.icons.IconNguoi
 import com.yjorimhdok.pephan.components.icons.IconTinhTong
 import com.yjorimhdok.pephan.components.ui.AnimatedCounter
+import com.yjorimhdok.pephan.components.ui.AutoFitText
 import com.yjorimhdok.pephan.hooks.DayStatus
 import com.yjorimhdok.pephan.hooks.calcDayIncome
 import com.yjorimhdok.pephan.hooks.useAppState
@@ -559,35 +561,38 @@ internal fun LamCongTotals(
             }
         }
 
-        // Actions row + full-width deduct buttons (no ellipsis truncation)
+        // Compact 2-row action & deduct grid (auto-shrinking text, zero ellipsis)
         Column(
             modifier = Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
+            // Row 1: In | Thống kê | Trừ ngày đã lấy tiền
             Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(IntrinsicSize.Min),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                Box(modifier = Modifier.weight(1f)) {
+                Box(modifier = Modifier.weight(0.84f).fillMaxHeight()) {
                     GuestGate(feature = "In phiếu", inline = true) {
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
+                                .fillMaxHeight()
+                                .heightIn(min = 38.dp)
                                 .clip(CircleShape)
                                 .background(CN.ink)
                                 .clickable { showPrintDialog = true }
-                                .padding(horizontal = 10.dp, vertical = 10.dp),
+                                .padding(horizontal = 8.dp, vertical = 7.dp),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(5.dp, Alignment.CenterHorizontally),
+                            horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally),
                         ) {
-                            IcoPrint(modifier = Modifier.size(14.dp), tint = CN.surface)
-                            Text(
-                                t("print_btn"),
+                            IcoPrint(modifier = Modifier.size(13.dp), tint = CN.surface)
+                            AutoFitText(
+                                text = t("print_btn"),
                                 color = CN.surface,
-                                fontFamily = CN.fontRounded,
-                                fontWeight = FontWeight.ExtraBold,
-                                fontSize = 12.sp,
-                                textAlign = TextAlign.Center,
+                                maxFontSize = 11.5.sp,
+                                minFontSize = 7.5.sp,
                                 maxLines = 2,
                             )
                         }
@@ -595,107 +600,116 @@ internal fun LamCongTotals(
                 }
                 Row(
                     modifier = Modifier
-                        .weight(1f)
+                        .weight(0.96f)
+                        .fillMaxHeight()
+                        .heightIn(min = 38.dp)
                         .clip(CircleShape)
                         .background(CN.surface)
                         .clickable { showStatsDialog = true }
-                        .padding(horizontal = 10.dp, vertical = 10.dp),
+                        .padding(horizontal = 8.dp, vertical = 7.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(5.dp, Alignment.CenterHorizontally),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally),
                 ) {
-                    IconTinhTong(modifier = Modifier.size(14.dp), tint = CN.ink)
-                    Text(
-                        t("stats_btn"),
+                    IconTinhTong(modifier = Modifier.size(13.dp), tint = CN.ink)
+                    AutoFitText(
+                        text = t("stats_btn"),
                         color = CN.ink,
-                        fontFamily = CN.fontRounded,
-                        fontWeight = FontWeight.ExtraBold,
-                        fontSize = 12.sp,
-                        textAlign = TextAlign.Center,
+                        maxFontSize = 11.5.sp,
+                        minFontSize = 7.5.sp,
                         maxLines = 2,
                     )
                 }
                 Row(
                     modifier = Modifier
-                        .weight(1f)
+                        .weight(1.42f)
+                        .fillMaxHeight()
+                        .heightIn(min = 38.dp)
+                        .clip(RoundedCornerShape(20.dp))
+                        .background(CN.surface)
+                        .clickable { showDayDeductDialog = true }
+                        .padding(horizontal = 9.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    IconLich(modifier = Modifier.size(13.dp), tint = CN.ink)
+                    AutoFitText(
+                        text = t("deduct_day_btn"),
+                        color = CN.ink,
+                        fontWeight = FontWeight.Bold,
+                        maxFontSize = 11.sp,
+                        minFontSize = 7.sp,
+                        maxLines = 2,
+                        textAlign = TextAlign.Start,
+                        modifier = Modifier.weight(1f),
+                    )
+                    if (deductedDayKeys.isNotEmpty()) {
+                        Text("-${totalsFormatVnd(dayDeductTotal)}đ", color = CN.accent, fontWeight = FontWeight.ExtraBold, fontSize = 9.5.sp, maxLines = 1)
+                    } else if (workedEntries.isNotEmpty()) {
+                        Text("${workedEntries.size}", color = CN.tertiary, fontWeight = FontWeight.SemiBold, fontSize = 10.5.sp, maxLines = 1)
+                    }
+                    TotalsChevronRightIcon(12.dp, CN.tertiary)
+                }
+            }
+
+            // Row 2: Hạng | Trừ tiền ứng
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(IntrinsicSize.Min),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Row(
+                    modifier = Modifier
+                        .weight(1.80f)
+                        .fillMaxHeight()
+                        .heightIn(min = 38.dp)
                         .clip(CircleShape)
                         .background(CN.surface)
                         .clickable { showRankingDialog = true }
-                        .padding(horizontal = 10.dp, vertical = 10.dp),
+                        .padding(horizontal = 10.dp, vertical = 7.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(5.dp, Alignment.CenterHorizontally),
                 ) {
-                    IcoTrophy(modifier = Modifier.size(14.dp), tint = CN.accent)
-                    Text(
-                        t("ranking_btn"),
+                    IcoTrophy(modifier = Modifier.size(13.dp), tint = CN.accent)
+                    AutoFitText(
+                        text = t("ranking_btn"),
                         color = CN.ink,
-                        fontFamily = CN.fontRounded,
-                        fontWeight = FontWeight.ExtraBold,
-                        fontSize = 12.sp,
-                        textAlign = TextAlign.Center,
+                        maxFontSize = 11.5.sp,
+                        minFontSize = 7.5.sp,
                         maxLines = 2,
                     )
                 }
-            }
-
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(20.dp))
-                    .background(CN.surface)
-                    .clickable { showDayDeductDialog = true }
-                    .padding(horizontal = 14.dp, vertical = 12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                IconLich(modifier = Modifier.size(16.dp), tint = CN.ink)
-                Text(
-                    t("deduct_day_btn"),
-                    color = CN.ink,
-                    fontFamily = CN.fontRounded,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 13.sp,
-                    maxLines = 2,
-                    modifier = Modifier.weight(1f),
-                )
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    if (deductedDayKeys.isNotEmpty()) {
-                        Text("-${totalsFormatVnd(dayDeductTotal)} đ", color = CN.accent, fontWeight = FontWeight.ExtraBold, fontSize = 12.5.sp)
-                    } else if (workedEntries.isNotEmpty()) {
-                        Text("${workedEntries.size}", color = CN.tertiary, fontWeight = FontWeight.SemiBold, fontSize = 12.5.sp)
-                    }
-                    TotalsChevronRightIcon(16.dp, CN.tertiary)
-                }
-            }
-
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(20.dp))
-                    .background(CN.surface)
-                    .clickable { showDeductDialog = true }
-                    .padding(horizontal = 14.dp, vertical = 12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                IcoCart(modifier = Modifier.size(16.dp), tint = CN.accent)
-                Text(
-                    t("deduct_btn"),
-                    color = CN.ink,
-                    fontFamily = CN.fontRounded,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 13.sp,
-                    maxLines = 2,
-                    modifier = Modifier.weight(1f),
-                )
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                Row(
+                    modifier = Modifier
+                        .weight(1.42f)
+                        .fillMaxHeight()
+                        .heightIn(min = 38.dp)
+                        .clip(RoundedCornerShape(20.dp))
+                        .background(CN.surface)
+                        .clickable { showDeductDialog = true }
+                        .padding(horizontal = 9.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    IcoCart(modifier = Modifier.size(13.dp), tint = CN.accent)
+                    AutoFitText(
+                        text = t("deduct_btn"),
+                        color = CN.ink,
+                        fontWeight = FontWeight.Bold,
+                        maxFontSize = 11.sp,
+                        minFontSize = 7.sp,
+                        maxLines = 2,
+                        textAlign = TextAlign.Start,
+                        modifier = Modifier.weight(1f),
+                    )
                     when {
-                        selectedDeductIds.isNotEmpty() -> Text("-${totalsFormatVnd(advancesTotal)} đ", color = CN.accent, fontWeight = FontWeight.ExtraBold, fontSize = 12.5.sp)
-                        advanceItems.isNotEmpty() -> Box(Modifier.clip(CircleShape).background(CN.accentSoft).padding(horizontal = 8.dp, vertical = 2.dp)) {
-                            Text("${advanceItems.size} ${t("adv_count_found")}", color = CN.accent, fontWeight = FontWeight.ExtraBold, fontSize = 11.5.sp)
+                        selectedDeductIds.isNotEmpty() -> Text("-${totalsFormatVnd(advancesTotal)}đ", color = CN.accent, fontWeight = FontWeight.ExtraBold, fontSize = 9.5.sp, maxLines = 1)
+                        advanceItems.isNotEmpty() -> Box(Modifier.clip(CircleShape).background(CN.accentSoft).padding(horizontal = 5.dp, vertical = 2.dp)) {
+                            Text("${advanceItems.size}", color = CN.accent, fontWeight = FontWeight.ExtraBold, fontSize = 10.sp, maxLines = 1)
                         }
-                        else -> Text(t("no_advances"), color = CN.tertiary, fontSize = 12.5.sp)
+                        else -> Text(t("no_advances"), color = CN.tertiary, fontSize = 9.sp, maxLines = 1)
                     }
-                    TotalsChevronRightIcon(16.dp, CN.tertiary)
+                    TotalsChevronRightIcon(12.dp, CN.tertiary)
                 }
             }
         }

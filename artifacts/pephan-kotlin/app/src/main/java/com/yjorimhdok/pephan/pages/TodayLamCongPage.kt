@@ -96,6 +96,10 @@ import com.yjorimhdok.pephan.components.PinDialog
 import com.yjorimhdok.pephan.components.PinDialogFlow
 import com.yjorimhdok.pephan.components.SwitchFabInlineButton
 import com.yjorimhdok.pephan.components.WorkerAvatarIcon
+import com.yjorimhdok.pephan.components.cornernook.PephanLogoMark
+import com.yjorimhdok.pephan.components.cornernook.PephanLogoVariant
+import com.yjorimhdok.pephan.components.ui.AutoFitText
+import com.yjorimhdok.pephan.theme.CNMotion
 import com.yjorimhdok.pephan.components.icons.IcoAlertCircle
 import com.yjorimhdok.pephan.components.icons.IcoBox
 import com.yjorimhdok.pephan.components.icons.IcoCaPheLogo
@@ -1684,8 +1688,9 @@ fun TodayLamCongPage(
                 verticalAlignment = Alignment.Bottom,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                // Job switcher chip
+                // Job switcher chip (takes remaining width so sibling pills never move or shrink)
                 Column(
+                    modifier = Modifier.weight(1f),
                     verticalArrangement = Arrangement.spacedBy(4.dp),
                     horizontalAlignment = Alignment.Start,
                 ) {
@@ -1705,16 +1710,32 @@ fun TodayLamCongPage(
                             .clip(CircleShape)
                             .background(CN.surface)
                             .clickable { showJobDialog = true }
-                            .padding(horizontal = if (isHaiNgayMode) 12.dp else 14.dp, vertical = 8.dp),
+                            .padding(horizontal = if (isHaiNgayMode) 10.dp else 14.dp, vertical = 8.dp),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        horizontalArrangement = Arrangement.spacedBy(5.dp),
                     ) {
                         if (isHaiNgayMode) {
                             when (jobType) {
-                                "hai_ca_phe" -> IcoCaPheLogo(size = 16.dp, tint = CN.ink)
-                                "hai_tieu" -> IcoTieuLogo(size = 16.dp, tint = CN.ink)
+                                "hai_ca_phe" -> IcoCaPheLogo(size = 15.dp, tint = CN.ink)
+                                "hai_tieu" -> IcoTieuLogo(size = 15.dp, tint = CN.ink)
                                 else -> IcoCongViec(size = 14.dp, tint = CN.ink)
                             }
+                            val haiNgayJobName = when (jobType) {
+                                "hai_ca_phe" -> t("job_hai_ca_phe")
+                                "hai_tieu" -> t("job_hai_tieu")
+                                else -> t("lc_label")
+                            }
+                            AutoFitText(
+                                text = haiNgayJobName,
+                                color = CN.ink,
+                                fontFamily = CornerNookFonts.Rounded,
+                                fontWeight = FontWeight.Bold,
+                                maxFontSize = 11.5.sp,
+                                minFontSize = 7.5.sp,
+                                maxLines = 1,
+                                textAlign = TextAlign.Start,
+                                modifier = Modifier.weight(1f, fill = false),
+                            )
                         } else {
                             when (jobType) {
                                 "hai_ca_phe" -> IcoCoffee(size = 14.dp, tint = CN.ink)
@@ -1729,7 +1750,7 @@ fun TodayLamCongPage(
                                 color = CN.ink,
                             )
                         }
-                        LcChevronRight(size = 14.dp, tint = CN.tertiary)
+                        LcChevronRight(size = 13.dp, tint = CN.tertiary)
                     }
                 }
 
@@ -1780,8 +1801,6 @@ fun TodayLamCongPage(
                         }
                     }
                 }
-
-                Spacer(Modifier.weight(1f))
 
                 // Salary pill
                 Row(
@@ -1853,7 +1872,7 @@ fun TodayLamCongPage(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    IcoAlertCircle(size = 16.dp, tint = CN.accent)
+                    PephanLogoMark(size = 20.dp, variant = PephanLogoVariant.Dark)
                     Text(
                         text = if (workerId == null) t("warn_need_worker_lc") else t("warn_need_garden_lc"),
                         fontFamily = CornerNookFonts.Body,
@@ -3159,8 +3178,10 @@ fun TodayLamCongPage(
         // Validation Toast
         AnimatedVisibility(
             visible = validationMsg != null,
-            enter = fadeIn() + slideInVertically { it / 2 },
-            exit = fadeOut() + slideOutVertically { it / 2 },
+            enter = fadeIn(tween(240, easing = CNMotion.EaseOutExpo)) +
+                slideInVertically(CNMotion.OffsetSpring) { it / 2 },
+            exit = fadeOut(tween(180, easing = CNMotion.EaseOutSoft)) +
+                slideOutVertically(tween(200, easing = CNMotion.EaseOutSoft)) { it / 2 },
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .padding(bottom = 142.dp, start = 16.dp, end = 16.dp),
@@ -3174,7 +3195,7 @@ fun TodayLamCongPage(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                IcoAlertCircle(size = 16.dp, tint = CN.accent)
+                PephanLogoMark(size = 18.dp, variant = PephanLogoVariant.Light)
                 Text(
                     text = validationMsg ?: "",
                     fontFamily = CornerNookFonts.Rounded,
@@ -3942,7 +3963,7 @@ fun TodayLamCongPage(
                         .background(CN.accentSoft),
                     contentAlignment = Alignment.Center,
                 ) {
-                    IcoAlertCircle(size = 20.dp, tint = CN.accent)
+                    PephanLogoMark(size = 24.dp, variant = PephanLogoVariant.Dark)
                 }
                 Column {
                     Text(t("dup_warn_title"), fontFamily = CornerNookFonts.Rounded, fontWeight = FontWeight.ExtraBold, fontSize = 17.sp, color = CN.ink)

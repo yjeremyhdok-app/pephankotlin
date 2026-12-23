@@ -2,6 +2,7 @@ package com.yjorimhdok.pephan.components.layout
 
 import android.content.SharedPreferences
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -17,6 +18,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -65,6 +67,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -102,6 +105,7 @@ import com.yjorimhdok.pephan.components.ui.TourStepIds
 import com.yjorimhdok.pephan.components.ui.getSmartReminders
 import com.yjorimhdok.pephan.components.ui.tourStep
 import com.yjorimhdok.pephan.components.ui.useDynamicIsland
+import com.yjorimhdok.pephan.theme.CNMotion
 import com.yjorimhdok.pephan.components.ui.useNotification
 import com.yjorimhdok.pephan.hooks.AppThemeMode
 import com.yjorimhdok.pephan.hooks.useAppState
@@ -476,12 +480,12 @@ fun MobileLayout(
 
     val dockOffsetY by animateDpAsState(
         targetValue = if (tabBarVisible) 0.dp else 160.dp,
-        animationSpec = spring(dampingRatio = 28f / (2f * kotlin.math.sqrt(300f)), stiffness = 300f),
+        animationSpec = spring(dampingRatio = 0.80f, stiffness = 280f),
         label = "dock_offset",
     )
     val dockAlpha by animateFloatAsState(
         targetValue = if (tabBarVisible) 1f else 0f,
-        animationSpec = tween(durationMillis = 180),
+        animationSpec = tween(durationMillis = 240, easing = CNMotion.EaseOutExpo),
         label = "dock_alpha",
     )
 
@@ -721,13 +725,37 @@ fun MobileLayout(
             ) {
                 dockTabs.forEach { tab ->
                     val isActive = currentRoute == tab.path
+                    val tabInteraction = remember { MutableInteractionSource() }
+                    val tabPressed by tabInteraction.collectIsPressedAsState()
+                    val tabScale by animateFloatAsState(
+                        targetValue = if (tabPressed) 0.90f else 1f,
+                        animationSpec = CNMotion.PressSpring,
+                        label = "dock_tab_scale_${tab.path}",
+                    )
+                    val tabBg by animateColorAsState(
+                        targetValue = if (isActive) CN.canvas else Color.Transparent,
+                        animationSpec = tween(260, easing = CNMotion.EaseOutExpo),
+                        label = "dock_tab_bg_${tab.path}",
+                    )
+                    val tint by animateColorAsState(
+                        targetValue = if (isActive) CN.ink else CN.tertiary,
+                        animationSpec = tween(240, easing = CNMotion.EaseOutExpo),
+                        label = "dock_tab_tint_${tab.path}",
+                    )
                     val tabModifier = Modifier
                         .weight(1f)
                         .height(52.dp)
+                        .graphicsLayer {
+                            scaleX = tabScale
+                            scaleY = tabScale
+                        }
                         .then(if (tab.tour != null) Modifier.tourStep(tab.tour) else Modifier)
                         .clip(RoundedCornerShape(999.dp))
-                        .background(if (isActive) CN.canvas else Color.Transparent)
-                        .clickable { onNavigate(tab.path) }
+                        .background(tabBg)
+                        .clickable(
+                            interactionSource = tabInteraction,
+                            indication = null,
+                        ) { onNavigate(tab.path) }
                         .padding(horizontal = 4.dp)
 
                     Column(
@@ -735,7 +763,6 @@ fun MobileLayout(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterVertically),
                     ) {
-                        val tint = if (isActive) CN.ink else CN.tertiary
                         tab.icon(21.dp, tint)
                         Text(
                             text = tab.label,
@@ -752,14 +779,33 @@ fun MobileLayout(
             }
 
             // Detached 64px Ink Circular Disc (Menu) + Tomato Dot
+            val menuInteraction = remember { MutableInteractionSource() }
+            val menuPressed by menuInteraction.collectIsPressedAsState()
+            val menuScale by animateFloatAsState(
+                targetValue = if (menuPressed) 0.90f else 1f,
+                animationSpec = CNMotion.PressSpring,
+                label = "dock_menu_scale",
+            )
+            val menuBg by animateColorAsState(
+                targetValue = if (isMenuSheetOpen) CN.accent else CN.ink,
+                animationSpec = tween(240, easing = CNMotion.EaseOutExpo),
+                label = "dock_menu_bg",
+            )
             Box(modifier = Modifier.size(64.dp)) {
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
+                        .graphicsLayer {
+                            scaleX = menuScale
+                            scaleY = menuScale
+                        }
                         .shadow(elevation = CN.dockShadowElevation, shape = CircleShape)
                         .clip(CircleShape)
-                        .background(if (isMenuSheetOpen) CN.accent else CN.ink)
-                        .clickable { isMenuSheetOpen = true },
+                        .background(menuBg)
+                        .clickable(
+                            interactionSource = menuInteraction,
+                            indication = null,
+                        ) { isMenuSheetOpen = true },
                     contentAlignment = Alignment.Center,
                 ) {
                     MlLayoutGridIcon(size = 24.dp, color = CN.inkInverse, strokeWidth = 2.2f)
@@ -934,8 +980,8 @@ fun MobileLayout(
         // ── Menu Sheet ──
         AnimatedVisibility(
             visible = isMenuSheetOpen,
-            enter = fadeIn(tween(160)),
-            exit = fadeOut(tween(160)),
+            enter = fadeIn(tween(240, easing = CNMotion.EaseOutExpo)),
+            exit = fadeOut(tween(180, easing = CNMotion.EaseOutSoft)),
             modifier = Modifier
                 .fillMaxSize()
                 .zIndex(40f),
@@ -961,11 +1007,11 @@ fun MobileLayout(
             AnimatedVisibility(
                 visible = isMenuSheetOpen,
                 enter = slideInVertically(
-                    spring(dampingRatio = 28f / (2f * kotlin.math.sqrt(320f)), stiffness = 320f),
+                    CNMotion.OffsetSpring,
                     initialOffsetY = { it },
                 ),
                 exit = slideOutVertically(
-                    spring(dampingRatio = 28f / (2f * kotlin.math.sqrt(320f)), stiffness = 320f),
+                    tween(220, easing = CNMotion.EaseOutSoft),
                     targetOffsetY = { it },
                 ),
             ) {
@@ -1205,8 +1251,8 @@ fun MobileLayout(
         // ── Search Overlay ──
         AnimatedVisibility(
             visible = showSearchOverlay,
-            enter = fadeIn(tween(160)),
-            exit = fadeOut(tween(160)),
+            enter = fadeIn(tween(240, easing = CNMotion.EaseOutExpo)),
+            exit = fadeOut(tween(180, easing = CNMotion.EaseOutSoft)),
             modifier = Modifier
                 .fillMaxSize()
                 .zIndex(90f),
@@ -1225,13 +1271,13 @@ fun MobileLayout(
         AnimatedVisibility(
             visible = showSearchOverlay,
             enter = slideInVertically(
-                spring(dampingRatio = 30f / (2f * kotlin.math.sqrt(340f)), stiffness = 340f),
+                CNMotion.OffsetSpring,
                 initialOffsetY = { it / 6 },
-            ) + fadeIn(tween(160)),
+            ) + fadeIn(tween(240, easing = CNMotion.EaseOutExpo)),
             exit = slideOutVertically(
-                spring(dampingRatio = 30f / (2f * kotlin.math.sqrt(340f)), stiffness = 340f),
-                targetOffsetY = { it / 6 },
-            ) + fadeOut(tween(140)),
+                tween(200, easing = CNMotion.EaseOutSoft),
+                targetOffsetY = { it / 8 },
+            ) + fadeOut(tween(160, easing = CNMotion.EaseOutSoft)),
             modifier = Modifier
                 .fillMaxSize()
                 .zIndex(100f)

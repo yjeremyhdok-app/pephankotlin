@@ -40,8 +40,10 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
-import com.yjorimhdok.pephan.components.icons.IcoAlertCircle
+import com.yjorimhdok.pephan.components.cornernook.PephanLogoMark
+import com.yjorimhdok.pephan.components.cornernook.PephanLogoVariant
 import com.yjorimhdok.pephan.theme.CN
+import com.yjorimhdok.pephan.theme.CNMotion
 import kotlinx.coroutines.delay
 import org.json.JSONArray
 import org.json.JSONObject
@@ -418,8 +420,10 @@ fun TodayValidationToast(
     ) {
         AnimatedVisibility(
             visible = message != null,
-            enter = fadeIn(tween(180)) + slideInVertically(tween(180)) { 20 },
-            exit = fadeOut(tween(180)) + slideOutVertically(tween(180)) { 20 },
+            enter = fadeIn(tween(240, easing = CNMotion.EaseOutExpo)) +
+                slideInVertically(CNMotion.OffsetSpring) { 24 },
+            exit = fadeOut(tween(180, easing = CNMotion.EaseOutSoft)) +
+                slideOutVertically(tween(200, easing = CNMotion.EaseOutSoft)) { 20 },
         ) {
             Row(
                 modifier = Modifier
@@ -427,11 +431,11 @@ fun TodayValidationToast(
                     .shadow(CN.dockShadowElevation, RoundedCornerShape(999.dp))
                     .clip(RoundedCornerShape(999.dp))
                     .background(CN.cardInkBg)
-                    .padding(horizontal = 20.dp, vertical = 10.dp),
+                    .padding(horizontal = 18.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                IcoAlertCircle(size = 16.dp, tint = CN.accent)
+                PephanLogoMark(size = 18.dp, variant = PephanLogoVariant.Light)
                 Text(
                     text = message.orEmpty(),
                     color = CN.cardInkFg,
