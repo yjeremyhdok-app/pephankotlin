@@ -116,12 +116,12 @@ fun MenuPage(
 
     val menuItems = listOf(
         MenuItemSpec(
-            icon = { CloudIcon(size = 22.dp, color = if (autoBackupState.isLinked) CN.ink else CN.accent, strokeWidth = 2.1f) },
+            icon = { CloudIcon(size = 22.dp, color = if (driveState.isSignedIn) Color(0xFF16A34A) else CN.accent, strokeWidth = 2.1f) },
             label = "Sao lưu Google Drive",
-            subtitle = if (autoBackupState.isLinked && !autoBackupState.fileName.isNullOrBlank()) {
-                "Tự đồng bộ: ${autoBackupState.fileName}"
+            subtitle = if (driveState.isSignedIn && driveState.account != null) {
+                "Đã kết nối: ${driveState.account.email}"
             } else {
-                "Tự động sao lưu qua Android"
+                "Kết nối để tự động sao lưu"
             },
             path = "/app-settings",
         ),
@@ -210,10 +210,10 @@ fun MenuPage(
                 )
                 Spacer(Modifier.height(4.dp))
                 Text(
-                    text = if (autoBackupState.isLinked) {
-                        "Đã liên kết file sao lưu tự động"
+                    text = if (driveState.isSignedIn && driveState.account != null) {
+                        driveState.account.email
                     } else {
-                        "Tự động sao lưu qua Google Drive"
+                        "Chưa kết nối Google Drive"
                     },
                     fontSize = 13.sp,
                     fontWeight = FontWeight.Medium,

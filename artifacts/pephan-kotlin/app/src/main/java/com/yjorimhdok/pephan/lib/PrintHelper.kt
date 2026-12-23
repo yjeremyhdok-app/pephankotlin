@@ -1,12 +1,17 @@
 package com.yjorimhdok.pephan.lib
 
+import android.app.Activity
 import android.content.Context
+import android.content.ContextWrapper
 import android.print.PrintAttributes
 import android.print.PrintManager
 import android.webkit.WebView
+import android.webkit.WebViewClient
+import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -26,6 +31,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -42,11 +48,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.compose.ui.zIndex
 import com.yjorimhdok.pephan.theme.CN
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import androidx.compose.runtime.collectAsState
 
 /**
  * Port 1:1 từ: artifacts/pephan/src/lib/print-helper.tsx
@@ -72,11 +78,33 @@ object PrintPreviewController {
     }
 }
 
-private fun triggerNativePrint(context: Context, webView: WebView?, jobName: String) {
-    if (webView == null) return
-    val printManager = context.getSystemService(Context.PRINT_SERVICE) as? PrintManager ?: return
-    val adapter = webView.createPrintDocumentAdapter(jobName.ifBlank { "PEPHAN" })
-    printManager.print(jobName.ifBlank { "PEPHAN" }, adapter, PrintAttributes.Builder().build())
+private tailrec fun Context.findPrintActivity(): Activity? = when (this) {
+    is Activity -> this
+    is ContextWrapper -> baseContext.findPrintActivity()
+    else -> null
+}
+
+private fun triggerNativePrint(context: Context, webView: WebView?, jobName: String): Boolean {
+    if (webView == null) return false
+    val hostContext = context.findPrintActivity() ?: context
+    val printManager = hostContext.getSystemService(Context.PRINT_SERVICE) as? PrintManager
+    if (printManager == null) {
+        Toast.makeText(context, "Thiết bị không hỗ trợ dịch vụ in", Toast.LENGTH_SHORT).show()
+        return false
+    }
+    return try {
+        val safeName = jobName.ifBlank { "PEPHAN" }
+        val adapter = webView.createPrintDocumentAdapter(safeName)
+        printManager.print(safeName, adapter, PrintAttributes.Builder().build())
+        true
+    } catch (e: Throwable) {
+        Toast.makeText(
+            context,
+            e.message?.takeIf { it.isNotBlank() } ?: "Không thể mở hộp thoại in",
+            Toast.LENGTH_SHORT,
+        ).show()
+        false
+    }
 }
 
 @Composable
@@ -84,8 +112,9 @@ fun PrintPreviewHost() {
     val payload by PrintPreviewController.payload.collectAsState()
     val current = payload ?: return
     val context = LocalContext.current
-    var webViewRef by remember { mutableStateOf<WebView?>(null) }
-    var printing by remember { mutableStateOf(false) }
+    var webViewRef by remember(current.html) { mutableStateOf<WebView?>(null) }
+    var pageReady by remember(current.html) { mutableStateOf(false) }
+    var pendingPrint by remember(current.html) { mutableStateOf(false) }
 
     BackHandler {
         PrintPreviewController.closePrintPreview()
@@ -94,7 +123,13 @@ fun PrintPreviewHost() {
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(CN.canvas),
+            .zIndex(9999f)
+            .background(CN.canvas)
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+                onClick = {},
+            ),
     ) {
         Row(
             modifier = Modifier
@@ -145,15 +180,15 @@ fun PrintPreviewHost() {
             Row(
                 modifier = Modifier
                     .height(36.dp)
-                    .alpha(if (printing) 0.6f else 1f)
+                    .alpha(if (pendingPrint) 0.65f else 1f)
                     .clip(RoundedCornerShape(percent = 50))
                     .background(CN.ink)
-                    .clickable(enabled = !printing) {
-                        printing = true
-                        try {
+                    .clickable {
+                        if (pageReady && webViewRef != null) {
                             triggerNativePrint(context, webViewRef, current.title)
-                        } finally {
-                            printing = false
+                        } else {
+                            pendingPrint = true
+                            Toast.makeText(context, "Đang chuẩn bị bản in...", Toast.LENGTH_SHORT).show()
                         }
                     }
                     .padding(horizontal = 14.dp),
@@ -192,13 +227,27 @@ fun PrintPreviewHost() {
                         settings.javaScriptEnabled = false
                         settings.builtInZoomControls = true
                         settings.displayZoomControls = false
-                        loadDataWithBaseURL(null, current.html, "text/html", "UTF-8", null)
+                        webViewClient = object : WebViewClient() {
+                            override fun onPageFinished(view: WebView?, url: String?) {
+                                pageReady = true
+                                if (pendingPrint && view != null) {
+                                    pendingPrint = false
+                                    triggerNativePrint(context, view, current.title)
+                                }
+                            }
+                        }
+                        tag = current.html
+                        loadDataWithBaseURL("https://pephan.local/", current.html, "text/html", "UTF-8", null)
                         webViewRef = this
                     }
                 },
                 update = { wv ->
-                    wv.loadDataWithBaseURL(null, current.html, "text/html", "UTF-8", null)
                     webViewRef = wv
+                    if (wv.tag != current.html) {
+                        pageReady = false
+                        wv.tag = current.html
+                        wv.loadDataWithBaseURL("https://pephan.local/", current.html, "text/html", "UTF-8", null)
+                    }
                 },
             )
         }

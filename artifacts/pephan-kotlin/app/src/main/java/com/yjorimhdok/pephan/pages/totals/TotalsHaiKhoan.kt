@@ -732,6 +732,9 @@ internal fun HaiKhoanTotals(
                     getWorkerName = getWorkerName,
                     t = t,
                 )
+                showPrintDialog = false
+                showWorkerPicker = false
+                showOwnerPicker = false
                 PrintPreviewController.openPrintPreview(html, "Bảng tổng kết hái khoán")
             }
         }

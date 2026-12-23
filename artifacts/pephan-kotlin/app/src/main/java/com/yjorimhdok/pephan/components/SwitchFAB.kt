@@ -68,9 +68,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
+import kotlin.math.roundToInt
 import com.yjorimhdok.pephan.components.icons.IcoBack
 import com.yjorimhdok.pephan.components.icons.IcoCheck
 import com.yjorimhdok.pephan.components.icons.IcoHopTac
@@ -492,6 +494,7 @@ fun SwitchFAB(
     externalOpen: Boolean? = null,
     onExternalOpenChange: ((Boolean) -> Unit)? = null,
     showButton: Boolean = true,
+    extraBottomOffsetPx: Float = 0f,
 ) {
     var internalOpen by remember { mutableStateOf(false) }
     val open = externalOpen ?: internalOpen
@@ -627,6 +630,7 @@ fun SwitchFAB(
             modifier = Modifier
                 .align(if (alignStart) Alignment.BottomStart else Alignment.BottomEnd)
                 .zIndex(30f)
+                .offset { IntOffset(0, -extraBottomOffsetPx.roundToInt()) }
                 .navigationBarsPadding()
                 .padding(
                     start = if (alignStart) 20.dp else 0.dp,
@@ -1002,6 +1006,7 @@ fun GardenSwitchFAB(
     externalOpen: Boolean? = null,
     onExternalOpenChange: ((Boolean) -> Unit)? = null,
     showButton: Boolean = true,
+    extraBottomOffsetPx: Float = 0f,
 ) {
     var internalOpen by remember { mutableStateOf(false) }
     val open = externalOpen ?: internalOpen
@@ -1051,6 +1056,7 @@ fun GardenSwitchFAB(
             modifier = Modifier
                 .align(if (alignStart) Alignment.BottomStart else Alignment.BottomEnd)
                 .zIndex(30f)
+                .offset { IntOffset(0, -extraBottomOffsetPx.roundToInt()) }
                 .navigationBarsPadding()
                 .padding(
                     start = if (alignStart) 78.dp else 0.dp,

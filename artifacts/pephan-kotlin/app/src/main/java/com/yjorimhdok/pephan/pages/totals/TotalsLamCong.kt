@@ -336,6 +336,9 @@ internal fun LamCongTotals(
             netIncome = netIncome,
             t = t,
         )
+        showPrintDialog = false
+        showWorkerPicker = false
+        showOwnerPicker = false
         PrintPreviewController.openPrintPreview(html, "Bảng tính công")
     }
 

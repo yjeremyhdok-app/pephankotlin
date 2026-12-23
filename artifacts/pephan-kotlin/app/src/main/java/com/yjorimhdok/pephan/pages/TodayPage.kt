@@ -18,9 +18,11 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -49,7 +51,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -1998,14 +2003,35 @@ fun TodayPage(
     val showLamCong = jobType == "lam_cong" || (isHarvestJob && haiMode == "ngay")
     var lamCongWorkerFabOpen by remember { mutableStateOf(false) }
     var lamCongGardenFabOpen by remember { mutableStateOf(false) }
+    var containerBottomY by remember { mutableStateOf<Float?>(null) }
+    var lamCongFabSlotBottomY by remember { mutableStateOf<Float?>(null) }
+    val density = LocalDensity.current
+    val navBottomPx = WindowInsets.navigationBars.getBottom(density)
+    val restBottomPadPx = with(density) { 92.dp.toPx() }
+    val gapCenterInsetPx = with(density) { 1.dp.toPx() }
+    val lamCongFabShiftUpPx = if (showLamCong && containerBottomY != null && lamCongFabSlotBottomY != null) {
+        val restFabBottomY = containerBottomY!! - navBottomPx - restBottomPadPx
+        val targetFabBottomY = lamCongFabSlotBottomY!! - gapCenterInsetPx
+        (restFabBottomY - targetFabBottomY).coerceAtLeast(0f)
+    } else {
+        0f
+    }
+
     LaunchedEffect(showLamCong) {
         if (!showLamCong) {
             lamCongWorkerFabOpen = false
             lamCongGardenFabOpen = false
+            lamCongFabSlotBottomY = null
         }
     }
 
-    Box(modifier = Modifier.fillMaxSize()) {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .onGloballyPositioned { coords ->
+                containerBottomY = coords.positionInRoot().y + coords.size.height
+            },
+    ) {
         if (showLamCong) {
             TodayLamCongPage(
                 prefs = prefs,
@@ -2022,21 +2048,30 @@ fun TodayPage(
                     lamCongWorkerFabOpen = false
                     lamCongGardenFabOpen = !lamCongGardenFabOpen
                 },
+                onFabSlotBottomY = { lamCongFabSlotBottomY = it },
             )
             SwitchFAB(
                 prefs = prefs,
                 sound = sound,
                 currentRoute = currentRoute,
                 externalOpen = lamCongWorkerFabOpen,
-                onExternalOpenChange = { lamCongWorkerFabOpen = it },
-                showButton = false,
+                onExternalOpenChange = {
+                    if (it) lamCongGardenFabOpen = false
+                    lamCongWorkerFabOpen = it
+                },
+                showButton = true,
+                extraBottomOffsetPx = lamCongFabShiftUpPx,
             )
             GardenSwitchFAB(
                 prefs = prefs,
                 sound = sound,
                 externalOpen = lamCongGardenFabOpen,
-                onExternalOpenChange = { lamCongGardenFabOpen = it },
-                showButton = false,
+                onExternalOpenChange = {
+                    if (it) lamCongWorkerFabOpen = false
+                    lamCongGardenFabOpen = it
+                },
+                showButton = true,
+                extraBottomOffsetPx = lamCongFabShiftUpPx,
             )
         } else {
             HaiKhoanPage(

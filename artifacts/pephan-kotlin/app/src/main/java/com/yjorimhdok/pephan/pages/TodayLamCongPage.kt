@@ -77,6 +77,8 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -1154,6 +1156,7 @@ fun TodayLamCongPage(
     gardenFabOpen: Boolean = false,
     onToggleWorkerFab: (() -> Unit)? = null,
     onToggleGardenFab: (() -> Unit)? = null,
+    onFabSlotBottomY: ((Float?) -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     val todayCal = remember { Calendar.getInstance() }
@@ -1672,7 +1675,7 @@ fun TodayLamCongPage(
             modifier = Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 24.dp),
+                .padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 128.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             // Top control row
@@ -2775,8 +2778,20 @@ fun TodayLamCongPage(
                 }
             }
 
-            // SwitchFAB & GardenSwitchFAB positioned between "Làm chung với" and "Tính thu nhập hàng tháng"
-            if (onToggleWorkerFab != null || onToggleGardenFab != null) {
+            // Gap between "Làm chung với" and "Tính thu nhập hàng tháng" where floating SwitchFABs settle when scrolled to bottom
+            if (onFabSlotBottomY != null) {
+                DisposableEffect(Unit) {
+                    onDispose { onFabSlotBottomY(null) }
+                }
+                Spacer(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(50.dp)
+                        .onGloballyPositioned { coords ->
+                            onFabSlotBottomY(coords.positionInRoot().y + coords.size.height)
+                        },
+                )
+            } else if (onToggleWorkerFab != null || onToggleGardenFab != null) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.End),
