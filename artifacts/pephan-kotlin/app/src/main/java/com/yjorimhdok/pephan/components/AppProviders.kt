@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.ContextWrapper
 import android.content.SharedPreferences
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalView
@@ -50,6 +51,10 @@ fun AppProviders(
     val dynamicIsland = remember(sound) { DynamicIslandController(sound) }
     val appState = remember(prefs) { AppStateHolder(prefs) }
     val lamCongState = remember(prefs, appState) { LamCongStateHolder(prefs, appState) }
+
+    LaunchedEffect(appState.workerId, appState.gardenOwnerId, appState.jobType) {
+        lamCongState.reload()
+    }
 
     val isDark = themeState.theme == AppThemeMode.Dark
     val view = LocalView.current

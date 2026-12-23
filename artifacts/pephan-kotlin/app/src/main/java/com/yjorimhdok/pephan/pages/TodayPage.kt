@@ -936,97 +936,99 @@ private fun HaiKhoanPage(
                 .padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 128.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            // Job type + Mode + Price/Date row
-            FlowRow(
+            // Job type + Mode + Price/Date row (locked on one row)
+            Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-                itemVerticalAlignment = Alignment.Bottom,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalAlignment = Alignment.Bottom,
             ) {
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.Bottom,
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
+                    Text(
+                        text = t("hint_switch_job"),
+                        color = CN.secondary,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Medium,
+                        fontFamily = CN.fontBody,
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(start = 4.dp),
+                    )
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(38.dp)
+                            .clip(CircleShape)
+                            .background(CN.surface)
+                            .clickable { showJobDialog = true }
+                            .padding(horizontal = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        when (jobType) {
+                            "hai_ca_phe" -> IcoCaPheLogo(size = 15.dp, tint = CN.ink)
+                            "hai_tieu" -> IcoTieuLogo(size = 15.dp, tint = CN.ink)
+                            else -> IcoLeaf(size = 14.dp, tint = CN.ink)
+                        }
+                        Text(
+                            text = jobLabel,
+                            color = CN.ink,
+                            fontSize = 12.5.sp,
+                            fontWeight = FontWeight.Bold,
+                            fontFamily = CN.fontRounded,
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f),
+                        )
+                        TodayLucideChevronRight(size = 13.dp, color = CN.tertiary)
+                    }
+                }
+
+                if (!isCustomJob && onToggleMode != null) {
                     Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
                         Text(
-                            text = t("hint_switch_job"),
+                            text = t("hint_switch_mode"),
                             color = CN.secondary,
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Medium,
                             fontFamily = CN.fontBody,
                             maxLines = 1,
                             softWrap = false,
-                            modifier = Modifier.padding(start = 4.dp),
                         )
                         Row(
                             modifier = Modifier
+                                .height(38.dp)
                                 .clip(CircleShape)
-                                .background(CN.surface)
-                                .clickable { showJobDialog = true }
-                                .padding(horizontal = 16.dp, vertical = 10.dp),
+                                .background(CN.well)
+                                .padding(4.dp),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
-                            when (jobType) {
-                                "hai_ca_phe" -> IcoCaPheLogo(size = 16.dp, tint = CN.ink)
-                                "hai_tieu" -> IcoTieuLogo(size = 16.dp, tint = CN.ink)
-                                else -> IcoLeaf(size = 14.dp, tint = CN.ink)
-                            }
-                            Text(
-                                text = jobLabel,
-                                color = CN.ink,
-                                fontSize = 13.sp,
-                                fontWeight = FontWeight.Bold,
-                                fontFamily = CN.fontRounded,
-                                maxLines = 1,
-                                softWrap = false,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.widthIn(max = 180.dp),
-                            )
-                            TodayLucideChevronRight(size = 14.dp, color = CN.tertiary)
-                        }
-                    }
-
-                    if (!isCustomJob && onToggleMode != null) {
-                        Column(
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(4.dp),
-                        ) {
-                            Text(
-                                text = t("hint_switch_mode"),
-                                color = CN.secondary,
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.Medium,
-                                fontFamily = CN.fontBody,
-                                maxLines = 1,
-                                softWrap = false,
-                            )
-                            Row(
+                            Box(
                                 modifier = Modifier
                                     .clip(CircleShape)
-                                    .background(CN.well)
-                                    .padding(4.dp),
+                                    .background(if (haiMode != "ngay") CN.ink else Color.Transparent)
+                                    .clickable { if (haiMode == "ngay") onToggleMode() }
+                                    .padding(6.dp),
+                                contentAlignment = Alignment.Center,
                             ) {
-                                Box(
-                                    modifier = Modifier
-                                        .clip(CircleShape)
-                                        .background(if (haiMode != "ngay") CN.ink else Color.Transparent)
-                                        .clickable { if (haiMode == "ngay") onToggleMode() }
-                                        .padding(6.dp),
-                                ) {
-                                    IcoBox(size = 14.dp, tint = if (haiMode != "ngay") CN.surface else CN.tertiary)
-                                }
-                                Box(
-                                    modifier = Modifier
-                                        .clip(CircleShape)
-                                        .background(if (haiMode == "ngay") CN.ink else Color.Transparent)
-                                        .clickable { if (haiMode != "ngay") onToggleMode() }
-                                        .padding(6.dp),
-                                ) {
-                                    IconLich(size = 14.dp, tint = if (haiMode == "ngay") CN.surface else CN.tertiary)
-                                }
+                                IcoBox(size = 14.dp, tint = if (haiMode != "ngay") CN.surface else CN.tertiary)
+                            }
+                            Box(
+                                modifier = Modifier
+                                    .clip(CircleShape)
+                                    .background(if (haiMode == "ngay") CN.ink else Color.Transparent)
+                                    .clickable { if (haiMode != "ngay") onToggleMode() }
+                                    .padding(6.dp),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                IconLich(size = 14.dp, tint = if (haiMode == "ngay") CN.surface else CN.tertiary)
                             }
                         }
                     }
@@ -1035,39 +1037,44 @@ private fun HaiKhoanPage(
                 if (!(isCustomJob && (calcType == "sao_hecta" || calcType == "ho" || calcType == "bao" || calcType == "san_luong_kg"))) {
                     Row(
                         modifier = Modifier
+                            .weight(1.05f)
+                            .height(38.dp)
                             .clip(CircleShape)
                             .background(if (activeDayPrice == null) CN.accentSoft else CN.ink)
                             .clickable { showPriceDialog = true }
-                            .padding(horizontal = 16.dp, vertical = 10.dp),
+                            .padding(horizontal = 10.dp),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        horizontalArrangement = Arrangement.spacedBy(5.dp, Alignment.CenterHorizontally),
                     ) {
                         val fg = if (activeDayPrice == null) CN.accent else CN.surface
-                        IcoDollar(size = 14.dp, tint = fg)
+                        IcoDollar(size = 13.dp, tint = fg)
                         Text(
                             text = if (activeDayPrice == null) t("price_placeholder") else "${com.yjorimhdok.pephan.pages.today.formatTodayNum(activeDayPrice)} ${t("price_unit")}",
                             color = fg,
-                            fontSize = 13.sp,
+                            fontSize = 12.sp,
                             fontWeight = FontWeight.Bold,
                             fontFamily = CN.fontRounded,
                             maxLines = 1,
                             softWrap = false,
                             overflow = TextOverflow.Ellipsis,
                             style = androidx.compose.material3.LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
+                            modifier = Modifier.weight(1f, fill = false),
                         )
-                        TodayLucideChevronDown(size = 12.dp, color = fg)
+                        TodayLucideChevronDown(size = 11.dp, color = fg)
                     }
                 } else {
                     Row(
                         modifier = Modifier
+                            .weight(1f)
+                            .height(38.dp)
                             .clip(CircleShape)
                             .background(CN.surface)
                             .clickable { showDatePicker = true }
-                            .padding(horizontal = 16.dp, vertical = 10.dp),
+                            .padding(horizontal = 10.dp),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        horizontalArrangement = Arrangement.spacedBy(5.dp, Alignment.CenterHorizontally),
                     ) {
-                        IconHomNay(size = 14.dp, tint = CN.ink)
+                        IconHomNay(size = 13.dp, tint = CN.ink)
                         Text(
                             text = formattedDate(),
                             color = CN.ink,
@@ -1076,6 +1083,7 @@ private fun HaiKhoanPage(
                             fontFamily = CN.fontRounded,
                             maxLines = 1,
                             softWrap = false,
+                            overflow = TextOverflow.Ellipsis,
                         )
                     }
                 }

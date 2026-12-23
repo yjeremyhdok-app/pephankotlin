@@ -50,6 +50,7 @@ import com.yjorimhdok.pephan.components.icons.IcoSliders
 import com.yjorimhdok.pephan.components.icons.IcoThongTin
 import com.yjorimhdok.pephan.components.rememberAvatarBitmap
 import com.yjorimhdok.pephan.hooks.useT
+import com.yjorimhdok.pephan.lib.AutoFileBackupUiState
 import com.yjorimhdok.pephan.lib.AvatarStore
 import com.yjorimhdok.pephan.lib.DriveSyncUiState
 import com.yjorimhdok.pephan.lib.PROFILE_AVATAR_KEY
@@ -91,6 +92,7 @@ fun MenuPage(
     onPickProfileAvatar: (() -> Unit)? = null,
     nicknameVersion: Int = 0,
     driveState: DriveSyncUiState = DriveSyncUiState(),
+    autoBackupState: AutoFileBackupUiState = AutoFileBackupUiState(),
 ) {
     val t = useT()
     val nickname = remember(prefs, nicknameVersion) {
@@ -114,14 +116,14 @@ fun MenuPage(
 
     val menuItems = listOf(
         MenuItemSpec(
-            icon = { CloudIcon(size = 22.dp, color = if (driveState.isSignedIn) CN.ink else CN.accent, strokeWidth = 2.1f) },
-            label = t("drive_section_title"),
-            subtitle = if (driveState.isSignedIn && driveState.account != null) {
-                driveState.account.email
+            icon = { CloudIcon(size = 22.dp, color = if (autoBackupState.isLinked) CN.ink else CN.accent, strokeWidth = 2.1f) },
+            label = "Sao lưu Google Drive",
+            subtitle = if (autoBackupState.isLinked && !autoBackupState.fileName.isNullOrBlank()) {
+                "Tự đồng bộ: ${autoBackupState.fileName}"
             } else {
-                t("menu_guest")
+                "Tự động sao lưu qua Android"
             },
-            path = if (driveState.isSignedIn) "/app-settings" else "/login",
+            path = "/app-settings",
         ),
         MenuItemSpec(
             icon = { IcoCaiDat(size = 24.dp, tint = CN.ink) },
@@ -208,10 +210,10 @@ fun MenuPage(
                 )
                 Spacer(Modifier.height(4.dp))
                 Text(
-                    text = if (driveState.isSignedIn && driveState.account != null) {
-                        driveState.account.email
+                    text = if (autoBackupState.isLinked) {
+                        "Đã liên kết file sao lưu tự động"
                     } else {
-                        t("menu_guest")
+                        "Tự động sao lưu qua Google Drive"
                     },
                     fontSize = 13.sp,
                     fontWeight = FontWeight.Medium,

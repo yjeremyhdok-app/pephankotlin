@@ -25,6 +25,7 @@ import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.core.view.WindowCompat
 import com.google.android.gms.auth.api.signin.GoogleSignIn
 import com.google.android.gms.common.api.ApiException
+import com.yjorimhdok.pephan.lib.AutoFileBackupManager
 import com.yjorimhdok.pephan.lib.AvatarStore
 import com.yjorimhdok.pephan.lib.GoogleDriveSyncManager
 import com.yjorimhdok.pephan.lib.LocalDb
@@ -50,6 +51,7 @@ class MainActivity : ComponentActivity() {
     private lateinit var db: LocalDb
     private lateinit var sound: SoundEngine
     private lateinit var driveSyncManager: GoogleDriveSyncManager
+    private lateinit var autoFileBackupManager: AutoFileBackupManager
 
     private var pendingAvatarPicked: ((String) -> Unit)? = null
     private var pendingBackupResult: ((ParseBackupResult?) -> Unit)? = null
@@ -82,6 +84,22 @@ class MainActivity : ComponentActivity() {
                 return@registerForActivityResult
             }
             callback(parseBackupUri(this, prefs, uri))
+        }
+
+    private val createAutoBackupFileLauncher =
+        registerForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri: Uri? ->
+            if (uri == null) return@registerForActivityResult
+            autoFileBackupManager.linkFile(uri, backupImmediately = true) { ok, msg ->
+                Toast.makeText(this, msg, if (ok) Toast.LENGTH_SHORT else Toast.LENGTH_LONG).show()
+            }
+        }
+
+    private val openAutoBackupFileLauncher =
+        registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
+            if (uri == null) return@registerForActivityResult
+            autoFileBackupManager.linkFile(uri, backupImmediately = false) { ok, msg ->
+                Toast.makeText(this, msg, if (ok) Toast.LENGTH_SHORT else Toast.LENGTH_LONG).show()
+            }
         }
 
     private val pickScanGalleryLauncher =
@@ -149,6 +167,7 @@ class MainActivity : ComponentActivity() {
         db = LocalDb(prefs)
         sound = SoundEngine(prefs)
         driveSyncManager = GoogleDriveSyncManager(applicationContext, prefs)
+        autoFileBackupManager = AutoFileBackupManager(applicationContext, prefs)
 
         setupEdgeToEdge()
 
@@ -158,6 +177,13 @@ class MainActivity : ComponentActivity() {
                 db = db,
                 sound = sound,
                 driveSyncManager = driveSyncManager,
+                autoFileBackupManager = autoFileBackupManager,
+                onCreateAutoBackupFile = {
+                    createAutoBackupFileLauncher.launch("pephan-auto-backup.json")
+                },
+                onLinkExistingAutoBackupFile = {
+                    openAutoBackupFileLauncher.launch(arrayOf("application/json", "*/*"))
+                },
                 onSignInWithGoogle = {
                     driveSyncManager.setAuthLoading(true)
                     try {
@@ -249,6 +275,9 @@ class MainActivity : ComponentActivity() {
     override fun onDestroy() {
         if (::driveSyncManager.isInitialized) {
             driveSyncManager.destroy()
+        }
+        if (::autoFileBackupManager.isInitialized) {
+            autoFileBackupManager.destroy()
         }
         super.onDestroy()
     }

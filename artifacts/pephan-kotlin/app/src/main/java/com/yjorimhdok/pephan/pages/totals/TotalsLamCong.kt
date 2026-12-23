@@ -550,33 +550,61 @@ internal fun LamCongTotals(
             modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    GuestGate(feature = "In phiếu", inline = true) {
-                        Row(
-                            modifier = Modifier
-                                .clip(CircleShape)
-                                .background(CN.ink)
-                                .clickable { showPrintDialog = true }
-                                .padding(horizontal = 14.dp, vertical = 10.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        ) {
-                            IcoPrint(modifier = Modifier.size(14.dp), tint = CN.surface)
-                            Text(t("print_btn"), color = CN.surface, fontFamily = CN.fontRounded, fontWeight = FontWeight.ExtraBold, fontSize = 12.sp)
+            Column(
+                modifier = Modifier.weight(0.92f),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Box(modifier = Modifier.weight(1f)) {
+                        GuestGate(feature = "In phiếu", inline = true) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(CircleShape)
+                                    .background(CN.ink)
+                                    .clickable { showPrintDialog = true }
+                                    .padding(horizontal = 8.dp, vertical = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(5.dp, Alignment.CenterHorizontally),
+                            ) {
+                                IcoPrint(modifier = Modifier.size(14.dp), tint = CN.surface)
+                                Text(
+                                    t("print_btn"),
+                                    color = CN.surface,
+                                    fontFamily = CN.fontRounded,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    fontSize = 12.sp,
+                                    maxLines = 1,
+                                    softWrap = false,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
                         }
                     }
                     Row(
                         modifier = Modifier
+                            .weight(1f)
                             .clip(CircleShape)
                             .background(CN.surface)
                             .clickable { showStatsDialog = true }
-                            .padding(horizontal = 14.dp, vertical = 10.dp),
+                            .padding(horizontal = 8.dp, vertical = 10.dp),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        horizontalArrangement = Arrangement.spacedBy(5.dp, Alignment.CenterHorizontally),
                     ) {
                         IconTinhTong(modifier = Modifier.size(14.dp), tint = CN.ink)
-                        Text(t("stats_btn"), color = CN.ink, fontFamily = CN.fontRounded, fontWeight = FontWeight.ExtraBold, fontSize = 12.sp)
+                        Text(
+                            t("stats_btn"),
+                            color = CN.ink,
+                            fontFamily = CN.fontRounded,
+                            fontWeight = FontWeight.ExtraBold,
+                            fontSize = 12.sp,
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis,
+                        )
                     }
                 }
                 Row(
@@ -585,16 +613,25 @@ internal fun LamCongTotals(
                         .clip(CircleShape)
                         .background(CN.surface)
                         .clickable { showRankingDialog = true }
-                        .padding(horizontal = 14.dp, vertical = 10.dp),
+                        .padding(horizontal = 12.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
                 ) {
                     IcoTrophy(modifier = Modifier.size(14.dp), tint = CN.accent)
-                    Text(t("ranking_btn"), color = CN.ink, fontFamily = CN.fontRounded, fontWeight = FontWeight.ExtraBold, fontSize = 12.sp)
+                    Text(
+                        t("ranking_btn"),
+                        color = CN.ink,
+                        fontFamily = CN.fontRounded,
+                        fontWeight = FontWeight.ExtraBold,
+                        fontSize = 12.sp,
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                 }
             }
 
-            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(modifier = Modifier.weight(1.08f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()

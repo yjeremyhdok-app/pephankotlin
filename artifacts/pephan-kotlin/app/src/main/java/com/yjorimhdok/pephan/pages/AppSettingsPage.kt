@@ -76,6 +76,8 @@ import com.yjorimhdok.pephan.hooks.useLocalData
 import com.yjorimhdok.pephan.hooks.useT
 import com.yjorimhdok.pephan.hooks.useTheme
 import com.yjorimhdok.pephan.lib.AppliedImportSummary
+import com.yjorimhdok.pephan.lib.AutoFileBackupStatus
+import com.yjorimhdok.pephan.lib.AutoFileBackupUiState
 import com.yjorimhdok.pephan.lib.BackupWorkerSummary
 import com.yjorimhdok.pephan.lib.DriveSyncStatus
 import com.yjorimhdok.pephan.lib.DriveSyncUiState
@@ -138,6 +140,13 @@ fun AppSettingsPage(
     /** Inject SAF JSON file picker that calls parseBackupUri and delivers ParseBackupResult */
     onPickBackupFile: ((onResult: (ParseBackupResult?) -> Unit) -> Unit)? = null,
     onDataImported: (() -> Unit)? = null,
+    autoBackupState: AutoFileBackupUiState = AutoFileBackupUiState(),
+    onCreateAutoBackupFile: (() -> Unit)? = null,
+    onLinkExistingAutoBackupFile: (() -> Unit)? = null,
+    onToggleAutoFileSync: ((Boolean) -> Unit)? = null,
+    onAutoFileBackupNow: (() -> Unit)? = null,
+    onParseAutoBackupFile: ((onResult: (ParseBackupResult) -> Unit) -> Unit)? = null,
+    onUnlinkAutoBackupFile: (() -> Unit)? = null,
     driveState: DriveSyncUiState = DriveSyncUiState(),
     onSignInWithGoogle: (() -> Unit)? = null,
     onToggleAutoBackup: ((Boolean) -> Unit)? = null,
@@ -312,7 +321,7 @@ fun AppSettingsPage(
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = t("drive_section_title"),
+                            text = "Sao lưu Google Drive",
                             fontSize = 16.sp,
                             fontWeight = FontWeight.ExtraBold,
                             fontFamily = CN.fontRounded,
@@ -320,47 +329,77 @@ fun AppSettingsPage(
                         )
                         Spacer(Modifier.height(2.dp))
                         Text(
-                            text = t("drive_section_sub"),
+                            text = "Tự động sao lưu dữ liệu không cần đăng nhập",
                             fontSize = 12.5.sp,
                             fontWeight = FontWeight.Medium,
                             fontFamily = CN.fontBody,
                             color = CN.secondary,
                         )
                     }
-                    if (driveState.isSignedIn) {
-                        val statusColor = when (driveState.status) {
-                            DriveSyncStatus.Success -> Color(0xFF16A34A)
-                            DriveSyncStatus.Syncing, DriveSyncStatus.Restoring -> CN.accent
-                            DriveSyncStatus.Error -> CN.accent
-                            DriveSyncStatus.Offline -> CN.secondary
-                            DriveSyncStatus.Idle -> Color(0xFF16A34A)
-                        }
-                        Box(
-                            modifier = Modifier
-                                .size(10.dp)
-                                .clip(CircleShape)
-                                .background(statusColor),
+                    val statusColor = when {
+                        autoBackupState.status == AutoFileBackupStatus.Error -> CN.accent
+                        autoBackupState.status == AutoFileBackupStatus.Syncing -> CN.accent
+                        else -> Color(0xFF16A34A)
+                    }
+                    Box(
+                        modifier = Modifier
+                            .size(10.dp)
+                            .clip(CircleShape)
+                            .background(statusColor),
+                    )
+                }
+
+                // Android system automatic Google Drive backup banner
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(22.dp))
+                        .background(CN.canvas)
+                        .padding(14.dp),
+                    verticalAlignment = Alignment.Top,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(38.dp)
+                            .clip(CircleShape)
+                            .background(CN.surface),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        CloudIcon(size = 19.dp, color = Color(0xFF16A34A), strokeWidth = 2.1f)
+                    }
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "Tự động sao lưu Android đang bật",
+                            fontSize = 13.5.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            fontFamily = CN.fontRounded,
+                            color = CN.ink,
+                        )
+                        Spacer(Modifier.height(2.dp))
+                        Text(
+                            text = "Hệ thống tự sao lưu dữ liệu ứng dụng lên Google Drive của máy và khôi phục khi cài lại app.",
+                            fontSize = 12.sp,
+                            lineHeight = 17.sp,
+                            fontWeight = FontWeight.Medium,
+                            fontFamily = CN.fontBody,
+                            color = CN.secondary,
                         )
                     }
                 }
 
-                if (driveState.isSignedIn && driveState.account != null) {
-                    val acct = driveState.account
-                    val initial = acct.displayName.trim().firstOrNull()?.uppercaseChar()?.toString() ?: "G"
-                    val isBusy = driveState.status == DriveSyncStatus.Syncing || driveState.status == DriveSyncStatus.Restoring
-                    val statusLabel = when (driveState.status) {
-                        DriveSyncStatus.Syncing -> t("drive_status_syncing")
-                        DriveSyncStatus.Restoring -> t("drive_status_restoring")
-                        DriveSyncStatus.Offline -> t("drive_status_offline")
-                        DriveSyncStatus.Error -> driveState.lastError ?: t("drive_status_error")
-                        DriveSyncStatus.Success, DriveSyncStatus.Idle -> {
-                            val ts = formatBackupTimestamp(driveState.lastBackupAtMs)
-                            if (ts.isNotEmpty()) "${t("drive_last_backup_label")}: $ts"
-                            else t("drive_status_ready")
+                if (autoBackupState.isLinked) {
+                    val isBusy = autoBackupState.status == AutoFileBackupStatus.Syncing
+                    val syncStatusText = when (autoBackupState.status) {
+                        AutoFileBackupStatus.Syncing -> "Đang đồng bộ file..."
+                        AutoFileBackupStatus.Error -> autoBackupState.lastError ?: "Lỗi ghi file sao lưu"
+                        AutoFileBackupStatus.Success, AutoFileBackupStatus.Idle -> {
+                            val ts = formatBackupTimestamp(autoBackupState.lastSyncAtMs)
+                            if (ts.isNotEmpty()) "Đã lưu lúc: $ts" else "Sẵn sàng tự động đồng bộ"
                         }
                     }
 
-                    // Profile row
+                    // Linked file info
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -372,23 +411,17 @@ fun AppSettingsPage(
                     ) {
                         Box(
                             modifier = Modifier
-                                .size(46.dp)
+                                .size(40.dp)
                                 .clip(CircleShape)
-                                .background(CN.ink),
+                                .background(CN.surface),
                             contentAlignment = Alignment.Center,
                         ) {
-                            Text(
-                                text = initial,
-                                fontSize = 18.sp,
-                                fontWeight = FontWeight.ExtraBold,
-                                fontFamily = CN.fontRounded,
-                                color = CN.inkInverse,
-                            )
+                            CloudUploadIcon(size = 19.dp, color = CN.ink, strokeWidth = 2.1f)
                         }
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = acct.displayName,
-                                fontSize = 15.sp,
+                                text = autoBackupState.fileName ?: "pephan-auto-backup.json",
+                                fontSize = 14.sp,
                                 fontWeight = FontWeight.ExtraBold,
                                 fontFamily = CN.fontRounded,
                                 color = CN.ink,
@@ -396,21 +429,11 @@ fun AppSettingsPage(
                                 overflow = TextOverflow.Ellipsis,
                             )
                             Text(
-                                text = acct.email,
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.Medium,
-                                fontFamily = CN.fontBody,
-                                color = CN.secondary,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                            Spacer(Modifier.height(3.dp))
-                            Text(
-                                text = statusLabel,
+                                text = syncStatusText,
                                 fontSize = 11.5.sp,
                                 fontWeight = FontWeight.SemiBold,
                                 fontFamily = CN.fontBody,
-                                color = if (driveState.status == DriveSyncStatus.Error) CN.accent else CN.secondary,
+                                color = if (autoBackupState.status == AutoFileBackupStatus.Error) CN.accent else CN.secondary,
                                 maxLines = 2,
                                 overflow = TextOverflow.Ellipsis,
                             )
@@ -421,12 +444,10 @@ fun AppSettingsPage(
                                 color = CN.accent,
                                 strokeWidth = 2.2.dp,
                             )
-                        } else {
-                            GoogleLogoCanvas(modifier = Modifier.size(20.dp))
                         }
                     }
 
-                    // Auto-backup toggle
+                    // Auto-sync toggle
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -436,25 +457,16 @@ fun AppSettingsPage(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .size(38.dp)
-                                .clip(CircleShape)
-                                .background(CN.surface),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            CloudIcon(size = 19.dp, color = CN.ink, strokeWidth = 2f)
-                        }
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = t("drive_auto_backup_title"),
+                                text = "Tự động cập nhật file",
                                 fontSize = 14.sp,
                                 fontWeight = FontWeight.Bold,
                                 fontFamily = CN.fontRounded,
                                 color = CN.ink,
                             )
                             Text(
-                                text = t("drive_auto_backup_sub"),
+                                text = "Tự ghi đè file sau mỗi lần thay đổi dữ liệu",
                                 fontSize = 11.5.sp,
                                 fontWeight = FontWeight.Medium,
                                 fontFamily = CN.fontBody,
@@ -462,8 +474,8 @@ fun AppSettingsPage(
                             )
                         }
                         Switch(
-                            checked = driveState.autoBackupEnabled,
-                            onCheckedChange = { onToggleAutoBackup?.invoke(it) },
+                            checked = autoBackupState.autoSyncEnabled,
+                            onCheckedChange = { onToggleAutoFileSync?.invoke(it) },
                             colors = SwitchDefaults.colors(
                                 checkedThumbColor = CN.surface,
                                 checkedTrackColor = CN.ink,
@@ -474,21 +486,21 @@ fun AppSettingsPage(
                         )
                     }
 
-                    // Backup / Restore action buttons
+                    // Backup / Restore buttons
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         Row(
                             modifier = Modifier
                                 .weight(1f)
                                 .clip(CircleShape)
                                 .background(CN.ink)
-                                .clickable(enabled = !isBusy) { onBackupNow?.invoke() }
+                                .clickable(enabled = !isBusy) { onAutoFileBackupNow?.invoke() }
                                 .padding(vertical = 12.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
                         ) {
                             CloudUploadIcon(size = 17.dp, color = CN.inkInverse, strokeWidth = 2.1f)
                             Text(
-                                text = t("drive_backup_now_btn"),
+                                text = "Sao lưu ngay",
                                 fontSize = 13.sp,
                                 fontWeight = FontWeight.ExtraBold,
                                 fontFamily = CN.fontRounded,
@@ -501,14 +513,27 @@ fun AppSettingsPage(
                                 .weight(1f)
                                 .clip(CircleShape)
                                 .background(CN.well)
-                                .clickable(enabled = !isBusy) { onRestoreFromDrive?.invoke() }
+                                .clickable(enabled = !isBusy) {
+                                    onParseAutoBackupFile?.invoke { parsedResult ->
+                                        when (parsedResult) {
+                                            is ParseBackupResult.Error -> showImportToast(false, parsedResult.error)
+                                            is ParseBackupResult.Ok -> {
+                                                pendingImport = parsedResult.data
+                                                dialogWorkers = parsedResult.data.workerSummaries
+                                                importSummary = null
+                                                backupDialogMode = BackupDialogMode.Import
+                                                backupDialogOpen = true
+                                            }
+                                        }
+                                    }
+                                }
                                 .padding(vertical = 12.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
                         ) {
                             CloudDownloadIcon(size = 17.dp, color = CN.ink, strokeWidth = 2.1f)
                             Text(
-                                text = t("drive_restore_btn"),
+                                text = "Khôi phục",
                                 fontSize = 13.sp,
                                 fontWeight = FontWeight.ExtraBold,
                                 fontFamily = CN.fontRounded,
@@ -518,120 +543,87 @@ fun AppSettingsPage(
                         }
                     }
 
-                    // Sign out button
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(CircleShape)
-                            .background(CN.accentSoft)
-                            .clickable(enabled = !isBusy) { showSignOutConfirm = true }
-                            .padding(vertical = 12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
-                    ) {
-                        SignOutDoorIcon(size = 16.dp, color = CN.accent, strokeWidth = 2.1f)
-                        Text(
-                            text = t("sign_out_btn"),
-                            fontSize = 13.5.sp,
-                            fontWeight = FontWeight.ExtraBold,
-                            fontFamily = CN.fontRounded,
-                            color = CN.accent,
-                        )
-                    }
-                } else {
-                    // Guest mode local-only banner
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(22.dp))
-                            .background(CN.accentSoft.copy(alpha = 0.78f))
-                            .padding(14.dp),
-                        verticalAlignment = Alignment.Top,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    ) {
-                        Box(
+                    // Unlink / change file row
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Row(
                             modifier = Modifier
-                                .size(38.dp)
+                                .weight(1f)
                                 .clip(CircleShape)
-                                .background(CN.surface),
-                            contentAlignment = Alignment.Center,
+                                .background(CN.canvas)
+                                .clickable(enabled = !isBusy) { onCreateAutoBackupFile?.invoke() }
+                                .padding(vertical = 11.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.Center,
                         ) {
-                            DevicePhoneIcon(size = 19.dp, color = CN.accent, strokeWidth = 2.1f)
-                        }
-                        Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = t("guest_mode"),
-                                fontSize = 13.5.sp,
+                                text = "Đổi file khác",
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                fontFamily = CN.fontRounded,
+                                color = CN.ink,
+                            )
+                        }
+                        Row(
+                            modifier = Modifier
+                                .weight(1f)
+                                .clip(CircleShape)
+                                .background(CN.accentSoft)
+                                .clickable(enabled = !isBusy) { onUnlinkAutoBackupFile?.invoke() }
+                                .padding(vertical = 11.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.Center,
+                        ) {
+                            Text(
+                                text = "Ngắt liên kết",
+                                fontSize = 13.sp,
                                 fontWeight = FontWeight.ExtraBold,
                                 fontFamily = CN.fontRounded,
                                 color = CN.accent,
                             )
-                            Spacer(Modifier.height(2.dp))
-                            Text(
-                                text = t("login_guest_warning"),
-                                fontSize = 12.sp,
-                                lineHeight = 17.sp,
-                                fontWeight = FontWeight.Medium,
-                                fontFamily = CN.fontBody,
-                                color = CN.ink,
-                            )
                         }
                     }
-
-                    if (!driveState.authError.isNullOrEmpty()) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(18.dp))
-                                .background(CN.canvas)
-                                .padding(horizontal = 12.dp, vertical = 10.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            IcoAlertCircle(size = 16.dp, tint = CN.accent)
-                            Text(
-                                text = driveState.authError.orEmpty(),
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                fontFamily = CN.fontBody,
-                                color = CN.accent,
-                            )
-                        }
-                    }
-
+                } else {
+                    // Not linked yet: create or link a JSON backup file (can choose Google Drive directly)
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clip(CircleShape)
                             .background(CN.ink)
-                            .clickable(enabled = !driveState.authLoading) { onSignInWithGoogle?.invoke() }
-                            .padding(horizontal = 14.dp, vertical = 12.dp),
+                            .clickable { onCreateAutoBackupFile?.invoke() }
+                            .padding(horizontal = 14.dp, vertical = 13.dp),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .size(28.dp)
-                                .clip(CircleShape)
-                                .background(Color.White),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            if (driveState.authLoading) {
-                                CircularProgressIndicator(
-                                    modifier = Modifier.size(15.dp),
-                                    color = Color(0xFF15171C),
-                                    strokeWidth = 2.dp,
-                                )
-                            } else {
-                                GoogleLogoCanvas(modifier = Modifier.size(16.dp))
-                            }
-                        }
+                        CloudUploadIcon(size = 18.dp, color = CN.inkInverse, strokeWidth = 2.1f)
                         Text(
-                            text = if (driveState.authLoading) t("login_google_loading") else t("login_google_title"),
-                            fontSize = 14.5.sp,
+                            text = "Tạo file tự đồng bộ trên Google Drive",
+                            fontSize = 13.5.sp,
                             fontWeight = FontWeight.ExtraBold,
                             fontFamily = CN.fontRounded,
                             color = CN.inkInverse,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(CircleShape)
+                            .background(CN.well)
+                            .clickable { onLinkExistingAutoBackupFile?.invoke() }
+                            .padding(horizontal = 14.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+                    ) {
+                        CloudDownloadIcon(size = 18.dp, color = CN.ink, strokeWidth = 2.1f)
+                        Text(
+                            text = "Liên kết file sao lưu có sẵn để khôi phục",
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            fontFamily = CN.fontRounded,
+                            color = CN.ink,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
                         )
                     }
                 }

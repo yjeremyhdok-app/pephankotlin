@@ -1457,6 +1457,10 @@ private fun LamCongHistory(prefs: SharedPreferences) {
     val employerName = localData.gardenOwners.find { it.id == appState.gardenOwnerId }?.name ?: t("not_selected")
     val workerName = localData.workers.find { it.id == appState.workerId }?.name ?: t("not_selected")
 
+    LaunchedEffect(appState.workerId, appState.gardenOwnerId, appState.jobType) {
+        lamCong.reload()
+    }
+
     val entries = remember(lamCong.attendance) {
         lamCong.attendance.entries
             .filter { it.value.jobType.isNullOrEmpty() || it.value.jobType == "lam_cong" }

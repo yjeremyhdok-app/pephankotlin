@@ -33,7 +33,10 @@ import com.yjorimhdok.pephan.components.layout.MobileLayout
 import com.yjorimhdok.pephan.components.ui.AuroraBackground
 import com.yjorimhdok.pephan.components.ui.useDynamicIsland
 import com.yjorimhdok.pephan.hooks.useAppState
+import com.yjorimhdok.pephan.hooks.useLamCong
 import com.yjorimhdok.pephan.hooks.useLocalData
+import com.yjorimhdok.pephan.lib.AutoFileBackupManager
+import com.yjorimhdok.pephan.lib.AutoFileBackupUiState
 import com.yjorimhdok.pephan.lib.DriveSyncUiState
 import com.yjorimhdok.pephan.lib.GoogleDriveSyncManager
 import com.yjorimhdok.pephan.lib.KEYS
@@ -72,6 +75,9 @@ fun PephanApp(
     db: LocalDb,
     sound: SoundEngine,
     driveSyncManager: GoogleDriveSyncManager? = null,
+    autoFileBackupManager: AutoFileBackupManager? = null,
+    onCreateAutoBackupFile: (() -> Unit)? = null,
+    onLinkExistingAutoBackupFile: (() -> Unit)? = null,
     onPickProfileAvatar: (() -> Unit)? = null,
     onPickWorkerAvatar: ((workerId: Int, onPicked: (String) -> Unit) -> Unit)? = null,
     onPickOwnerAvatar: ((ownerId: Int, onPicked: (String) -> Unit) -> Unit)? = null,
@@ -100,6 +106,9 @@ fun PephanApp(
                         prefs = prefs,
                         sound = sound,
                         driveSyncManager = driveSyncManager,
+                        autoFileBackupManager = autoFileBackupManager,
+                        onCreateAutoBackupFile = onCreateAutoBackupFile,
+                        onLinkExistingAutoBackupFile = onLinkExistingAutoBackupFile,
                         onPickProfileAvatar = onPickProfileAvatar,
                         onPickWorkerAvatar = onPickWorkerAvatar,
                         onPickOwnerAvatar = onPickOwnerAvatar,
@@ -124,6 +133,9 @@ private fun PephanRouter(
     prefs: SharedPreferences,
     sound: SoundEngine,
     driveSyncManager: GoogleDriveSyncManager?,
+    autoFileBackupManager: AutoFileBackupManager?,
+    onCreateAutoBackupFile: (() -> Unit)?,
+    onLinkExistingAutoBackupFile: (() -> Unit)?,
     onPickProfileAvatar: (() -> Unit)?,
     onPickWorkerAvatar: ((workerId: Int, onPicked: (String) -> Unit) -> Unit)?,
     onPickOwnerAvatar: ((ownerId: Int, onPicked: (String) -> Unit) -> Unit)?,
@@ -138,9 +150,11 @@ private fun PephanRouter(
 ) {
     val appState = useAppState()
     val localData = useLocalData()
+    val lamCong = useLamCong()
     val island = useDynamicIsland()
 
     val driveState by (driveSyncManager?.state?.collectAsState() ?: remember { mutableStateOf(DriveSyncUiState(authMode = "guest")) })
+    val autoBackupState by (autoFileBackupManager?.state?.collectAsState() ?: remember { mutableStateOf(AutoFileBackupUiState()) })
 
     val backStack = remember { mutableStateListOf("/") }
     val currentRoute = backStack.lastOrNull() ?: "/"
@@ -177,6 +191,7 @@ private fun PephanRouter(
     val reloadAccountData: () -> Unit = {
         localData.reloadAll()
         appState.reloadForUidChanged()
+        lamCong.reload()
         combineVersion++
         calcTypeVersion++
         nicknameVersion++
@@ -237,14 +252,11 @@ private fun PephanRouter(
         return
     }
 
-    if (driveSyncManager != null && !driveState.hasChosenAuth) {
-        LoginPage(
-            onSignInWithGoogle = handleGoogleSignIn,
-            onEnterGuestMode = handleEnterGuest,
-            error = driveState.authError,
-            authLoading = driveState.authLoading,
-        )
-        return
+    // Login screen hidden: always operate directly in local mode with automatic Google Drive backup
+    LaunchedEffect(driveState.hasChosenAuth) {
+        if (driveSyncManager != null && !driveState.hasChosenAuth) {
+            driveSyncManager.enterGuestMode()
+        }
     }
 
     driveState.pendingPrompt?.let { prompt ->
@@ -377,14 +389,31 @@ private fun PephanRouter(
                 onPickWorkerAvatar = onPickWorkerAvatar,
                 onPickOwnerAvatar = onPickOwnerAvatar,
             )
-            "/app-settings" -> AppSettingsPage(
+            "/app-settings", "/login" -> AppSettingsPage(
                 prefs = prefs,
                 onNavigate = navigate,
                 onPickBackupFile = onPickBackupFile,
                 onDataImported = {
                     localData.reloadAll()
+                    lamCong.reload()
                     combineVersion++
                     calcTypeVersion++
+                },
+                autoBackupState = autoBackupState,
+                onCreateAutoBackupFile = onCreateAutoBackupFile,
+                onLinkExistingAutoBackupFile = onLinkExistingAutoBackupFile,
+                onToggleAutoFileSync = { enabled -> autoFileBackupManager?.setAutoSyncEnabled(enabled) },
+                onAutoFileBackupNow = {
+                    autoFileBackupManager?.backupNow { ok, msg ->
+                        onToast?.invoke(msg, !ok)
+                    }
+                },
+                onParseAutoBackupFile = { onResult ->
+                    autoFileBackupManager?.parseLinkedFile(onResult)
+                },
+                onUnlinkAutoBackupFile = {
+                    autoFileBackupManager?.unlinkFile()
+                    onToast?.invoke("Đã ngắt liên kết file sao lưu", false)
                 },
                 driveState = driveState,
                 onSignInWithGoogle = handleGoogleSignIn,
@@ -414,6 +443,7 @@ private fun PephanRouter(
                 onPickProfileAvatar = onPickProfileAvatar,
                 nicknameVersion = nicknameVersion,
                 driveState = driveState,
+                autoBackupState = autoBackupState,
             )
             "/scan" -> ScanPage(
                 prefs = prefs,
@@ -422,12 +452,6 @@ private fun PephanRouter(
                 onScanWithAi = onScanWithAi,
                 onCheckOnline = onCheckOnline,
                 onToast = onToast,
-            )
-            "/login" -> LoginPage(
-                onSignInWithGoogle = handleGoogleSignIn,
-                onEnterGuestMode = handleEnterGuest,
-                error = driveState.authError,
-                authLoading = driveState.authLoading,
             )
             "/translation-admin" -> TranslationAdminPage(
                 onBack = goBack,
