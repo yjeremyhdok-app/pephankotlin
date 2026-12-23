@@ -101,6 +101,7 @@ import com.yjorimhdok.pephan.lib.SoundEngine
 import com.yjorimhdok.pephan.lib.SpeechRateScope
 import com.yjorimhdok.pephan.lib.SpeechReader
 import com.yjorimhdok.pephan.lib.SpeechSequenceItem
+import com.yjorimhdok.pephan.lib.SpeechVoiceGender
 import com.yjorimhdok.pephan.lib.calcSecondaryTotal
 import com.yjorimhdok.pephan.lib.computeColBagsFromCells
 import com.yjorimhdok.pephan.lib.computeTotalBags
@@ -246,6 +247,7 @@ private fun HaiKhoanPage(
     var readNumbersMode by remember { mutableStateOf(false) }
     var showTodayAudioSettings by remember { mutableStateOf(false) }
     var todaySpeechRate by remember(prefs) { mutableDoubleStateOf(SpeechReader.loadSpeechRate(prefs, SpeechRateScope.Today)) }
+    var todayVoiceGender by remember(prefs) { mutableStateOf(SpeechReader.loadVoiceGender(prefs)) }
     var speakingCellKey by remember { mutableStateOf<String?>(null) }
     var readingScope by remember { mutableStateOf<Any?>(null) } // null | "all" | Int | "swipe"
     var swipeHighlightKeys by remember { mutableStateOf<Set<String>>(emptySet()) }
@@ -259,6 +261,11 @@ private fun HaiKhoanPage(
             if (event.scope == SpeechRateScope.Today) {
                 todaySpeechRate = event.rate
             }
+        }
+    }
+    LaunchedEffect(Unit) {
+        SpeechReader.voiceChanged.collect { gender ->
+            todayVoiceGender = gender
         }
     }
 
@@ -943,7 +950,8 @@ private fun HaiKhoanPage(
             modifier = Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 128.dp),
+                .navigationBarsPadding()
+                .padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 142.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             // Job type + Mode + Price/Date row (locked on one row, full text visible)
@@ -1044,32 +1052,48 @@ private fun HaiKhoanPage(
                 }
 
                 if (!(isCustomJob && (calcType == "sao_hecta" || calcType == "ho" || calcType == "bao" || calcType == "san_luong_kg"))) {
-                    Row(
-                        modifier = Modifier
-                            .weight(1.18f)
-                            .heightIn(min = 38.dp)
-                            .clip(RoundedCornerShape(19.dp))
-                            .background(if (activeDayPrice == null) CN.accentSoft else CN.ink)
-                            .clickable { showPriceDialog = true }
-                            .padding(horizontal = 8.dp, vertical = 6.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally),
+                    Column(
+                        modifier = Modifier.weight(1.18f),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
-                        val fg = if (activeDayPrice == null) CN.accent else CN.surface
-                        IcoDollar(size = 13.dp, tint = fg)
                         Text(
-                            text = if (activeDayPrice == null) t("price_placeholder") else "${com.yjorimhdok.pephan.pages.today.formatTodayNum(activeDayPrice)} ${t("price_unit")}",
-                            color = fg,
-                            fontSize = 11.5.sp,
-                            lineHeight = 13.5.sp,
-                            fontWeight = FontWeight.Bold,
-                            fontFamily = CN.fontRounded,
+                            text = t("hint_select_price"),
+                            color = CN.secondary,
+                            fontSize = 10.5.sp,
+                            lineHeight = 13.sp,
+                            fontWeight = FontWeight.Medium,
+                            fontFamily = CN.fontBody,
                             textAlign = TextAlign.Center,
                             maxLines = 2,
-                            style = androidx.compose.material3.LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
-                            modifier = Modifier.weight(1f, fill = false),
                         )
-                        TodayLucideChevronDown(size = 11.dp, color = fg)
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 38.dp)
+                                .clip(RoundedCornerShape(19.dp))
+                                .background(if (activeDayPrice == null) CN.accentSoft else CN.ink)
+                                .clickable { showPriceDialog = true }
+                                .padding(horizontal = 8.dp, vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally),
+                        ) {
+                            val fg = if (activeDayPrice == null) CN.accent else CN.surface
+                            IcoDollar(size = 13.dp, tint = fg)
+                            Text(
+                                text = if (activeDayPrice == null) t("price_placeholder") else "${com.yjorimhdok.pephan.pages.today.formatTodayNum(activeDayPrice)} ${t("price_unit")}",
+                                color = fg,
+                                fontSize = 11.5.sp,
+                                lineHeight = 13.5.sp,
+                                fontWeight = FontWeight.Bold,
+                                fontFamily = CN.fontRounded,
+                                textAlign = TextAlign.Center,
+                                maxLines = 2,
+                                style = androidx.compose.material3.LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
+                                modifier = Modifier.weight(1f, fill = false),
+                            )
+                            TodayLucideChevronDown(size = 11.dp, color = fg)
+                        }
                     }
                 } else {
                     Row(
@@ -1233,10 +1257,10 @@ private fun HaiKhoanPage(
                         .fillMaxWidth()
                         .padding(horizontal = 14.dp, vertical = 12.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
+                    verticalAlignment = Alignment.Bottom,
                 ) {
                     Row(
-                        verticalAlignment = Alignment.CenterVertically,
+                        verticalAlignment = Alignment.Bottom,
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                         modifier = Modifier.weight(1f),
                     ) {
@@ -1335,33 +1359,49 @@ private fun HaiKhoanPage(
                                 }
                             }
                             // Audio settings gear
-                            Box(modifier = Modifier.size(28.dp)) {
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxSize()
-                                        .clip(CircleShape)
-                                        .background(if (showTodayAudioSettings) CN.ink else CN.well)
-                                        .clickable { showTodayAudioSettings = !showTodayAudioSettings },
-                                    contentAlignment = Alignment.Center,
-                                ) {
-                                    IcoSliders(size = 14.dp, tint = if (showTodayAudioSettings) CN.inkInverse else CN.ink)
-                                }
-                                if (!showTodayAudioSettings && abs(todaySpeechRate - SPEECH_RATE_DEFAULT) > 0.01) {
+                            Column(
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(3.dp),
+                            ) {
+                                Text(
+                                    text = t("hint_audio_settings"),
+                                    color = CN.secondary,
+                                    fontSize = 7.sp,
+                                    lineHeight = 8.sp,
+                                    fontWeight = FontWeight.Medium,
+                                    fontFamily = CN.fontBody,
+                                    textAlign = TextAlign.Center,
+                                    maxLines = 2,
+                                    modifier = Modifier.widthIn(max = 50.dp),
+                                )
+                                Box(modifier = Modifier.size(28.dp)) {
                                     Box(
                                         modifier = Modifier
-                                            .align(Alignment.TopEnd)
-                                            .size(8.dp)
+                                            .fillMaxSize()
                                             .clip(CircleShape)
-                                            .background(CN.accent)
-                                            .border(1.5.dp, CN.surface, CircleShape),
-                                    )
+                                            .background(if (showTodayAudioSettings) CN.ink else CN.well)
+                                            .clickable { showTodayAudioSettings = !showTodayAudioSettings },
+                                        contentAlignment = Alignment.Center,
+                                    ) {
+                                        IcoSliders(size = 14.dp, tint = if (showTodayAudioSettings) CN.inkInverse else CN.ink)
+                                    }
+                                    if (!showTodayAudioSettings && abs(todaySpeechRate - SPEECH_RATE_DEFAULT) > 0.01) {
+                                        Box(
+                                            modifier = Modifier
+                                                .align(Alignment.TopEnd)
+                                                .size(8.dp)
+                                                .clip(CircleShape)
+                                                .background(CN.accent)
+                                                .border(1.5.dp, CN.surface, CircleShape),
+                                        )
+                                    }
                                 }
                             }
                         }
                     }
 
                     Row(
-                        verticalAlignment = Alignment.CenterVertically,
+                        verticalAlignment = Alignment.Bottom,
                         horizontalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
                         if (isCustomJob && calcType == null) {
@@ -1394,17 +1434,32 @@ private fun HaiKhoanPage(
                                 )
                             }
                         }
-                        Box {
-                            Box(
-                                modifier = Modifier
-                                    .size(32.dp)
-                                    .clip(CircleShape)
-                                    .background(CN.well)
-                                    .clickable { showAdvMenu = true },
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                IcoGear(size = 14.dp, tint = CN.ink)
-                            }
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(3.dp),
+                        ) {
+                            Text(
+                                text = t("hint_reset"),
+                                color = CN.secondary,
+                                fontSize = 7.sp,
+                                lineHeight = 8.sp,
+                                fontWeight = FontWeight.Medium,
+                                fontFamily = CN.fontBody,
+                                textAlign = TextAlign.Center,
+                                maxLines = 2,
+                                modifier = Modifier.widthIn(max = 44.dp),
+                            )
+                            Box {
+                                Box(
+                                    modifier = Modifier
+                                        .size(32.dp)
+                                        .clip(CircleShape)
+                                        .background(CN.well)
+                                        .clickable { showAdvMenu = true },
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    IcoGear(size = 14.dp, tint = CN.ink)
+                                }
                             DropdownMenu(
                                 expanded = showAdvMenu,
                                 onDismissRequest = { showAdvMenu = false },
@@ -1464,6 +1519,7 @@ private fun HaiKhoanPage(
                                 }
                             }
                         }
+                        }
                     }
                 }
 
@@ -1475,9 +1531,19 @@ private fun HaiKhoanPage(
                         onChangeRate = { next ->
                             todaySpeechRate = SpeechReader.saveSpeechRate(prefs, next, SpeechRateScope.Today)
                         },
+                        voiceGender = todayVoiceGender,
+                        onChangeVoice = { next ->
+                            todayVoiceGender = SpeechReader.saveVoiceGender(prefs, next)
+                        },
                         onTestRate = {
                             stopAllReading()
-                            SpeechReader.speakSingle(context, prefs, AppTranslations.vi["audio_test_phrase"] ?: "Một, hai, ba", todaySpeechRate)
+                            SpeechReader.speakSingle(
+                                context,
+                                prefs,
+                                AppTranslations.vi["audio_test_phrase"] ?: "Một, hai, ba",
+                                todaySpeechRate,
+                                todayVoiceGender,
+                            )
                         },
                         t = t,
                     )

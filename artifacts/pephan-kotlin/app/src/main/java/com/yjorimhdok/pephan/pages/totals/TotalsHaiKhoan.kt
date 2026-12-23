@@ -182,6 +182,12 @@ internal fun HaiKhoanTotals(
     var showReconcileQrScan by remember { mutableStateOf(false) }
     var showReconcileQrCode by remember { mutableStateOf(false) }
     var speechRate by remember { mutableStateOf(SpeechReader.loadSpeechRate(prefs, SpeechRateScope.Reconcile)) }
+    var voiceGender by remember { mutableStateOf(SpeechReader.loadVoiceGender(prefs)) }
+    LaunchedEffect(Unit) {
+        SpeechReader.voiceChanged.collect { gender ->
+            voiceGender = gender
+        }
+    }
     var readingRecordId by remember { mutableStateOf<Int?>(null) }
     var activeSpeechToken by remember { mutableStateOf<String?>(null) }
     var stopSeqFn by remember { mutableStateOf<(() -> Unit)?>(null) }
@@ -232,10 +238,14 @@ internal fun HaiKhoanTotals(
         speechRate = SpeechReader.saveSpeechRate(prefs, next, SpeechRateScope.Reconcile)
     }
 
+    val handleChangeVoiceGender: (com.yjorimhdok.pephan.lib.SpeechVoiceGender) -> Unit = { next ->
+        voiceGender = SpeechReader.saveVoiceGender(prefs, next)
+    }
+
     val handleTestSpeechRate: () -> Unit = {
         stopReconcileReading()
         val phrase = AppTranslations.vi["audio_test_phrase"] ?: "Kiểm tra tốc độ đọc số cân ký"
-        SpeechReader.speakSingle(context, prefs, phrase, speechRate)
+        SpeechReader.speakSingle(context, prefs, phrase, speechRate, voiceGender)
     }
 
     val handleToggleReadDay: (LocalRecord, String) -> Unit = { r, mode ->
@@ -1734,6 +1744,8 @@ internal fun HaiKhoanTotals(
         onToggleAudioSettings = { showAudioSettings = !showAudioSettings },
         speechRate = speechRate,
         onChangeSpeechRate = handleChangeSpeechRate,
+        voiceGender = voiceGender,
+        onChangeVoiceGender = handleChangeVoiceGender,
         onTestSpeechRate = handleTestSpeechRate,
         readingRecordId = readingRecordId,
         activeSpeechToken = activeSpeechToken,

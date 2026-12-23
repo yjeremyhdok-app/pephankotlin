@@ -40,6 +40,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
@@ -55,6 +56,14 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import com.yjorimhdok.pephan.components.OwnerSilhouetteSvg
+import com.yjorimhdok.pephan.components.WorkerSilhouetteSvg
+import com.yjorimhdok.pephan.components.icons.IcoBox
+import com.yjorimhdok.pephan.components.icons.IcoClose
+import com.yjorimhdok.pephan.components.icons.IcoDockClock
+import com.yjorimhdok.pephan.components.icons.IcoHomNay
+import com.yjorimhdok.pephan.components.icons.IcoWallet
+import com.yjorimhdok.pephan.components.icons.Svg24Canvas
 import com.yjorimhdok.pephan.hooks.AppThemeMode
 import com.yjorimhdok.pephan.hooks.useTheme
 import com.yjorimhdok.pephan.lib.copyTextNative
@@ -132,227 +141,128 @@ private fun rptFmtVndK(vnd: Double): String {
     return "${nf.format(k)}k đ"
 }
 
-// ── Custom Corner Nook Vector Icons for Monthly Report ──
+// ── Corner Nook Filled / Duotone Cutout Vector Icons for Monthly Report ──
 
 @Composable
 private fun RptFileIcon(size: Dp = 18.dp, tint: Color) {
-    Canvas(modifier = Modifier.size(size)) {
-        scale(this.size.width / 24f, this.size.height / 24f, Offset.Zero) {
-            val s = Stroke(2.1f, cap = StrokeCap.Round, join = StrokeJoin.Round)
-            val doc = Path().apply {
-                moveTo(14f, 2f)
-                lineTo(6f, 2f)
-                cubicTo(4.9f, 2f, 4f, 2.9f, 4f, 4f)
-                lineTo(4f, 20f)
-                cubicTo(4f, 21.1f, 4.9f, 22f, 6f, 22f)
-                lineTo(18f, 22f)
-                cubicTo(19.1f, 22f, 20f, 21.1f, 20f, 20f)
-                lineTo(20f, 8f)
-                close()
-            }
-            drawPath(doc, tint, style = s)
-            drawPath(
-                Path().apply {
-                    moveTo(14f, 2f)
-                    lineTo(14f, 8f)
-                    lineTo(20f, 8f)
-                },
-                tint,
-                style = s,
-            )
-            drawLine(tint, Offset(8f, 13f), Offset(16f, 13f), strokeWidth = 2.1f, cap = StrokeCap.Round)
-            drawLine(tint, Offset(8f, 17f), Offset(13.5f, 17f), strokeWidth = 2.1f, cap = StrokeCap.Round)
+    Svg24Canvas(size = size, useOffscreenMask = true) {
+        val doc = Path().apply {
+            moveTo(6.8f, 2.6f)
+            lineTo(13.8f, 2.6f)
+            lineTo(19.6f, 8.4f)
+            lineTo(19.6f, 18.8f)
+            cubicTo(19.6f, 20.3f, 18.4f, 21.4f, 16.9f, 21.4f)
+            lineTo(6.8f, 21.4f)
+            cubicTo(5.3f, 21.4f, 4.2f, 20.3f, 4.2f, 18.8f)
+            lineTo(4.2f, 5.2f)
+            cubicTo(4.2f, 3.7f, 5.3f, 2.6f, 6.8f, 2.6f)
+            close()
         }
+        drawPath(doc, tint)
+        val fold = Path().apply {
+            moveTo(13.8f, 2.6f)
+            lineTo(13.8f, 7.6f)
+            cubicTo(13.8f, 8.2f, 14.3f, 8.6f, 14.8f, 8.6f)
+            lineTo(19.6f, 8.6f)
+            close()
+        }
+        drawPath(fold, Color.Transparent, blendMode = BlendMode.Clear)
+        drawPath(fold, tint.copy(alpha = tint.alpha * 0.42f))
+        drawLine(Color.Transparent, Offset(8f, 12.6f), Offset(15.8f, 12.6f), strokeWidth = 2.0f, cap = StrokeCap.Round, blendMode = BlendMode.Clear)
+        drawLine(Color.Transparent, Offset(8f, 16.4f), Offset(13.2f, 16.4f), strokeWidth = 2.0f, cap = StrokeCap.Round, blendMode = BlendMode.Clear)
     }
 }
 
 @Composable
 private fun RptCalendarIcon(size: Dp = 16.dp, tint: Color) {
-    Canvas(modifier = Modifier.size(size)) {
-        scale(this.size.width / 24f, this.size.height / 24f, Offset.Zero) {
-            val s = Stroke(2.1f, cap = StrokeCap.Round, join = StrokeJoin.Round)
-            drawRoundRect(tint, Offset(3f, 4f), Size(18f, 17f), CornerRadius(3f, 3f), style = s)
-            drawLine(tint, Offset(16f, 2f), Offset(16f, 6f), strokeWidth = 2.1f, cap = StrokeCap.Round)
-            drawLine(tint, Offset(8f, 2f), Offset(8f, 6f), strokeWidth = 2.1f, cap = StrokeCap.Round)
-            drawLine(tint, Offset(3f, 10f), Offset(21f, 10f), strokeWidth = 2.1f, cap = StrokeCap.Round)
-        }
-    }
+    IcoHomNay(size = size, tint = tint)
 }
 
 @Composable
 private fun RptClockIcon(size: Dp = 16.dp, tint: Color) {
-    Canvas(modifier = Modifier.size(size)) {
-        scale(this.size.width / 24f, this.size.height / 24f, Offset.Zero) {
-            val s = Stroke(2.1f, cap = StrokeCap.Round, join = StrokeJoin.Round)
-            drawCircle(tint, radius = 9.5f, center = Offset(12f, 12f), style = s)
-            drawPath(
-                Path().apply {
-                    moveTo(12f, 7f)
-                    lineTo(12f, 12f)
-                    lineTo(15.5f, 14f)
-                },
-                tint,
-                style = s,
-            )
-        }
-    }
+    IcoDockClock(size = size, tint = tint)
 }
 
 @Composable
 private fun RptTagIcon(size: Dp = 16.dp, tint: Color) {
-    Canvas(modifier = Modifier.size(size)) {
-        scale(this.size.width / 24f, this.size.height / 24f, Offset.Zero) {
-            val s = Stroke(2.1f, cap = StrokeCap.Round, join = StrokeJoin.Round)
-            val tag = Path().apply {
-                moveTo(20.6f, 13.4f)
-                lineTo(13.4f, 20.6f)
-                cubicTo(12.6f, 21.4f, 11.4f, 21.4f, 10.6f, 20.6f)
-                lineTo(2.5f, 12.5f)
-                lineTo(2.5f, 2.5f)
-                lineTo(12.5f, 2.5f)
-                lineTo(20.6f, 10.6f)
-                cubicTo(21.4f, 11.4f, 21.4f, 12.6f, 20.6f, 13.4f)
-                close()
-            }
-            drawPath(tag, tint, style = s)
-            drawCircle(tint, radius = 1.5f, center = Offset(7.2f, 7.2f))
+    Svg24Canvas(size = size, useOffscreenMask = true) {
+        val tag = Path().apply {
+            moveTo(4.8f, 3.0f)
+            lineTo(11.6f, 3.0f)
+            cubicTo(12.3f, 3.0f, 13.0f, 3.3f, 13.5f, 3.8f)
+            lineTo(20.4f, 10.7f)
+            cubicTo(21.4f, 11.7f, 21.4f, 13.3f, 20.4f, 14.3f)
+            lineTo(14.3f, 20.4f)
+            cubicTo(13.3f, 21.4f, 11.7f, 21.4f, 10.7f, 20.4f)
+            lineTo(3.8f, 13.5f)
+            cubicTo(3.3f, 13.0f, 3.0f, 12.3f, 3.0f, 11.6f)
+            lineTo(3.0f, 4.8f)
+            cubicTo(3.0f, 3.8f, 3.8f, 3.0f, 4.8f, 3.0f)
+            close()
         }
+        drawPath(tag, tint)
+        drawCircle(Color.Transparent, radius = 2.0f, center = Offset(7.9f, 7.9f), blendMode = BlendMode.Clear)
     }
 }
 
 @Composable
 private fun RptBoxIcon(size: Dp = 16.dp, tint: Color) {
-    Canvas(modifier = Modifier.size(size)) {
-        scale(this.size.width / 24f, this.size.height / 24f, Offset.Zero) {
-            val s = Stroke(2.1f, cap = StrokeCap.Round, join = StrokeJoin.Round)
-            val box = Path().apply {
-                moveTo(12f, 2.5f)
-                lineTo(20.5f, 7.2f)
-                lineTo(20.5f, 16.8f)
-                lineTo(12f, 21.5f)
-                lineTo(3.5f, 16.8f)
-                lineTo(3.5f, 7.2f)
-                close()
-            }
-            drawPath(box, tint, style = s)
-            drawLine(tint, Offset(3.5f, 7.2f), Offset(12f, 12f), strokeWidth = 2.0f, cap = StrokeCap.Round)
-            drawLine(tint, Offset(20.5f, 7.2f), Offset(12f, 12f), strokeWidth = 2.0f, cap = StrokeCap.Round)
-            drawLine(tint, Offset(12f, 12f), Offset(12f, 21.5f), strokeWidth = 2.0f, cap = StrokeCap.Round)
-        }
-    }
+    IcoBox(size = size, tint = tint)
 }
 
 @Composable
 private fun RptWalletIcon(size: Dp = 16.dp, tint: Color) {
-    Canvas(modifier = Modifier.size(size)) {
-        scale(this.size.width / 24f, this.size.height / 24f, Offset.Zero) {
-            val s = Stroke(2.1f, cap = StrokeCap.Round, join = StrokeJoin.Round)
-            drawRoundRect(tint, Offset(2.5f, 5.5f), Size(19f, 14f), CornerRadius(3.2f, 3.2f), style = s)
-            drawRoundRect(tint, Offset(14.5f, 10f), Size(7f, 5f), CornerRadius(1.8f, 1.8f), style = s)
-            drawCircle(tint, radius = 1.1f, center = Offset(17.5f, 12.5f))
-        }
-    }
-}
-
-@Composable
-private fun RptUserIcon(size: Dp = 15.dp, tint: Color) {
-    Canvas(modifier = Modifier.size(size)) {
-        scale(this.size.width / 24f, this.size.height / 24f, Offset.Zero) {
-            val s = Stroke(2.1f, cap = StrokeCap.Round, join = StrokeJoin.Round)
-            drawCircle(tint, radius = 4f, center = Offset(12f, 8f), style = s)
-            drawPath(
-                Path().apply {
-                    moveTo(5f, 20f)
-                    cubicTo(5f, 16f, 8.2f, 14f, 12f, 14f)
-                    cubicTo(15.8f, 14f, 19f, 16f, 19f, 20f)
-                },
-                tint,
-                style = s,
-            )
-        }
-    }
-}
-
-@Composable
-private fun RptLeafIcon(size: Dp = 15.dp, tint: Color) {
-    Canvas(modifier = Modifier.size(size)) {
-        scale(this.size.width / 24f, this.size.height / 24f, Offset.Zero) {
-            val s = Stroke(2.1f, cap = StrokeCap.Round, join = StrokeJoin.Round)
-            val leaf = Path().apply {
-                moveTo(20f, 4f)
-                cubicTo(10f, 4f, 4f, 9f, 4f, 18f)
-                cubicTo(13f, 18f, 20f, 13f, 20f, 4f)
-                close()
-            }
-            drawPath(leaf, tint, style = s)
-            drawLine(tint, Offset(4f, 20f), Offset(13.5f, 10.5f), strokeWidth = 2.0f, cap = StrokeCap.Round)
-        }
-    }
+    IcoWallet(size = size, tint = tint)
 }
 
 @Composable
 private fun RptCheckCircleIcon(size: Dp = 16.dp, tint: Color) {
-    Canvas(modifier = Modifier.size(size)) {
-        scale(this.size.width / 24f, this.size.height / 24f, Offset.Zero) {
-            val s = Stroke(2.2f, cap = StrokeCap.Round, join = StrokeJoin.Round)
-            drawCircle(tint, radius = 9.5f, center = Offset(12f, 12f), style = s)
-            drawPath(
-                Path().apply {
-                    moveTo(8f, 12.2f)
-                    lineTo(10.8f, 15f)
-                    lineTo(16.2f, 9.2f)
-                },
-                tint,
-                style = s,
-            )
-        }
+    Svg24Canvas(size = size, useOffscreenMask = true) {
+        drawCircle(tint, radius = 9.4f, center = Offset(12f, 12f))
+        drawPath(
+            Path().apply {
+                moveTo(7.9f, 12.2f)
+                lineTo(10.8f, 15.1f)
+                lineTo(16.2f, 9.2f)
+            },
+            Color.Transparent,
+            style = Stroke(2.45f, cap = StrokeCap.Round, join = StrokeJoin.Round),
+            blendMode = BlendMode.Clear,
+        )
     }
 }
 
 @Composable
 private fun RptXCircleIcon(size: Dp = 16.dp, tint: Color) {
-    Canvas(modifier = Modifier.size(size)) {
-        scale(this.size.width / 24f, this.size.height / 24f, Offset.Zero) {
-            val s = Stroke(2.2f, cap = StrokeCap.Round, join = StrokeJoin.Round)
-            drawCircle(tint, radius = 9.5f, center = Offset(12f, 12f), style = s)
-            drawLine(tint, Offset(9f, 9f), Offset(15f, 15f), strokeWidth = 2.1f, cap = StrokeCap.Round)
-            drawLine(tint, Offset(15f, 9f), Offset(9f, 15f), strokeWidth = 2.1f, cap = StrokeCap.Round)
-        }
+    Svg24Canvas(size = size, useOffscreenMask = true) {
+        drawCircle(tint, radius = 9.4f, center = Offset(12f, 12f))
+        drawLine(Color.Transparent, Offset(8.8f, 8.8f), Offset(15.2f, 15.2f), strokeWidth = 2.35f, cap = StrokeCap.Round, blendMode = BlendMode.Clear)
+        drawLine(Color.Transparent, Offset(15.2f, 8.8f), Offset(8.8f, 15.2f), strokeWidth = 2.35f, cap = StrokeCap.Round, blendMode = BlendMode.Clear)
     }
 }
 
 @Composable
 private fun RptCopyIcon(size: Dp = 16.dp, tint: Color) {
-    Canvas(modifier = Modifier.size(size)) {
-        scale(this.size.width / 24f, this.size.height / 24f, Offset.Zero) {
-            val s = Stroke(2.1f, cap = StrokeCap.Round, join = StrokeJoin.Round)
-            drawRoundRect(tint, Offset(9f, 9f), Size(12f, 12f), CornerRadius(2.4f, 2.4f), style = s)
-            drawPath(
-                Path().apply {
-                    moveTo(5f, 15f)
-                    lineTo(4f, 15f)
-                    cubicTo(3.2f, 15f, 2.5f, 14.3f, 2.5f, 13.5f)
-                    lineTo(2.5f, 4f)
-                    cubicTo(2.5f, 3.2f, 3.2f, 2.5f, 4f, 2.5f)
-                    lineTo(13.5f, 2.5f)
-                    cubicTo(14.3f, 2.5f, 15f, 3.2f, 15f, 4f)
-                    lineTo(15f, 5f)
-                },
-                tint,
-                style = s,
-            )
+    Svg24Canvas(size = size) {
+        val back = Path().apply {
+            moveTo(5.6f, 15.6f)
+            lineTo(4.8f, 15.6f)
+            cubicTo(3.6f, 15.6f, 2.6f, 14.6f, 2.6f, 13.4f)
+            lineTo(2.6f, 4.8f)
+            cubicTo(2.6f, 3.6f, 3.6f, 2.6f, 4.8f, 2.6f)
+            lineTo(13.4f, 2.6f)
+            cubicTo(14.6f, 2.6f, 15.6f, 3.6f, 15.6f, 4.8f)
+            lineTo(15.6f, 5.6f)
         }
+        drawPath(back, tint.copy(alpha = tint.alpha * 0.55f), style = Stroke(2.2f, cap = StrokeCap.Round, join = StrokeJoin.Round))
+        drawRoundRect(tint.copy(alpha = tint.alpha * 0.25f), Offset(8.6f, 8.6f), Size(12.6f, 12.6f), CornerRadius(3.2f, 3.2f))
+        drawRoundRect(tint, Offset(8.6f, 8.6f), Size(12.6f, 12.6f), CornerRadius(3.2f, 3.2f), style = Stroke(2.1f))
     }
 }
 
 @Composable
 private fun RptCloseIcon(size: Dp = 16.dp, tint: Color) {
-    Canvas(modifier = Modifier.size(size)) {
-        scale(this.size.width / 24f, this.size.height / 24f, Offset.Zero) {
-            drawLine(tint, Offset(6f, 6f), Offset(18f, 18f), strokeWidth = 2.4f, cap = StrokeCap.Round)
-            drawLine(tint, Offset(18f, 6f), Offset(6f, 18f), strokeWidth = 2.4f, cap = StrokeCap.Round)
-        }
-    }
+    IcoClose(size = size, tint = tint)
 }
 
 @Composable
@@ -567,12 +477,12 @@ fun HistoryReportDialog(
                         ) {
                             Box(
                                 modifier = Modifier
-                                    .size(30.dp)
+                                    .size(32.dp)
                                     .clip(CircleShape)
-                                    .background(CN.surface),
+                                    .background(CN.ink),
                                 contentAlignment = Alignment.Center,
                             ) {
-                                RptUserIcon(size = 15.dp, tint = CN.ink)
+                                WorkerSilhouetteSvg(size = 17.dp, color = CN.inkInverse)
                             }
                             Column(modifier = Modifier.weight(1f)) {
                                 Text("Người làm", color = CN.secondary, fontSize = 10.5.sp, fontWeight = FontWeight.Bold, fontFamily = CornerNookFonts.Rounded)
@@ -594,12 +504,13 @@ fun HistoryReportDialog(
                         ) {
                             Box(
                                 modifier = Modifier
-                                    .size(30.dp)
+                                    .size(32.dp)
                                     .clip(CircleShape)
-                                    .background(CN.surface),
+                                    .background(CN.surface)
+                                    .border(1.dp, CN.hairline, CircleShape),
                                 contentAlignment = Alignment.Center,
                             ) {
-                                RptLeafIcon(size = 15.dp, tint = okFg)
+                                OwnerSilhouetteSvg(size = 17.dp, color = CN.ink, accentColor = CN.accent)
                             }
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(reportData.ownerRoleLabel, color = CN.secondary, fontSize = 10.5.sp, fontWeight = FontWeight.Bold, fontFamily = CornerNookFonts.Rounded)

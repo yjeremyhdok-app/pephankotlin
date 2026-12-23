@@ -285,6 +285,7 @@ val TRANSLATION_SECTIONS: List<TranslationSection> = listOf(
             "read_day_btn", "read_stop_btn", "read_col_word", "read_equals_word", "read_total_word",
             "read_unsupported", "audio_settings_title", "audio_speed_label", "audio_speed_slow",
             "audio_speed_normal", "audio_speed_fast", "audio_speed_very_fast", "audio_test_btn",
+            "audio_voice_title", "audio_voice_male", "audio_voice_female",
             "audio_test_phrase", "reconcile_qr_scan_btn", "reconcile_qr_code_btn",
             "reconcile_qr_code_title", "reconcile_qr_scan_title", "reconcile_qr_workers_title",
             "reconcile_qr_back", "reconcile_qr_all_owners", "reconcile_qr_all_workers",
@@ -379,7 +380,7 @@ val TRANSLATION_SECTIONS: List<TranslationSection> = listOf(
         "Bước đặt tên (Khởi tạo)",
         listOf("nickname_title", "nickname_sub", "nickname_placeholder", "nickname_confirm", "nickname_skip"),
     ),
-    TranslationSection("Nhãn gợi ý giao diện", listOf("hint_switch_job", "hint_switch_mode", "hint_reset")),
+    TranslationSection("Nhãn gợi ý giao diện", listOf("hint_switch_job", "hint_switch_mode", "hint_reset", "hint_select_price", "hint_lc_salary", "hint_lc_overtime_rate", "hint_audio_settings")),
     TranslationSection(
         "Trung tâm thông báo",
         listOf(

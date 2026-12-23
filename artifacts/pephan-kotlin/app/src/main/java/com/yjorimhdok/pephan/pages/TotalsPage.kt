@@ -61,7 +61,8 @@ fun TotalsPage(
             modifier = Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(bottom = 128.dp), // pb-32
+                .navigationBarsPadding()
+                .padding(bottom = 142.dp),
         ) {
             when {
                 combineMode.enabled && combineMode.jobs.isNotEmpty() -> {

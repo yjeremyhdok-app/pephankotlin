@@ -61,10 +61,12 @@ import com.yjorimhdok.pephan.lib.LocalWorker
 import com.yjorimhdok.pephan.lib.SPEECH_RATE_DEFAULT
 import com.yjorimhdok.pephan.lib.SPEECH_RATE_MAX
 import com.yjorimhdok.pephan.lib.SPEECH_RATE_MIN
+import com.yjorimhdok.pephan.lib.SpeechVoiceGender
 import com.yjorimhdok.pephan.lib.formatBagCount
 import com.yjorimhdok.pephan.lib.formatSpeechRate
 import com.yjorimhdok.pephan.lib.getRecordTotalBags
 import com.yjorimhdok.pephan.lib.normalizeBagValue
+import com.yjorimhdok.pephan.pages.today.AudioVoiceSelectorSection
 import com.yjorimhdok.pephan.theme.CN
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -96,6 +98,8 @@ internal fun TotalsHkReconcileSheet(
     onToggleAudioSettings: () -> Unit,
     speechRate: Double,
     onChangeSpeechRate: (Double) -> Unit,
+    voiceGender: SpeechVoiceGender = SpeechVoiceGender.Female,
+    onChangeVoiceGender: (SpeechVoiceGender) -> Unit = {},
     onTestSpeechRate: () -> Unit,
     readingRecordId: Int?,
     activeSpeechToken: String?,
@@ -370,6 +374,13 @@ internal fun TotalsHkReconcileSheet(
                                     modifier = Modifier.fillMaxWidth(),
                                 )
                             }
+
+                            AudioVoiceSelectorSection(
+                                voiceGender = voiceGender,
+                                onChangeVoice = onChangeVoiceGender,
+                                t = t,
+                                inactiveBg = CN.surface,
+                            )
 
                             // Test button
                             Row(

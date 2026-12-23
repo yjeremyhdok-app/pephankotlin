@@ -7,6 +7,7 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -60,8 +61,11 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
@@ -77,6 +81,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.yjorimhdok.pephan.components.OwnerAvatarIcon
@@ -91,6 +96,7 @@ import com.yjorimhdok.pephan.lib.LocalWorker
 import com.yjorimhdok.pephan.lib.SPEECH_RATE_MAX
 import com.yjorimhdok.pephan.lib.SPEECH_RATE_MIN
 import com.yjorimhdok.pephan.lib.SecondaryJobData
+import com.yjorimhdok.pephan.lib.SpeechVoiceGender
 import com.yjorimhdok.pephan.lib.computeColBagsFromCells
 import com.yjorimhdok.pephan.lib.formatBagCount
 import com.yjorimhdok.pephan.lib.formatSpeechRate
@@ -164,10 +170,165 @@ fun TodayAutoSaveFooter(
 }
 
 @Composable
+fun VoiceGenderLogo(
+    gender: SpeechVoiceGender,
+    size: Dp = 18.dp,
+    tint: Color = CN.ink,
+    accent: Color = CN.accent,
+) {
+    Canvas(modifier = Modifier.size(size)) {
+        val w = this.size.width
+        val h = this.size.height
+        val stroke = w * 0.095f
+        val strokeStyle = Stroke(width = stroke, cap = StrokeCap.Round, join = StrokeJoin.Round)
+
+        // Head circle (slightly shifted left to leave room for PEPHAN-style sound wave dot/arc)
+        val cx = w * 0.40f
+        if (gender == SpeechVoiceGender.Female) {
+            // Soft bob hair arc wrapping head
+            val hair = Path().apply {
+                moveTo(cx - w * 0.23f, h * 0.44f)
+                quadraticTo(cx - w * 0.23f, h * 0.14f, cx, h * 0.14f)
+                quadraticTo(cx + w * 0.23f, h * 0.14f, cx + w * 0.23f, h * 0.44f)
+                quadraticTo(cx + w * 0.26f, h * 0.56f, cx + w * 0.16f, h * 0.56f)
+            }
+            drawPath(hair, color = tint, style = strokeStyle)
+            // Hair left curl
+            val leftHair = Path().apply {
+                moveTo(cx - w * 0.23f, h * 0.44f)
+                quadraticTo(cx - w * 0.26f, h * 0.56f, cx - w * 0.16f, h * 0.56f)
+            }
+            drawPath(leftHair, color = tint, style = strokeStyle)
+            // Face circle
+            drawCircle(
+                color = tint,
+                radius = w * 0.135f,
+                center = Offset(cx, h * 0.38f),
+                style = strokeStyle,
+            )
+            // Rounded shoulders
+            val shoulders = Path().apply {
+                moveTo(cx - w * 0.24f, h * 0.84f)
+                quadraticTo(cx - w * 0.20f, h * 0.62f, cx, h * 0.62f)
+                quadraticTo(cx + w * 0.20f, h * 0.62f, cx + w * 0.24f, h * 0.84f)
+            }
+            drawPath(shoulders, color = tint, style = strokeStyle)
+        } else {
+            // Male head circle + clean short hair crown accent
+            drawCircle(
+                color = tint,
+                radius = w * 0.16f,
+                center = Offset(cx, h * 0.34f),
+                style = strokeStyle,
+            )
+            // Broad geometric shoulders
+            val shoulders = Path().apply {
+                moveTo(cx - w * 0.28f, h * 0.84f)
+                quadraticTo(cx - w * 0.25f, h * 0.59f, cx, h * 0.59f)
+                quadraticTo(cx + w * 0.25f, h * 0.59f, cx + w * 0.28f, h * 0.84f)
+            }
+            drawPath(shoulders, color = tint, style = strokeStyle)
+        }
+
+        // Signature PEPHAN accent sound-wave dot + arc on top right
+        drawCircle(
+            color = accent,
+            radius = w * 0.065f,
+            center = Offset(w * 0.78f, h * 0.30f),
+        )
+        val wave = Path().apply {
+            moveTo(w * 0.74f, h * 0.45f)
+            quadraticTo(w * 0.90f, h * 0.52f, w * 0.76f, h * 0.64f)
+        }
+        drawPath(wave, color = accent, style = Stroke(width = stroke * 0.9f, cap = StrokeCap.Round))
+    }
+}
+
+@Composable
+fun AudioVoiceSelectorSection(
+    voiceGender: SpeechVoiceGender,
+    onChangeVoice: (SpeechVoiceGender) -> Unit,
+    t: (String) -> String,
+    inactiveBg: Color = CN.surface,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(20.dp)
+                    .clip(RoundedCornerShape(6.dp))
+                    .background(CN.ink),
+                contentAlignment = Alignment.Center,
+            ) {
+                VoiceGenderLogo(
+                    gender = voiceGender,
+                    size = 14.dp,
+                    tint = CN.inkInverse,
+                    accent = CN.accent,
+                )
+            }
+            Text(
+                text = t("audio_voice_title"),
+                color = CN.ink,
+                fontSize = 11.5.sp,
+                fontWeight = FontWeight.ExtraBold,
+                fontFamily = CN.fontRounded,
+            )
+        }
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            val options = listOf(
+                SpeechVoiceGender.Female to t("audio_voice_female"),
+                SpeechVoiceGender.Male to t("audio_voice_male"),
+            )
+            options.forEach { (option, label) ->
+                val active = voiceGender == option
+                Row(
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(38.dp)
+                        .clip(CircleShape)
+                        .background(if (active) CN.ink else inactiveBg)
+                        .border(1.dp, if (active) CN.ink else CN.hairline, CircleShape)
+                        .clickable { onChangeVoice(option) }
+                        .padding(horizontal = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(7.dp, Alignment.CenterHorizontally),
+                ) {
+                    VoiceGenderLogo(
+                        gender = option,
+                        size = 18.dp,
+                        tint = if (active) CN.inkInverse else CN.secondary,
+                        accent = if (active) CN.accent else CN.tertiary,
+                    )
+                    Text(
+                        text = label,
+                        color = if (active) CN.inkInverse else CN.secondary,
+                        fontSize = 11.5.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        fontFamily = CN.fontRounded,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
 fun TodayAudioSettingsPanel(
     visible: Boolean,
     rate: Double,
     onChangeRate: (Double) -> Unit,
+    voiceGender: SpeechVoiceGender = SpeechVoiceGender.Female,
+    onChangeVoice: (SpeechVoiceGender) -> Unit = {},
     onTestRate: () -> Unit,
     t: (String) -> String,
 ) {
@@ -279,6 +440,13 @@ fun TodayAudioSettingsPanel(
                     ),
                 )
             }
+
+            AudioVoiceSelectorSection(
+                voiceGender = voiceGender,
+                onChangeVoice = onChangeVoice,
+                t = t,
+                inactiveBg = CN.surface,
+            )
 
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                 Row(

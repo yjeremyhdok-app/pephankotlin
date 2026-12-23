@@ -6,6 +6,7 @@ import android.os.Handler
 import android.os.Looper
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
+import android.speech.tts.Voice
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
@@ -17,11 +18,22 @@ import kotlin.math.roundToLong
 
 /**
  * Port 1:1 từ: artifacts/pephan/src/lib/speech-reader.ts
- * Dùng trực tiếp Android TextToSpeech (vi-VN).
+ * Dùng trực tiếp Android TextToSpeech (vi-VN) kèm tuỳ chọn giọng Nam / Nữ (mặc định Nữ).
  */
 enum class SpeechRateScope(val key: String) {
     Reconcile("pephan_speech_rate"),
     Today("pephan_speech_rate_today"),
+}
+
+enum class SpeechVoiceGender(val raw: String) {
+    Female("female"),
+    Male("male"),
+    ;
+
+    companion object {
+        fun fromRaw(raw: String?): SpeechVoiceGender =
+            if (raw == "male") Male else Female
+    }
 }
 
 data class SpeechRateEvent(
@@ -39,6 +51,7 @@ const val SPEECH_RATE_MIN = 0.5
 const val SPEECH_RATE_MAX = 2.0
 const val SPEECH_RATE_STEP = 0.1
 const val SPEECH_RATE_DEFAULT = 1.0
+const val SPEECH_VOICE_GENDER_KEY = "pephan_speech_voice_gender"
 
 fun clampSpeechRate(rate: Double): Double {
     if (!rate.isFinite()) return SPEECH_RATE_DEFAULT
@@ -60,6 +73,9 @@ fun formatNumberForSpeech(value: Double): String {
 object SpeechReader {
     private val _settingsChanged = MutableSharedFlow<SpeechRateEvent>(extraBufferCapacity = 8)
     val settingsChanged: SharedFlow<SpeechRateEvent> = _settingsChanged.asSharedFlow()
+
+    private val _voiceChanged = MutableSharedFlow<SpeechVoiceGender>(extraBufferCapacity = 8)
+    val voiceChanged: SharedFlow<SpeechVoiceGender> = _voiceChanged.asSharedFlow()
 
     private val mainHandler = Handler(Looper.getMainLooper())
     private var tts: TextToSpeech? = null
@@ -85,6 +101,79 @@ object SpeechReader {
             _settingsChanged.tryEmit(SpeechRateEvent(scope = scope, rate = next))
         } catch (_: Throwable) {}
         return next
+    }
+
+    fun loadVoiceGender(prefs: SharedPreferences): SpeechVoiceGender =
+        try {
+            SpeechVoiceGender.fromRaw(prefs.getString(SPEECH_VOICE_GENDER_KEY, SpeechVoiceGender.Female.raw))
+        } catch (_: Throwable) {
+            SpeechVoiceGender.Female
+        }
+
+    fun saveVoiceGender(prefs: SharedPreferences, gender: SpeechVoiceGender): SpeechVoiceGender {
+        try {
+            prefs.edit().putString(SPEECH_VOICE_GENDER_KEY, gender.raw).apply()
+            _voiceChanged.tryEmit(gender)
+        } catch (_: Throwable) {}
+        return gender
+    }
+
+    private fun isLikelyMaleVoice(voice: Voice): Boolean {
+        val name = voice.name.lowercase(Locale.US)
+        val features = voice.features?.joinToString(" ")?.lowercase(Locale.US) ?: ""
+        return name.contains("male") && !name.contains("female") ||
+            name.contains("-nam") ||
+            name.contains("_nam") ||
+            name.contains("man") && !name.contains("woman") ||
+            name.contains("gft") ||
+            name.contains("vic") ||
+            features.contains("gender=male")
+    }
+
+    private fun isLikelyFemaleVoice(voice: Voice): Boolean {
+        val name = voice.name.lowercase(Locale.US)
+        val features = voice.features?.joinToString(" ")?.lowercase(Locale.US) ?: ""
+        return name.contains("female") ||
+            name.contains("-nu") ||
+            name.contains("_nu") ||
+            name.contains("woman") ||
+            name.contains("vie") && !name.contains("vic") && !name.contains("gft") ||
+            features.contains("gender=female")
+    }
+
+    private fun applyVoiceGender(engine: TextToSpeech?, gender: SpeechVoiceGender) {
+        if (engine == null) return
+        try {
+            val allVoices = engine.voices
+            val viVoices = allVoices
+                ?.filter { v ->
+                    val lang = v.locale?.language?.lowercase(Locale.US) ?: ""
+                    lang == "vi"
+                }
+                .orEmpty()
+                .sortedBy { if (it.isNetworkConnectionRequired) 1 else 0 }
+
+            if (viVoices.size >= 2) {
+                val matched = when (gender) {
+                    SpeechVoiceGender.Male -> viVoices.firstOrNull { isLikelyMaleVoice(it) }
+                    SpeechVoiceGender.Female -> viVoices.firstOrNull { isLikelyFemaleVoice(it) }
+                }
+                if (matched != null) {
+                    engine.voice = matched
+                    engine.setPitch(1.0f)
+                    return
+                }
+            } else if (viVoices.size == 1) {
+                engine.voice = viVoices.first()
+            }
+
+            // Fallback pitch nuance when device only has a single Vietnamese TTS voice pack
+            engine.setPitch(if (gender == SpeechVoiceGender.Male) 0.78f else 1.0f)
+        } catch (_: Throwable) {
+            try {
+                engine.setPitch(if (gender == SpeechVoiceGender.Male) 0.78f else 1.0f)
+            } catch (_: Throwable) {}
+        }
     }
 
     private fun ensureTts(context: Context, onReady: () -> Unit) {
@@ -140,6 +229,7 @@ object SpeechReader {
         prefs: SharedPreferences,
         text: String,
         rate: Double? = null,
+        gender: SpeechVoiceGender? = null,
         onEnd: (() -> Unit)? = null,
     ) {
         if (text.isBlank()) {
@@ -149,6 +239,7 @@ object SpeechReader {
         stopSpeaking()
         val runId = activeRunId
         val effRate = clampSpeechRate(rate ?: loadSpeechRate(prefs))
+        val effGender = gender ?: loadVoiceGender(prefs)
         var finished = false
         val finish = {
             if (!finished) {
@@ -164,6 +255,7 @@ object SpeechReader {
             }
             val id = "utt_${++uttCounter}"
             callbacks[id] = finish
+            applyVoiceGender(tts, effGender)
             tts?.setSpeechRate(effRate.toFloat())
             val res = tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, id)
             if (res != TextToSpeech.SUCCESS) {
@@ -178,6 +270,7 @@ object SpeechReader {
         prefs: SharedPreferences,
         items: List<SpeechSequenceItem>,
         rate: Double? = null,
+        gender: SpeechVoiceGender? = null,
         onItem: ((key: String?, index: Int) -> Unit)? = null,
         onDone: (() -> Unit)? = null,
     ): () -> Unit {
@@ -191,6 +284,7 @@ object SpeechReader {
         }
 
         val effRate = clampSpeechRate(rate ?: loadSpeechRate(prefs))
+        val effGender = gender ?: loadVoiceGender(prefs)
 
         fun speakAt(idx: Int) {
             if (runId != activeRunId) return
@@ -220,6 +314,7 @@ object SpeechReader {
                 }
                 val id = "utt_${++uttCounter}"
                 callbacks[id] = advance
+                applyVoiceGender(tts, effGender)
                 tts?.setSpeechRate(effRate.toFloat())
                 val res = tts?.speak(item.text, TextToSpeech.QUEUE_FLUSH, null, id)
                 if (res != TextToSpeech.SUCCESS) {

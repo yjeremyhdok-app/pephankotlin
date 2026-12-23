@@ -88,10 +88,12 @@ import com.yjorimhdok.pephan.hooks.useAppState
 import com.yjorimhdok.pephan.hooks.useLocalData
 import com.yjorimhdok.pephan.hooks.useT
 import com.yjorimhdok.pephan.lib.AvatarStore
+import com.yjorimhdok.pephan.lib.KEYS
 import com.yjorimhdok.pephan.lib.OWNER_AVATARS_KEY
 import com.yjorimhdok.pephan.lib.SoundEngine
 import com.yjorimhdok.pephan.lib.WORKER_AVATARS_KEY
 import com.yjorimhdok.pephan.lib.getRecordPartnerIds
+import com.yjorimhdok.pephan.lib.userKeys
 import com.yjorimhdok.pephan.theme.CN
 import org.json.JSONArray
 import org.json.JSONObject
@@ -142,7 +144,7 @@ fun rememberOwnerAvatar(prefs: SharedPreferences, ownerId: Int?): String? {
 }
 
 @Composable
-private fun WorkerSilhouetteSvg(size: Dp, color: Color) {
+fun WorkerSilhouetteSvg(size: Dp, color: Color) {
     Canvas(modifier = Modifier.size(size)) {
         scale(this.size.width / 24f, this.size.height / 24f, Offset.Zero) {
             drawCircle(color = color, radius = 4.5f, center = Offset(12f, 8f))
@@ -157,7 +159,7 @@ private fun WorkerSilhouetteSvg(size: Dp, color: Color) {
 }
 
 @Composable
-private fun OwnerSilhouetteSvg(size: Dp, color: Color, accentColor: Color = CN.accent) {
+fun OwnerSilhouetteSvg(size: Dp, color: Color, accentColor: Color = CN.accent) {
     Canvas(modifier = Modifier.size(size)) {
         scale(this.size.width / 24f, this.size.height / 24f, Offset.Zero) {
             drawCircle(color = color, radius = 4f, center = Offset(11f, 9.5f))
@@ -664,8 +666,8 @@ fun SwitchFAB(
                 .padding(
                     start = if (alignStart) 20.dp else 0.dp,
                     end = if (alignStart) 0.dp else 20.dp,
-                    bottom = 92.dp,
-                ), // right/left: 1.25rem, bottom: 14px + 78px
+                    bottom = 82.dp,
+                ), // 4dp clear above 78dp tab bar
             horizontalAlignment = if (alignStart) Alignment.Start else Alignment.End,
             verticalArrangement = Arrangement.spacedBy(10.dp), // gap-2.5
         ) {
@@ -993,11 +995,12 @@ fun SwitchFAB(
                     .scale(fabScale),
             ) {
                 if (!open) {
+                    val isHaiKhoan = rememberIsHaiKhoan(prefs, appState.jobType)
                     CurvedFabLabel(
-                        text = "Người làm",
+                        text = if (isHaiKhoan) t("worker_label") else t("worker_label_lc"),
                         modifier = Modifier.fillMaxSize(),
                         centerAngleDeg = if (hasCoop) -98f else -90f,
-                        radiusOffsetDp = 6.5.dp,
+                        radiusOffsetDp = 6.0.dp,
                     )
                 }
                 Box(
@@ -1036,6 +1039,33 @@ fun SwitchFAB(
             }
             }
         }
+        }
+    }
+}
+
+@Composable
+private fun rememberIsHaiKhoan(
+    prefs: SharedPreferences,
+    jobType: String?,
+): Boolean {
+    val isHai = jobType == "hai_ca_phe" || jobType == "hai_tieu"
+    var modeVersion by remember { mutableIntStateOf(0) }
+    DisposableEffect(prefs) {
+        val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+            if (key != null && (key.startsWith("pephan_hai_mode_") || key == KEYS.currentUid)) {
+                modeVersion++
+            }
+        }
+        prefs.registerOnSharedPreferenceChangeListener(listener)
+        onDispose { prefs.unregisterOnSharedPreferenceChangeListener(listener) }
+    }
+    return remember(prefs, jobType, isHai, modeVersion) {
+        if (!isHai) {
+            false
+        } else {
+            val uid = prefs.getString(KEYS.currentUid, null)?.takeIf { it.isNotEmpty() } ?: "guest"
+            val mode = prefs.getString(userKeys.haiMode(uid, jobType), "khoan") ?: "khoan"
+            mode != "ngay"
         }
     }
 }
@@ -1167,8 +1197,8 @@ fun GardenSwitchFAB(
                 .padding(
                     start = if (alignStart) 78.dp else 0.dp,
                     end = if (alignStart) 0.dp else 78.dp,
-                    bottom = 92.dp,
-                ), // right/left: 1.25rem + 3.625rem, bottom: 14px + 78px
+                    bottom = 82.dp,
+                ), // 4dp clear above 78dp tab bar
             horizontalAlignment = if (alignStart) Alignment.Start else Alignment.End,
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
@@ -1264,11 +1294,12 @@ fun GardenSwitchFAB(
                     .scale(fabScale),
             ) {
                 if (!open) {
+                    val isHaiKhoan = rememberIsHaiKhoan(prefs, appState.jobType)
                     CurvedFabLabel(
-                        text = "Chủ làm",
+                        text = if (isHaiKhoan) t("garden_label") else t("garden_label_lc"),
                         modifier = Modifier.fillMaxSize(),
                         centerAngleDeg = -90f,
-                        radiusOffsetDp = 6.5.dp,
+                        radiusOffsetDp = 6.0.dp,
                     )
                 }
                 Box(
@@ -1340,7 +1371,7 @@ fun CombineModeFAB(
                 .align(Alignment.BottomStart)
                 .zIndex(30f)
                 .navigationBarsPadding()
-                .padding(start = 20.dp, bottom = 92.dp), // left: 1.25rem, bottom: 14px + 78px
+                .padding(start = 20.dp, bottom = 82.dp), // 4dp clear above 78dp tab bar
             horizontalAlignment = Alignment.Start,
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {

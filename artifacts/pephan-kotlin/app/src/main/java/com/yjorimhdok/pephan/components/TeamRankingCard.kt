@@ -121,14 +121,14 @@ private fun RankColumnPanel(
 
     Column(
         modifier = modifier
-            .clip(RoundedCornerShape(22.dp))
+            .clip(RoundedCornerShape(18.dp))
             .background(CN.canvas)
-            .padding(10.dp), // p-2.5
+            .padding(horizontal = 8.dp, vertical = 8.dp),
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(start = 2.dp, end = 2.dp, bottom = 8.dp), // mb-2 px-0.5
+                .padding(start = 2.dp, end = 2.dp, bottom = 5.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -165,14 +165,14 @@ private fun RankColumnPanel(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(min = 140.dp)
-                    .padding(horizontal = 8.dp),
+                    .heightIn(min = 98.dp)
+                    .padding(horizontal = 6.dp),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
                     text = t("team_ranking_empty"),
                     color = CN.tertiary,
-                    fontSize = 11.sp,
+                    fontSize = 10.5.sp,
                     fontWeight = FontWeight.SemiBold,
                     fontFamily = CN.fontRounded,
                     textAlign = TextAlign.Center,
@@ -183,16 +183,16 @@ private fun RankColumnPanel(
                 modifier = Modifier
                     .fillMaxWidth()
                     .horizontalScroll(rememberScrollState())
-                    .padding(top = 4.dp, bottom = 2.dp)
-                    .height(158.dp),
-                horizontalArrangement = Arrangement.spacedBy(6.dp), // gap-1.5
+                    .padding(top = 2.dp)
+                    .height(114.dp),
+                horizontalArrangement = Arrangement.spacedBy(5.dp),
                 verticalAlignment = Alignment.Bottom,
             ) {
                 items.forEachIndexed { idx, item ->
                     val rank = idx + 1
                     val isTop = rank == 1
                     val isActive = item.workerId == activeWorkerId
-                    val targetBarHeight = max(22, ((item.kg / maxKg) * 78.0).roundToInt()).dp
+                    val targetBarHeight = max(18, ((item.kg / maxKg) * 46.0).roundToInt()).dp
                     var started by remember(item.workerId) { mutableStateOf(false) }
                     LaunchedEffect(item.workerId) { started = true }
                     val barHeight by animateDpAsState(
@@ -207,52 +207,52 @@ private fun RankColumnPanel(
                     }
 
                     Column(
-                        modifier = Modifier.width(58.dp), // w-[58px]
+                        modifier = Modifier.width(52.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.Bottom,
                     ) {
                         Column(
-                            modifier = Modifier.padding(bottom = 4.dp), // mb-1
+                            modifier = Modifier.padding(bottom = 2.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
                         ) {
                             Text(
                                 text = "#$rank",
                                 color = if (isTop) CN.accent else CN.secondary,
-                                fontSize = 9.sp,
-                                lineHeight = 9.sp,
+                                fontSize = 8.5.sp,
+                                lineHeight = 8.5.sp,
                                 fontWeight = FontWeight.Black,
                                 fontFamily = CN.fontRounded,
                                 style = androidx.compose.material3.LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
-                                modifier = Modifier.padding(bottom = 2.dp), // mb-0.5
+                                modifier = Modifier.padding(bottom = 1.dp),
                             )
                             Box(
                                 modifier = if (isActive) {
                                     Modifier
                                         .clip(CircleShape)
                                         .border(1.5.dp, if (isTop) CN.accent else CN.ink, CircleShape)
-                                        .padding(1.5.dp)
+                                        .padding(1.dp)
                                 } else {
                                     Modifier
                                 },
                             ) {
-                                WorkerAvatarIcon(prefs = prefs, size = 24.dp, workerId = item.workerId)
+                                WorkerAvatarIcon(prefs = prefs, size = 20.dp, workerId = item.workerId)
                             }
                         }
 
                         Box(
                             modifier = Modifier
-                                .width(36.dp) // w-9
+                                .width(30.dp)
                                 .height(barHeight)
-                                .clip(RoundedCornerShape(topStart = 10.dp, topEnd = 10.dp))
+                                .clip(RoundedCornerShape(topStart = 9.dp, topEnd = 9.dp))
                                 .background(barBg)
-                                .padding(top = 4.dp), // pt-1
+                                .padding(top = 3.dp),
                             contentAlignment = Alignment.TopCenter,
                         ) {
                             Text(
                                 text = item.kg.roundToInt().toString(),
                                 color = if (isTop || rank == 2) Color.White else CN.ink,
-                                fontSize = 8.5.sp,
-                                lineHeight = 8.5.sp,
+                                fontSize = 8.sp,
+                                lineHeight = 8.sp,
                                 fontWeight = FontWeight.ExtraBold,
                                 fontFamily = CN.fontRounded,
                                 style = androidx.compose.material3.LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
@@ -264,14 +264,14 @@ private fun RankColumnPanel(
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(top = 4.dp), // pt-1
+                                .padding(top = 3.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
                         ) {
                             Text(
                                 text = item.name,
                                 color = if (isTop) CN.accent else CN.ink,
-                                fontSize = 9.5.sp,
-                                lineHeight = 11.5.sp,
+                                fontSize = 9.sp,
+                                lineHeight = 10.5.sp,
                                 fontWeight = FontWeight.ExtraBold,
                                 fontFamily = CN.fontRounded,
                                 maxLines = 1,
@@ -280,8 +280,8 @@ private fun RankColumnPanel(
                             Text(
                                 text = formatKg(item.kg),
                                 color = CN.ink,
-                                fontSize = 9.sp,
-                                lineHeight = 11.sp,
+                                fontSize = 8.5.sp,
+                                lineHeight = 10.sp,
                                 fontWeight = FontWeight.Bold,
                                 fontFamily = CN.fontRounded,
                                 style = androidx.compose.material3.LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
@@ -290,8 +290,8 @@ private fun RankColumnPanel(
                             Text(
                                 text = formatMoney(item.income),
                                 color = CN.secondary,
-                                fontSize = 8.5.sp,
-                                lineHeight = 10.5.sp,
+                                fontSize = 8.sp,
+                                lineHeight = 9.5.sp,
                                 fontWeight = FontWeight.SemiBold,
                                 fontFamily = CN.fontRounded,
                                 style = androidx.compose.material3.LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
@@ -421,37 +421,37 @@ fun TeamRankingCard(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(28.dp))
+            .clip(RoundedCornerShape(24.dp))
             .background(CN.surface)
-            .padding(14.dp), // p-3.5
-        verticalArrangement = Arrangement.spacedBy(10.dp), // space-y-2.5
+            .padding(horizontal = 12.dp, vertical = 10.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 4.dp), // px-1
+                .padding(horizontal = 2.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp), // gap-2
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 Box(
                     modifier = Modifier
-                        .size(28.dp) // w-7 h-7
+                        .size(26.dp)
                         .clip(CircleShape)
                         .background(CN.accentSoft),
                     contentAlignment = Alignment.Center,
                 ) {
-                    IcoTrophy(size = 16.dp, tint = CN.accent) // w-4 h-4
+                    IcoTrophy(size = 14.dp, tint = CN.accent)
                 }
                 Text(
                     text = t("team_ranking_title"),
                     color = CN.ink,
-                    fontSize = 15.sp,
+                    fontSize = 14.sp,
                     fontWeight = FontWeight.ExtraBold,
-                    letterSpacing = (-0.225).sp, // -0.015em
+                    letterSpacing = (-0.2).sp,
                     fontFamily = CN.fontRounded,
                 )
             }

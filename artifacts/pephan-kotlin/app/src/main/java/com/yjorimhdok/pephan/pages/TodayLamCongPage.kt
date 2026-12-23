@@ -1686,7 +1686,7 @@ fun TodayLamCongPage(
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.Bottom,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(if (onToggleMode != null) 5.dp else 8.dp),
             ) {
                 // Job switcher chip (takes remaining width so sibling pills never move or shrink)
                 Column(
@@ -1803,19 +1803,22 @@ fun TodayLamCongPage(
                 }
 
                 // Salary pill
+                val rightLabelMaxW = if (onToggleMode != null) 62.dp else 74.dp
+                val pillPadH = if (onToggleMode != null) 8.dp else 12.dp
                 Column(
                     verticalArrangement = Arrangement.spacedBy(4.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     Text(
-                        text = "Chọn giá\nngày công",
+                        text = t("hint_lc_salary"),
                         fontFamily = CornerNookFonts.Body,
                         fontWeight = FontWeight.Medium,
-                        fontSize = 8.5.sp,
-                        lineHeight = 9.5.sp,
+                        fontSize = 7.5.sp,
+                        lineHeight = 8.5.sp,
                         color = CN.secondary,
                         textAlign = TextAlign.Center,
-                        maxLines = 2,
+                        maxLines = 3,
+                        modifier = Modifier.widthIn(max = rightLabelMaxW),
                     )
                     Row(
                         modifier = Modifier
@@ -1826,16 +1829,16 @@ fun TodayLamCongPage(
                                 showCustomSalaryInput = false
                                 customSalaryVal = ""
                             }
-                            .padding(horizontal = 12.dp, vertical = 8.dp),
+                            .padding(horizontal = pillPadH, vertical = 8.dp),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        horizontalArrangement = Arrangement.spacedBy(3.dp),
                     ) {
-                        IcoDollar(size = 14.dp, tint = CN.ink)
+                        IcoDollar(size = 13.dp, tint = CN.ink)
                         Text(
                             text = "${effectiveAdminSalary}k",
                             fontFamily = CornerNookFonts.Rounded,
                             fontWeight = FontWeight.Bold,
-                            fontSize = 12.sp,
+                            fontSize = 11.5.sp,
                             color = CN.ink,
                         )
                     }
@@ -1847,14 +1850,15 @@ fun TodayLamCongPage(
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     Text(
-                        text = "Chọn giá\ntăng ca",
+                        text = t("hint_lc_overtime_rate"),
                         fontFamily = CornerNookFonts.Body,
                         fontWeight = FontWeight.Medium,
-                        fontSize = 8.5.sp,
-                        lineHeight = 9.5.sp,
+                        fontSize = 7.5.sp,
+                        lineHeight = 8.5.sp,
                         color = CN.secondary,
                         textAlign = TextAlign.Center,
-                        maxLines = 2,
+                        maxLines = 3,
+                        modifier = Modifier.widthIn(max = rightLabelMaxW),
                     )
                     Box(
                         modifier = Modifier
@@ -1865,14 +1869,14 @@ fun TodayLamCongPage(
                                 showCustomRateInput = false
                                 customRateVal = ""
                             }
-                            .padding(horizontal = 12.dp, vertical = 8.dp),
+                            .padding(horizontal = pillPadH, vertical = 8.dp),
                         contentAlignment = Alignment.Center,
                     ) {
                         Text(
                             text = "+${effectiveOvertimeRate}k",
                             fontFamily = CornerNookFonts.Rounded,
                             fontWeight = FontWeight.Bold,
-                            fontSize = 12.sp,
+                            fontSize = 11.5.sp,
                             color = CN.ink,
                         )
                     }
@@ -1884,14 +1888,15 @@ fun TodayLamCongPage(
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     Text(
-                        text = "Nâng cao",
+                        text = t("hint_reset"),
                         fontFamily = CornerNookFonts.Body,
                         fontWeight = FontWeight.Medium,
-                        fontSize = 8.5.sp,
-                        lineHeight = 9.5.sp,
+                        fontSize = 7.5.sp,
+                        lineHeight = 8.5.sp,
                         color = CN.secondary,
                         textAlign = TextAlign.Center,
                         maxLines = 2,
+                        modifier = Modifier.widthIn(max = 46.dp),
                     )
                     Box(
                         modifier = Modifier

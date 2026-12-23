@@ -3,8 +3,10 @@ package com.yjorimhdok.pephan
 import android.Manifest
 import android.content.Context
 import android.content.SharedPreferences
+import android.content.pm.ActivityInfo
 import android.content.pm.PackageManager
 import android.content.res.Configuration
+import android.database.ContentObserver
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Color
@@ -13,6 +15,9 @@ import android.net.NetworkCapabilities
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.provider.Settings
 import android.view.WindowManager
 import android.widget.Toast
 import androidx.activity.ComponentActivity
@@ -58,6 +63,13 @@ class MainActivity : ComponentActivity() {
     private var pendingBackupResult: ((ParseBackupResult?) -> Unit)? = null
     private var pendingScanPicked: ((Bitmap?) -> Unit)? = null
     private var pendingGoogleSignInDone: (() -> Unit)? = null
+
+    private val autoRotateObserver = object : ContentObserver(Handler(Looper.getMainLooper())) {
+        override fun onChange(selfChange: Boolean) {
+            super.onChange(selfChange)
+            applyRotationLockPolicy()
+        }
+    }
 
     private val pickProfileAvatarLauncher =
         registerForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
@@ -169,6 +181,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
         super.onCreate(savedInstanceState)
+        applyRotationLockPolicy()
 
         prefs = getSharedPreferences("pephan_prefs", Context.MODE_PRIVATE)
         db = LocalDb(prefs)
@@ -286,8 +299,39 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        applyRotationLockPolicy()
+        try {
+            contentResolver.registerContentObserver(
+                Settings.System.getUriFor(Settings.System.ACCELEROMETER_ROTATION),
+                false,
+                autoRotateObserver,
+            )
+        } catch (_: Throwable) {
+        }
         applySystemBarAppearance()
         PephanNotificationScheduler.autoMarkMissedLamCongDays(applicationContext, includeToday = false)
+    }
+
+    override fun onPause() {
+        try {
+            contentResolver.unregisterContentObserver(autoRotateObserver)
+        } catch (_: Throwable) {
+        }
+        super.onPause()
+    }
+
+    private fun isSystemAutoRotateEnabled(): Boolean = try {
+        Settings.System.getInt(contentResolver, Settings.System.ACCELEROMETER_ROTATION, 0) == 1
+    } catch (_: Throwable) {
+        false
+    }
+
+    private fun applyRotationLockPolicy() {
+        requestedOrientation = if (isSystemAutoRotateEnabled()) {
+            ActivityInfo.SCREEN_ORIENTATION_FULL_USER
+        } else {
+            ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+        }
     }
 
     override fun onDestroy() {

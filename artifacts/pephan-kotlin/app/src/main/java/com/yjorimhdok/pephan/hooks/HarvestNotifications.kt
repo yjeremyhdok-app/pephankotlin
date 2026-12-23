@@ -161,7 +161,7 @@ fun HarvestNotificationsEffect(
             val message = buildMessage(prefs, stats) ?: continue
             onShowDynamicIsland(message, 5500L)
             val isVi = getLang(prefs) == "vi"
-            val title = if (isVi) "PEPHAN – Cập nhật hôm nay" else "PEPHAN – Hlư̆ hruê anei"
+            val title = if (isVi) "PEPHAN – Cập nhật hôm nay" else "PEPHAN – Rêñ hruê anei"
             fireNativeNotif(context, title, message)
         }
     }

@@ -2,7 +2,6 @@ package com.yjorimhdok.pephan.components.layout
 
 import android.content.SharedPreferences
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -725,35 +724,16 @@ fun MobileLayout(
             ) {
                 dockTabs.forEach { tab ->
                     val isActive = currentRoute == tab.path
-                    val tabInteraction = remember { MutableInteractionSource() }
-                    val tabPressed by tabInteraction.collectIsPressedAsState()
-                    val tabScale by animateFloatAsState(
-                        targetValue = if (tabPressed) 0.90f else 1f,
-                        animationSpec = CNMotion.PressSpring,
-                        label = "dock_tab_scale_${tab.path}",
-                    )
-                    val tabBg by animateColorAsState(
-                        targetValue = if (isActive) CN.canvas else Color.Transparent,
-                        animationSpec = tween(260, easing = CNMotion.EaseOutExpo),
-                        label = "dock_tab_bg_${tab.path}",
-                    )
-                    val tint by animateColorAsState(
-                        targetValue = if (isActive) CN.ink else CN.tertiary,
-                        animationSpec = tween(240, easing = CNMotion.EaseOutExpo),
-                        label = "dock_tab_tint_${tab.path}",
-                    )
+                    val tabBg = if (isActive) CN.canvas else Color.Transparent
+                    val tint = if (isActive) CN.ink else CN.tertiary
                     val tabModifier = Modifier
                         .weight(1f)
                         .height(52.dp)
-                        .graphicsLayer {
-                            scaleX = tabScale
-                            scaleY = tabScale
-                        }
                         .then(if (tab.tour != null) Modifier.tourStep(tab.tour) else Modifier)
                         .clip(RoundedCornerShape(999.dp))
                         .background(tabBg)
                         .clickable(
-                            interactionSource = tabInteraction,
+                            interactionSource = remember { MutableInteractionSource() },
                             indication = null,
                         ) { onNavigate(tab.path) }
                         .padding(horizontal = 4.dp)
@@ -779,31 +759,16 @@ fun MobileLayout(
             }
 
             // Detached 64px Ink Circular Disc (Menu) + Tomato Dot
-            val menuInteraction = remember { MutableInteractionSource() }
-            val menuPressed by menuInteraction.collectIsPressedAsState()
-            val menuScale by animateFloatAsState(
-                targetValue = if (menuPressed) 0.90f else 1f,
-                animationSpec = CNMotion.PressSpring,
-                label = "dock_menu_scale",
-            )
-            val menuBg by animateColorAsState(
-                targetValue = if (isMenuSheetOpen) CN.accent else CN.ink,
-                animationSpec = tween(240, easing = CNMotion.EaseOutExpo),
-                label = "dock_menu_bg",
-            )
+            val menuBg = if (isMenuSheetOpen) CN.accent else CN.ink
             Box(modifier = Modifier.size(64.dp)) {
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .graphicsLayer {
-                            scaleX = menuScale
-                            scaleY = menuScale
-                        }
                         .shadow(elevation = CN.dockShadowElevation, shape = CircleShape)
                         .clip(CircleShape)
                         .background(menuBg)
                         .clickable(
-                            interactionSource = menuInteraction,
+                            interactionSource = remember { MutableInteractionSource() },
                             indication = null,
                         ) { isMenuSheetOpen = true },
                     contentAlignment = Alignment.Center,
@@ -977,18 +942,12 @@ fun MobileLayout(
             }
         }
 
-        // ── Menu Sheet ──
-        AnimatedVisibility(
-            visible = isMenuSheetOpen,
-            enter = fadeIn(tween(240, easing = CNMotion.EaseOutExpo)),
-            exit = fadeOut(tween(180, easing = CNMotion.EaseOutSoft)),
-            modifier = Modifier
-                .fillMaxSize()
-                .zIndex(40f),
-        ) {
+        // ── Menu Sheet (no animation) ──
+        if (isMenuSheetOpen) {
             Box(
                 modifier = Modifier
                     .fillMaxSize()
+                    .zIndex(40f)
                     .background(Color(0x6115171C))
                     .clickable(
                         interactionSource = remember { MutableInteractionSource() },
@@ -996,25 +955,13 @@ fun MobileLayout(
                         onClick = { isMenuSheetOpen = false },
                     ),
             )
-        }
-        BoxWithConstraints(
-            modifier = Modifier
-                .fillMaxSize()
-                .zIndex(50f),
-            contentAlignment = Alignment.BottomCenter,
-        ) {
-            val maxMenuH = maxHeight * 0.88f
-            AnimatedVisibility(
-                visible = isMenuSheetOpen,
-                enter = slideInVertically(
-                    CNMotion.OffsetSpring,
-                    initialOffsetY = { it },
-                ),
-                exit = slideOutVertically(
-                    tween(220, easing = CNMotion.EaseOutSoft),
-                    targetOffsetY = { it },
-                ),
+            BoxWithConstraints(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .zIndex(50f),
+                contentAlignment = Alignment.BottomCenter,
             ) {
+                val maxMenuH = maxHeight * 0.88f
                 val shape = RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp)
                 Column(
                     modifier = Modifier
