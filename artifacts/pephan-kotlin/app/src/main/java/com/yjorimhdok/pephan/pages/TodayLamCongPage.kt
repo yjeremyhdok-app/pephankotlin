@@ -1688,7 +1688,7 @@ fun TodayLamCongPage(
                 verticalAlignment = Alignment.Bottom,
                 horizontalArrangement = Arrangement.spacedBy(if (onToggleMode != null) 4.dp else 7.dp),
             ) {
-                val topLabelBandH = 16.dp
+                val topLabelBandH = 22.dp
                 // Job switcher chip (takes remaining width so sibling pills never move or shrink)
                 Column(
                     modifier = Modifier.weight(1f),
@@ -1705,12 +1705,10 @@ fun TodayLamCongPage(
                             text = t("hint_switch_job"),
                             fontFamily = CornerNookFonts.Body,
                             fontWeight = FontWeight.Medium,
-                            fontSize = 6.5.sp,
-                            lineHeight = 7.5.sp,
-                            letterSpacing = (-0.15).sp,
+                            fontSize = 8.2.sp,
+                            lineHeight = 9.2.sp,
                             color = CN.secondary,
-                            maxLines = 1,
-                            softWrap = false,
+                            maxLines = 2,
                         )
                     }
                     Row(
@@ -1778,12 +1776,11 @@ fun TodayLamCongPage(
                                 text = t("hint_switch_mode"),
                                 fontFamily = CornerNookFonts.Body,
                                 fontWeight = FontWeight.Medium,
-                                fontSize = 6.5.sp,
-                                lineHeight = 7.5.sp,
-                                letterSpacing = (-0.15).sp,
+                                fontSize = 8.2.sp,
+                                lineHeight = 9.2.sp,
                                 color = CN.secondary,
-                                maxLines = 1,
-                                softWrap = false,
+                                textAlign = TextAlign.Center,
+                                maxLines = 2,
                             )
                         }
                         Row(
@@ -1836,9 +1833,8 @@ fun TodayLamCongPage(
                             text = t("hint_lc_salary"),
                             fontFamily = CornerNookFonts.Body,
                             fontWeight = FontWeight.Medium,
-                            fontSize = 6.2.sp,
-                            lineHeight = 7.2.sp,
-                            letterSpacing = (-0.15).sp,
+                            fontSize = 8.2.sp,
+                            lineHeight = 9.2.sp,
                             color = CN.secondary,
                             textAlign = TextAlign.Center,
                             maxLines = 2,
@@ -1885,9 +1881,8 @@ fun TodayLamCongPage(
                             text = t("hint_lc_overtime_rate"),
                             fontFamily = CornerNookFonts.Body,
                             fontWeight = FontWeight.Medium,
-                            fontSize = 6.2.sp,
-                            lineHeight = 7.2.sp,
-                            letterSpacing = (-0.15).sp,
+                            fontSize = 8.2.sp,
+                            lineHeight = 9.2.sp,
                             color = CN.secondary,
                             textAlign = TextAlign.Center,
                             maxLines = 2,
@@ -1925,20 +1920,18 @@ fun TodayLamCongPage(
                     Box(
                         modifier = Modifier
                             .height(topLabelBandH)
-                            .widthIn(max = 42.dp),
+                            .widthIn(max = 46.dp),
                         contentAlignment = Alignment.BottomCenter,
                     ) {
                         Text(
                             text = t("hint_reset"),
                             fontFamily = CornerNookFonts.Body,
                             fontWeight = FontWeight.Medium,
-                            fontSize = 6.2.sp,
-                            lineHeight = 7.2.sp,
-                            letterSpacing = (-0.15).sp,
+                            fontSize = 8.2.sp,
+                            lineHeight = 9.2.sp,
                             color = CN.secondary,
                             textAlign = TextAlign.Center,
-                            maxLines = 1,
-                            softWrap = false,
+                            maxLines = 2,
                         )
                     }
                     Box(

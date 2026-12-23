@@ -1252,7 +1252,7 @@ private fun HaiKhoanPage(
                     .background(CN.surface),
             ) {
                 // Card header row
-                val hdrLabelBandH = 15.dp
+                val hdrLabelBandH = 22.dp
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -1375,15 +1375,14 @@ private fun HaiKhoanPage(
                                 Box(
                                     modifier = Modifier
                                         .height(hdrLabelBandH)
-                                        .widthIn(max = 56.dp),
+                                        .widthIn(max = 52.dp),
                                     contentAlignment = Alignment.BottomCenter,
                                 ) {
                                     Text(
                                         text = t("hint_audio_settings"),
                                         color = CN.secondary,
-                                        fontSize = 6.sp,
-                                        lineHeight = 7.sp,
-                                        letterSpacing = (-0.15).sp,
+                                        fontSize = 8.sp,
+                                        lineHeight = 9.sp,
                                         fontWeight = FontWeight.Medium,
                                         fontFamily = CN.fontBody,
                                         textAlign = TextAlign.Center,
@@ -1461,20 +1460,18 @@ private fun HaiKhoanPage(
                             Box(
                                 modifier = Modifier
                                     .height(hdrLabelBandH)
-                                    .widthIn(max = 42.dp),
+                                    .widthIn(max = 46.dp),
                                 contentAlignment = Alignment.BottomCenter,
                             ) {
                                 Text(
                                     text = t("hint_reset"),
                                     color = CN.secondary,
-                                    fontSize = 6.sp,
-                                    lineHeight = 7.sp,
-                                    letterSpacing = (-0.15).sp,
+                                    fontSize = 8.sp,
+                                    lineHeight = 9.sp,
                                     fontWeight = FontWeight.Medium,
                                     fontFamily = CN.fontBody,
                                     textAlign = TextAlign.Center,
-                                    maxLines = 1,
-                                    softWrap = false,
+                                    maxLines = 2,
                                 )
                             }
                             Box {
