@@ -1022,6 +1022,7 @@ private fun MonthlySummaryCard(
                 }
 
                 // Diagonal slash divider separating Hái ngày and Hái khoán
+                val slashColor = CN.surface.copy(alpha = 0.30f)
                 Canvas(
                     modifier = Modifier
                         .width(12.dp)
@@ -1029,7 +1030,7 @@ private fun MonthlySummaryCard(
                         .padding(vertical = 8.dp),
                 ) {
                     drawLine(
-                        color = CN.surface.copy(alpha = 0.30f),
+                        color = slashColor,
                         start = Offset(size.width * 0.18f, size.height),
                         end = Offset(size.width * 0.82f, 0f),
                         strokeWidth = 1.5.dp.toPx(),
