@@ -2021,14 +2021,18 @@ private fun buildHistoryExportReport(
                 }
             }
             is HistMergedEntry.SecOnly -> {
-                if (item.secJob.amount > 0.0) {
-                    val secVnd = item.secJob.amount * 1000.0
+                val secTotal = calcSecondaryTotal(item.secJob.columns)
+                val secPrice = item.secJob.price ?: 0.0
+                val secVnd = if (secPrice > 0.0 && secTotal > 0.0) round(secTotal * secPrice * 1000.0) else 0.0
+                if (secTotal > 0.0 || secVnd > 0.0) {
                     totalInc += secVnd
+                    val secName = item.secJob.name?.takeIf { it.isNotBlank() } ?: t("secondary_job_label")
                     dayItems.add(
                         HistReportDayItem(
                             dateLabel = dStr,
                             isWorked = true,
-                            primaryText = item.secJob.note.ifBlank { "Công phụ" },
+                            primaryText = if (secTotal > 0.0) "$secName · ${histFmtNum(secTotal)} kg" else secName,
+                            priceTag = if (secPrice > 0.0) "${histFmtNum(secPrice)}k/kg" else null,
                             incomeVnd = secVnd,
                         ),
                     )
