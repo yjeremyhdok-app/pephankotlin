@@ -319,9 +319,9 @@ class AutoFileBackupManager(
         }
 
         val workersArr = safeJsonArray(prefs.getString(KEYS.dbWorkers, null))
-        val gardensArr = safeJsonArray(prefs.getString(KEYS.dbGardenOwners, null))
+        val gardensArr = safeJsonArray(prefs.getString(KEYS.dbGardens, null))
         val recordsArr = safeJsonArray(prefs.getString(KEYS.dbRecords, null))
-        val customJobsArr = safeJsonArray(prefs.getString("pephan_custom_hai_khoans", null))
+        val customJobsArr = safeJsonArray(prefs.getString(KEYS.customJobs, null))
 
         val payload = JSONObject()
             .put("appName", "PEPHAN")
