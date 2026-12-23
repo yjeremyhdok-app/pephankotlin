@@ -19,6 +19,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -46,8 +49,17 @@ import androidx.compose.ui.unit.sp
 import com.yjorimhdok.pephan.components.BackupDialogMode
 import com.yjorimhdok.pephan.components.BackupImportOptions
 import com.yjorimhdok.pephan.components.BackupWorkerDialog
+import com.yjorimhdok.pephan.components.CloudDownloadIcon
+import com.yjorimhdok.pephan.components.CloudIcon
+import com.yjorimhdok.pephan.components.CloudUploadIcon
+import com.yjorimhdok.pephan.components.DevicePhoneIcon
+import com.yjorimhdok.pephan.components.DriveSignOutConfirmDialog
+import com.yjorimhdok.pephan.components.GoogleLogoCanvas
 import com.yjorimhdok.pephan.components.PinDialog
 import com.yjorimhdok.pephan.components.PinDialogFlow
+import com.yjorimhdok.pephan.components.SignOutDoorIcon
+import com.yjorimhdok.pephan.components.formatBackupTimestamp
+import com.yjorimhdok.pephan.components.icons.IcoAlertCircle
 import com.yjorimhdok.pephan.components.icons.IcoBaoMat
 import com.yjorimhdok.pephan.components.icons.IcoBaomatOff
 import com.yjorimhdok.pephan.components.icons.IcoKhoa
@@ -65,6 +77,8 @@ import com.yjorimhdok.pephan.hooks.useT
 import com.yjorimhdok.pephan.hooks.useTheme
 import com.yjorimhdok.pephan.lib.AppliedImportSummary
 import com.yjorimhdok.pephan.lib.BackupWorkerSummary
+import com.yjorimhdok.pephan.lib.DriveSyncStatus
+import com.yjorimhdok.pephan.lib.DriveSyncUiState
 import com.yjorimhdok.pephan.lib.ParseBackupResult
 import com.yjorimhdok.pephan.lib.ParsedBackup
 import com.yjorimhdok.pephan.lib.applySelectiveImport
@@ -124,6 +138,12 @@ fun AppSettingsPage(
     /** Inject SAF JSON file picker that calls parseBackupUri and delivers ParseBackupResult */
     onPickBackupFile: ((onResult: (ParseBackupResult?) -> Unit) -> Unit)? = null,
     onDataImported: (() -> Unit)? = null,
+    driveState: DriveSyncUiState = DriveSyncUiState(),
+    onSignInWithGoogle: (() -> Unit)? = null,
+    onToggleAutoBackup: ((Boolean) -> Unit)? = null,
+    onBackupNow: (() -> Unit)? = null,
+    onRestoreFromDrive: (() -> Unit)? = null,
+    onSignOut: ((backupFirst: Boolean) -> Unit)? = null,
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -138,6 +158,7 @@ fun AppSettingsPage(
     var showPinCreate by remember { mutableStateOf(false) }
     var showPinChange by remember { mutableStateOf(false) }
     var showPinVerify by remember { mutableStateOf(false) }
+    var showSignOutConfirm by remember { mutableStateOf(false) }
     var pendingPinAction by remember { mutableStateOf<(() -> Unit)?>(null) }
     var pinSuccessMsg by remember { mutableStateOf<String?>(null) }
     var importStatus by remember { mutableStateOf<ImportStatusMsg?>(null) }
@@ -272,6 +293,349 @@ fun AppSettingsPage(
                 color = CN.ink,
                 modifier = Modifier.padding(horizontal = 4.dp),
             )
+
+            // ── ACCOUNT & GOOGLE DRIVE AUTO-BACKUP ──
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(28.dp))
+                    .background(CN.surface)
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = t("drive_section_title"),
+                            fontSize = 16.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            fontFamily = CN.fontRounded,
+                            color = CN.ink,
+                        )
+                        Spacer(Modifier.height(2.dp))
+                        Text(
+                            text = t("drive_section_sub"),
+                            fontSize = 12.5.sp,
+                            fontWeight = FontWeight.Medium,
+                            fontFamily = CN.fontBody,
+                            color = CN.secondary,
+                        )
+                    }
+                    if (driveState.isSignedIn) {
+                        val statusColor = when (driveState.status) {
+                            DriveSyncStatus.Success -> Color(0xFF16A34A)
+                            DriveSyncStatus.Syncing, DriveSyncStatus.Restoring -> CN.accent
+                            DriveSyncStatus.Error -> CN.accent
+                            DriveSyncStatus.Offline -> CN.secondary
+                            DriveSyncStatus.Idle -> Color(0xFF16A34A)
+                        }
+                        Box(
+                            modifier = Modifier
+                                .size(10.dp)
+                                .clip(CircleShape)
+                                .background(statusColor),
+                        )
+                    }
+                }
+
+                if (driveState.isSignedIn && driveState.account != null) {
+                    val acct = driveState.account
+                    val initial = acct.displayName.trim().firstOrNull()?.uppercaseChar()?.toString() ?: "G"
+                    val isBusy = driveState.status == DriveSyncStatus.Syncing || driveState.status == DriveSyncStatus.Restoring
+                    val statusLabel = when (driveState.status) {
+                        DriveSyncStatus.Syncing -> t("drive_status_syncing")
+                        DriveSyncStatus.Restoring -> t("drive_status_restoring")
+                        DriveSyncStatus.Offline -> t("drive_status_offline")
+                        DriveSyncStatus.Error -> driveState.lastError ?: t("drive_status_error")
+                        DriveSyncStatus.Success, DriveSyncStatus.Idle -> {
+                            val ts = formatBackupTimestamp(driveState.lastBackupAtMs)
+                            if (ts.isNotEmpty()) "${t("drive_last_backup_label")}: $ts"
+                            else t("drive_status_ready")
+                        }
+                    }
+
+                    // Profile row
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(22.dp))
+                            .background(CN.canvas)
+                            .padding(14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(46.dp)
+                                .clip(CircleShape)
+                                .background(CN.ink),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(
+                                text = initial,
+                                fontSize = 18.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                fontFamily = CN.fontRounded,
+                                color = CN.inkInverse,
+                            )
+                        }
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = acct.displayName,
+                                fontSize = 15.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                fontFamily = CN.fontRounded,
+                                color = CN.ink,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            Text(
+                                text = acct.email,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Medium,
+                                fontFamily = CN.fontBody,
+                                color = CN.secondary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            Spacer(Modifier.height(3.dp))
+                            Text(
+                                text = statusLabel,
+                                fontSize = 11.5.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                fontFamily = CN.fontBody,
+                                color = if (driveState.status == DriveSyncStatus.Error) CN.accent else CN.secondary,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                        if (isBusy) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(18.dp),
+                                color = CN.accent,
+                                strokeWidth = 2.2.dp,
+                            )
+                        } else {
+                            GoogleLogoCanvas(modifier = Modifier.size(20.dp))
+                        }
+                    }
+
+                    // Auto-backup toggle
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(22.dp))
+                            .background(CN.canvas)
+                            .padding(horizontal = 14.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(38.dp)
+                                .clip(CircleShape)
+                                .background(CN.surface),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            CloudIcon(size = 19.dp, color = CN.ink, strokeWidth = 2f)
+                        }
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = t("drive_auto_backup_title"),
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.Bold,
+                                fontFamily = CN.fontRounded,
+                                color = CN.ink,
+                            )
+                            Text(
+                                text = t("drive_auto_backup_sub"),
+                                fontSize = 11.5.sp,
+                                fontWeight = FontWeight.Medium,
+                                fontFamily = CN.fontBody,
+                                color = CN.secondary,
+                            )
+                        }
+                        Switch(
+                            checked = driveState.autoBackupEnabled,
+                            onCheckedChange = { onToggleAutoBackup?.invoke(it) },
+                            colors = SwitchDefaults.colors(
+                                checkedThumbColor = CN.surface,
+                                checkedTrackColor = CN.ink,
+                                uncheckedThumbColor = CN.surface,
+                                uncheckedTrackColor = CN.well,
+                                uncheckedBorderColor = Color.Transparent,
+                            ),
+                        )
+                    }
+
+                    // Backup / Restore action buttons
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Row(
+                            modifier = Modifier
+                                .weight(1f)
+                                .clip(CircleShape)
+                                .background(CN.ink)
+                                .clickable(enabled = !isBusy) { onBackupNow?.invoke() }
+                                .padding(vertical = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+                        ) {
+                            CloudUploadIcon(size = 17.dp, color = CN.inkInverse, strokeWidth = 2.1f)
+                            Text(
+                                text = t("drive_backup_now_btn"),
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                fontFamily = CN.fontRounded,
+                                color = CN.inkInverse,
+                                maxLines = 1,
+                            )
+                        }
+                        Row(
+                            modifier = Modifier
+                                .weight(1f)
+                                .clip(CircleShape)
+                                .background(CN.well)
+                                .clickable(enabled = !isBusy) { onRestoreFromDrive?.invoke() }
+                                .padding(vertical = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+                        ) {
+                            CloudDownloadIcon(size = 17.dp, color = CN.ink, strokeWidth = 2.1f)
+                            Text(
+                                text = t("drive_restore_btn"),
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                fontFamily = CN.fontRounded,
+                                color = CN.ink,
+                                maxLines = 1,
+                            )
+                        }
+                    }
+
+                    // Sign out button
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(CircleShape)
+                            .background(CN.accentSoft)
+                            .clickable(enabled = !isBusy) { showSignOutConfirm = true }
+                            .padding(vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+                    ) {
+                        SignOutDoorIcon(size = 16.dp, color = CN.accent, strokeWidth = 2.1f)
+                        Text(
+                            text = t("sign_out_btn"),
+                            fontSize = 13.5.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            fontFamily = CN.fontRounded,
+                            color = CN.accent,
+                        )
+                    }
+                } else {
+                    // Guest mode local-only banner
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(22.dp))
+                            .background(CN.accentSoft.copy(alpha = 0.78f))
+                            .padding(14.dp),
+                        verticalAlignment = Alignment.Top,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(38.dp)
+                                .clip(CircleShape)
+                                .background(CN.surface),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            DevicePhoneIcon(size = 19.dp, color = CN.accent, strokeWidth = 2.1f)
+                        }
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = t("guest_mode"),
+                                fontSize = 13.5.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                fontFamily = CN.fontRounded,
+                                color = CN.accent,
+                            )
+                            Spacer(Modifier.height(2.dp))
+                            Text(
+                                text = t("login_guest_warning"),
+                                fontSize = 12.sp,
+                                lineHeight = 17.sp,
+                                fontWeight = FontWeight.Medium,
+                                fontFamily = CN.fontBody,
+                                color = CN.ink,
+                            )
+                        }
+                    }
+
+                    if (!driveState.authError.isNullOrEmpty()) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(18.dp))
+                                .background(CN.canvas)
+                                .padding(horizontal = 12.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            IcoAlertCircle(size = 16.dp, tint = CN.accent)
+                            Text(
+                                text = driveState.authError.orEmpty(),
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                fontFamily = CN.fontBody,
+                                color = CN.accent,
+                            )
+                        }
+                    }
+
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(CircleShape)
+                            .background(CN.ink)
+                            .clickable(enabled = !driveState.authLoading) { onSignInWithGoogle?.invoke() }
+                            .padding(horizontal = 14.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(28.dp)
+                                .clip(CircleShape)
+                                .background(Color.White),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            if (driveState.authLoading) {
+                                CircularProgressIndicator(
+                                    modifier = Modifier.size(15.dp),
+                                    color = Color(0xFF15171C),
+                                    strokeWidth = 2.dp,
+                                )
+                            } else {
+                                GoogleLogoCanvas(modifier = Modifier.size(16.dp))
+                            }
+                        }
+                        Text(
+                            text = if (driveState.authLoading) t("login_google_loading") else t("login_google_title"),
+                            fontSize = 14.5.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            fontFamily = CN.fontRounded,
+                            color = CN.inkInverse,
+                        )
+                    }
+                }
+            }
 
             // ── LIGHT / DARK MODE ──
             Column(
@@ -748,4 +1112,15 @@ fun AppSettingsPage(
             onNavigate("/history")
         },
     )
+
+    if (showSignOutConfirm && driveState.account != null) {
+        DriveSignOutConfirmDialog(
+            accountEmail = driveState.account.email,
+            onConfirmSignOut = { backupFirst ->
+                showSignOutConfirm = false
+                onSignOut?.invoke(backupFirst)
+            },
+            onDismiss = { showSignOutConfirm = false },
+        )
+    }
 }

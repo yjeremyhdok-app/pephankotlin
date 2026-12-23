@@ -1988,6 +1988,14 @@ fun TodayPage(
     }
 
     val showLamCong = jobType == "lam_cong" || (isHarvestJob && haiMode == "ngay")
+    var lamCongWorkerFabOpen by remember { mutableStateOf(false) }
+    var lamCongGardenFabOpen by remember { mutableStateOf(false) }
+    LaunchedEffect(showLamCong) {
+        if (!showLamCong) {
+            lamCongWorkerFabOpen = false
+            lamCongGardenFabOpen = false
+        }
+    }
 
     Box(modifier = Modifier.fillMaxSize()) {
         if (showLamCong) {
@@ -1995,6 +2003,32 @@ fun TodayPage(
                 prefs = prefs,
                 onToggleMode = if (isHarvestJob) ::toggleHaiMode else null,
                 haiMode = haiMode,
+                sound = sound,
+                workerFabOpen = lamCongWorkerFabOpen,
+                gardenFabOpen = lamCongGardenFabOpen,
+                onToggleWorkerFab = {
+                    lamCongGardenFabOpen = false
+                    lamCongWorkerFabOpen = !lamCongWorkerFabOpen
+                },
+                onToggleGardenFab = {
+                    lamCongWorkerFabOpen = false
+                    lamCongGardenFabOpen = !lamCongGardenFabOpen
+                },
+            )
+            SwitchFAB(
+                prefs = prefs,
+                sound = sound,
+                currentRoute = currentRoute,
+                externalOpen = lamCongWorkerFabOpen,
+                onExternalOpenChange = { lamCongWorkerFabOpen = it },
+                showButton = false,
+            )
+            GardenSwitchFAB(
+                prefs = prefs,
+                sound = sound,
+                externalOpen = lamCongGardenFabOpen,
+                onExternalOpenChange = { lamCongGardenFabOpen = it },
+                showButton = false,
             )
         } else {
             HaiKhoanPage(
@@ -2002,10 +2036,10 @@ fun TodayPage(
                 onToggleMode = if (isHarvestJob) ::toggleHaiMode else null,
                 haiMode = haiMode,
             )
+            SwitchFAB(prefs = prefs, sound = sound, currentRoute = currentRoute)
+            GardenSwitchFAB(prefs = prefs, sound = sound)
         }
 
-        SwitchFAB(prefs = prefs, sound = sound, currentRoute = currentRoute)
-        GardenSwitchFAB(prefs = prefs, sound = sound)
         CombineModeFAB(prefs = prefs, sound = sound, combineVersion = combineVersion)
 
         Box(

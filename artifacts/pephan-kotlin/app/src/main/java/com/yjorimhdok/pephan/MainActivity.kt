@@ -23,7 +23,10 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.core.view.WindowCompat
+import com.google.android.gms.auth.api.signin.GoogleSignIn
+import com.google.android.gms.common.api.ApiException
 import com.yjorimhdok.pephan.lib.AvatarStore
+import com.yjorimhdok.pephan.lib.GoogleDriveSyncManager
 import com.yjorimhdok.pephan.lib.LocalDb
 import com.yjorimhdok.pephan.lib.ParseBackupResult
 import com.yjorimhdok.pephan.lib.SoundEngine
@@ -46,10 +49,12 @@ class MainActivity : ComponentActivity() {
     private lateinit var prefs: SharedPreferences
     private lateinit var db: LocalDb
     private lateinit var sound: SoundEngine
+    private lateinit var driveSyncManager: GoogleDriveSyncManager
 
     private var pendingAvatarPicked: ((String) -> Unit)? = null
     private var pendingBackupResult: ((ParseBackupResult?) -> Unit)? = null
     private var pendingScanPicked: ((Bitmap?) -> Unit)? = null
+    private var pendingGoogleSignInDone: (() -> Unit)? = null
 
     private val pickProfileAvatarLauncher =
         registerForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
@@ -107,6 +112,35 @@ class MainActivity : ComponentActivity() {
             }
         }
 
+    private val googleSignInLauncher =
+        registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+            val onDone = pendingGoogleSignInDone
+            pendingGoogleSignInDone = null
+            try {
+                val task = GoogleSignIn.getSignedInAccountFromIntent(result.data)
+                val account = task.getResult(ApiException::class.java)
+                if (account != null) {
+                    driveSyncManager.handleGoogleSignInAccount(account, onCompleted = onDone)
+                } else {
+                    driveSyncManager.handleSignInError(null)
+                }
+            } catch (e: ApiException) {
+                driveSyncManager.handleSignInError(e)
+            } catch (e: Throwable) {
+                driveSyncManager.handleSignInError(e)
+            }
+        }
+
+    private val driveAuthRecoveryLauncher =
+        registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+            if (result.resultCode == RESULT_OK) {
+                driveSyncManager.retryAfterPermissionGranted()
+            } else {
+                driveSyncManager.clearRecoveryIntent()
+                Toast.makeText(this, "Chưa cấp quyền sao lưu Google Drive", Toast.LENGTH_LONG).show()
+            }
+        }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
         super.onCreate(savedInstanceState)
@@ -114,6 +148,7 @@ class MainActivity : ComponentActivity() {
         prefs = getSharedPreferences("pephan_prefs", Context.MODE_PRIVATE)
         db = LocalDb(prefs)
         sound = SoundEngine(prefs)
+        driveSyncManager = GoogleDriveSyncManager(applicationContext, prefs)
 
         setupEdgeToEdge()
 
@@ -122,6 +157,27 @@ class MainActivity : ComponentActivity() {
                 prefs = prefs,
                 db = db,
                 sound = sound,
+                driveSyncManager = driveSyncManager,
+                onSignInWithGoogle = {
+                    driveSyncManager.setAuthLoading(true)
+                    try {
+                        val signInClient = driveSyncManager.buildSignInClient()
+                        // Sign out silently first so the account chooser always opens cleanly
+                        signInClient.signOut().addOnCompleteListener {
+                            googleSignInLauncher.launch(signInClient.signInIntent)
+                        }
+                    } catch (e: Throwable) {
+                        driveSyncManager.handleSignInError(e)
+                    }
+                },
+                onLaunchDriveRecovery = { intent ->
+                    try {
+                        driveAuthRecoveryLauncher.launch(intent)
+                    } catch (_: Throwable) {
+                        driveSyncManager.clearRecoveryIntent()
+                        Toast.makeText(this, "Không mở được màn hình cấp quyền Google Drive", Toast.LENGTH_LONG).show()
+                    }
+                },
                 onPickProfileAvatar = {
                     pickProfileAvatarLauncher.launch("image/*")
                 },
@@ -188,6 +244,13 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         applySystemBarAppearance()
+    }
+
+    override fun onDestroy() {
+        if (::driveSyncManager.isInitialized) {
+            driveSyncManager.destroy()
+        }
+        super.onDestroy()
     }
 
     @Suppress("DEPRECATION")

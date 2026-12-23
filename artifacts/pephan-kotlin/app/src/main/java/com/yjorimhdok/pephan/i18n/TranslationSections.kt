@@ -410,4 +410,21 @@ val TRANSLATION_SECTIONS: List<TranslationSection> = listOf(
             "intro_slide3_b1", "intro_slide3_b2", "intro_slide3_b3",
         ),
     ),
+    TranslationSection(
+        "Tài khoản & Google Drive",
+        listOf(
+            "login_feat_drive", "login_feat_auto", "login_feat_sync",
+            "login_google_loading", "login_google_drive_sub",
+            "login_guest_local_short", "login_guest_warning",
+            "drive_section_title", "drive_section_sub",
+            "drive_status_syncing", "drive_status_restoring",
+            "drive_status_offline", "drive_status_error", "drive_status_ready",
+            "drive_last_backup_label", "drive_auto_backup_title", "drive_auto_backup_sub",
+            "drive_backup_now_btn", "drive_restore_btn",
+            "drive_restore_dialog_title", "drive_migrate_dialog_title",
+            "drive_restore_dialog_body", "drive_migrate_dialog_body",
+            "drive_dialog_keep_local", "drive_restore_confirm_btn", "drive_migrate_confirm_btn",
+            "drive_signout_title", "drive_signout_desc", "drive_signout_backup_btn",
+        ),
+    ),
 )

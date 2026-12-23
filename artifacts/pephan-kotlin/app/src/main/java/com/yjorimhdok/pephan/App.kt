@@ -1,11 +1,15 @@
 package com.yjorimhdok.pephan
 
+import android.content.Intent
 import android.content.SharedPreferences
 import android.graphics.Bitmap
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
@@ -18,6 +22,7 @@ import com.yjorimhdok.pephan.components.AppProviders
 import com.yjorimhdok.pephan.components.CameraDocCaptureController
 import com.yjorimhdok.pephan.components.CameraDocCapturePreview
 import com.yjorimhdok.pephan.components.CameraQrScannerPreview
+import com.yjorimhdok.pephan.components.DrivePromptDialog
 import com.yjorimhdok.pephan.components.IntroScreen
 import com.yjorimhdok.pephan.components.QrDataSyncModal
 import com.yjorimhdok.pephan.components.SplashScreen
@@ -29,6 +34,8 @@ import com.yjorimhdok.pephan.components.ui.AuroraBackground
 import com.yjorimhdok.pephan.components.ui.useDynamicIsland
 import com.yjorimhdok.pephan.hooks.useAppState
 import com.yjorimhdok.pephan.hooks.useLocalData
+import com.yjorimhdok.pephan.lib.DriveSyncUiState
+import com.yjorimhdok.pephan.lib.GoogleDriveSyncManager
 import com.yjorimhdok.pephan.lib.KEYS
 import com.yjorimhdok.pephan.lib.LocalDb
 import com.yjorimhdok.pephan.lib.ParseBackupResult
@@ -64,6 +71,7 @@ fun PephanApp(
     prefs: SharedPreferences,
     db: LocalDb,
     sound: SoundEngine,
+    driveSyncManager: GoogleDriveSyncManager? = null,
     onPickProfileAvatar: (() -> Unit)? = null,
     onPickWorkerAvatar: ((workerId: Int, onPicked: (String) -> Unit) -> Unit)? = null,
     onPickOwnerAvatar: ((ownerId: Int, onPicked: (String) -> Unit) -> Unit)? = null,
@@ -74,6 +82,7 @@ fun PephanApp(
     onToast: ((message: String, isError: Boolean) -> Unit)? = null,
     onSignInWithGoogle: (() -> Unit)? = null,
     onEnterGuestMode: (() -> Unit)? = null,
+    onLaunchDriveRecovery: ((Intent) -> Unit)? = null,
 ) {
     var splashDone by remember { mutableStateOf(false) }
 
@@ -90,6 +99,7 @@ fun PephanApp(
                     PephanRouter(
                         prefs = prefs,
                         sound = sound,
+                        driveSyncManager = driveSyncManager,
                         onPickProfileAvatar = onPickProfileAvatar,
                         onPickWorkerAvatar = onPickWorkerAvatar,
                         onPickOwnerAvatar = onPickOwnerAvatar,
@@ -100,6 +110,7 @@ fun PephanApp(
                         onToast = onToast,
                         onSignInWithGoogle = onSignInWithGoogle,
                         onEnterGuestMode = onEnterGuestMode,
+                        onLaunchDriveRecovery = onLaunchDriveRecovery,
                     )
                 }
             }
@@ -112,6 +123,7 @@ fun PephanApp(
 private fun PephanRouter(
     prefs: SharedPreferences,
     sound: SoundEngine,
+    driveSyncManager: GoogleDriveSyncManager?,
     onPickProfileAvatar: (() -> Unit)?,
     onPickWorkerAvatar: ((workerId: Int, onPicked: (String) -> Unit) -> Unit)?,
     onPickOwnerAvatar: ((ownerId: Int, onPicked: (String) -> Unit) -> Unit)?,
@@ -122,10 +134,13 @@ private fun PephanRouter(
     onToast: ((message: String, isError: Boolean) -> Unit)?,
     onSignInWithGoogle: (() -> Unit)?,
     onEnterGuestMode: (() -> Unit)?,
+    onLaunchDriveRecovery: ((Intent) -> Unit)?,
 ) {
     val appState = useAppState()
     val localData = useLocalData()
     val island = useDynamicIsland()
+
+    val driveState by (driveSyncManager?.state?.collectAsState() ?: remember { mutableStateOf(DriveSyncUiState(authMode = "guest")) })
 
     val backStack = remember { mutableStateListOf("/") }
     val currentRoute = backStack.lastOrNull() ?: "/"
@@ -159,6 +174,46 @@ private fun PephanRouter(
         }
     }
 
+    val reloadAccountData: () -> Unit = {
+        localData.reloadAll()
+        appState.reloadForUidChanged()
+        combineVersion++
+        calcTypeVersion++
+        nicknameVersion++
+    }
+
+    DisposableEffect(driveSyncManager) {
+        driveSyncManager?.setOnDataRestoredCallback {
+            reloadAccountData()
+        }
+        onDispose { }
+    }
+
+    LaunchedEffect(driveState.recoveryIntent) {
+        val intent = driveState.recoveryIntent
+        if (intent != null && onLaunchDriveRecovery != null) {
+            onLaunchDriveRecovery(intent)
+        }
+    }
+
+    val handleEnterGuest: () -> Unit = {
+        driveSyncManager?.enterGuestMode()
+        onEnterGuestMode?.invoke()
+        if (currentRoute == "/login") navigate("/")
+    }
+
+    val handleGoogleSignIn: () -> Unit = {
+        driveSyncManager?.clearAuthError()
+        onSignInWithGoogle?.invoke()
+    }
+
+    // Automatically return to main flow once signed in from /login route
+    LaunchedEffect(driveState.isSignedIn, currentRoute) {
+        if (driveState.isSignedIn && currentRoute == "/login") {
+            navigate("/")
+        }
+    }
+
     BackHandler(enabled = backStack.size > 1 || currentRoute != "/") {
         goBack()
     }
@@ -180,6 +235,35 @@ private fun PephanRouter(
             onDone = { introDone = true },
         )
         return
+    }
+
+    if (driveSyncManager != null && !driveState.hasChosenAuth) {
+        LoginPage(
+            onSignInWithGoogle = handleGoogleSignIn,
+            onEnterGuestMode = handleEnterGuest,
+            error = driveState.authError,
+            authLoading = driveState.authLoading,
+        )
+        return
+    }
+
+    driveState.pendingPrompt?.let { prompt ->
+        DrivePromptDialog(
+            prompt = prompt,
+            onConfirmRestore = {
+                driveSyncManager?.confirmRestoreFromPending { ok, msg ->
+                    onToast?.invoke(msg, !ok)
+                }
+            },
+            onConfirmMigrateGuest = {
+                driveSyncManager?.confirmMigrateGuestData { ok, msg ->
+                    onToast?.invoke(msg, !ok)
+                }
+            },
+            onDismiss = {
+                driveSyncManager?.dismissPendingPrompt(uploadLocalAfterDismiss = false)
+            },
+        )
     }
 
     if (appState.jobType.isNullOrEmpty() && currentRoute != "/settings") {
@@ -302,6 +386,25 @@ private fun PephanRouter(
                     combineVersion++
                     calcTypeVersion++
                 },
+                driveState = driveState,
+                onSignInWithGoogle = handleGoogleSignIn,
+                onToggleAutoBackup = { enabled -> driveSyncManager?.setAutoBackupEnabled(enabled) },
+                onBackupNow = {
+                    driveSyncManager?.triggerManualBackup { ok, msg ->
+                        onToast?.invoke(msg, !ok)
+                    }
+                },
+                onRestoreFromDrive = {
+                    driveSyncManager?.triggerManualRestoreCheck { ok, msg ->
+                        onToast?.invoke(msg, !ok)
+                    }
+                },
+                onSignOut = { backupFirst ->
+                    driveSyncManager?.signOut(backupBeforeSignOut = backupFirst) {
+                        backStack.clear()
+                        backStack.add("/")
+                    }
+                },
             )
             "/about" -> AboutPage()
             "/menu" -> MenuPage(
@@ -310,6 +413,7 @@ private fun PephanRouter(
                 onNavigate = navigate,
                 onPickProfileAvatar = onPickProfileAvatar,
                 nicknameVersion = nicknameVersion,
+                driveState = driveState,
             )
             "/scan" -> ScanPage(
                 prefs = prefs,
@@ -320,8 +424,10 @@ private fun PephanRouter(
                 onToast = onToast,
             )
             "/login" -> LoginPage(
-                onSignInWithGoogle = onSignInWithGoogle ?: {},
-                onEnterGuestMode = onEnterGuestMode ?: { navigate("/") },
+                onSignInWithGoogle = handleGoogleSignIn,
+                onEnterGuestMode = handleEnterGuest,
+                error = driveState.authError,
+                authLoading = driveState.authLoading,
             )
             "/translation-admin" -> TranslationAdminPage(
                 onBack = goBack,

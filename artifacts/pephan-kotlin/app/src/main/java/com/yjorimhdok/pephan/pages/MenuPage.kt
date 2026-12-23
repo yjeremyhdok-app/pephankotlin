@@ -43,6 +43,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.yjorimhdok.pephan.components.CloudIcon
 import com.yjorimhdok.pephan.components.WorkerAvatarIcon
 import com.yjorimhdok.pephan.components.icons.IcoCaiDat
 import com.yjorimhdok.pephan.components.icons.IcoSliders
@@ -50,6 +51,7 @@ import com.yjorimhdok.pephan.components.icons.IcoThongTin
 import com.yjorimhdok.pephan.components.rememberAvatarBitmap
 import com.yjorimhdok.pephan.hooks.useT
 import com.yjorimhdok.pephan.lib.AvatarStore
+import com.yjorimhdok.pephan.lib.DriveSyncUiState
 import com.yjorimhdok.pephan.lib.PROFILE_AVATAR_KEY
 import com.yjorimhdok.pephan.lib.SoundEngine
 import com.yjorimhdok.pephan.theme.CN
@@ -88,6 +90,7 @@ fun MenuPage(
     onNavigate: (String) -> Unit,
     onPickProfileAvatar: (() -> Unit)? = null,
     nicknameVersion: Int = 0,
+    driveState: DriveSyncUiState = DriveSyncUiState(),
 ) {
     val t = useT()
     val nickname = remember(prefs, nicknameVersion) {
@@ -110,6 +113,16 @@ fun MenuPage(
     val profileBmp = rememberAvatarBitmap(profileAvatar)
 
     val menuItems = listOf(
+        MenuItemSpec(
+            icon = { CloudIcon(size = 22.dp, color = if (driveState.isSignedIn) CN.ink else CN.accent, strokeWidth = 2.1f) },
+            label = t("drive_section_title"),
+            subtitle = if (driveState.isSignedIn && driveState.account != null) {
+                driveState.account.email
+            } else {
+                t("menu_guest")
+            },
+            path = if (driveState.isSignedIn) "/app-settings" else "/login",
+        ),
         MenuItemSpec(
             icon = { IcoCaiDat(size = 24.dp, tint = CN.ink) },
             label = t("menu_profile"),
@@ -195,7 +208,11 @@ fun MenuPage(
                 )
                 Spacer(Modifier.height(4.dp))
                 Text(
-                    text = t("menu_greeting_sub"),
+                    text = if (driveState.isSignedIn && driveState.account != null) {
+                        driveState.account.email
+                    } else {
+                        t("menu_guest")
+                    },
                     fontSize = 13.sp,
                     fontWeight = FontWeight.Medium,
                     fontFamily = CN.fontBody,

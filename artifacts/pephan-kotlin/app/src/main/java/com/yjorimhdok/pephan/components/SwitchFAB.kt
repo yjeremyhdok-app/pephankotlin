@@ -386,14 +386,118 @@ private fun getCustomJobCalcTypeFAB(prefs: SharedPreferences, key: String?): Str
 }
 
 @Composable
+fun SwitchFabInlineButton(
+    prefs: SharedPreferences,
+    sound: SoundEngine? = null,
+    open: Boolean = false,
+    hasCoop: Boolean = false,
+    onClick: () -> Unit,
+) {
+    val appState = useAppState()
+    val fabInteraction = remember { MutableInteractionSource() }
+    val fabPressed by fabInteraction.collectIsPressedAsState()
+    val fabScale by animateFloatAsState(
+        targetValue = if (fabPressed) 0.93f else 1f,
+        animationSpec = tween(80),
+        label = "worker_fab_inline_scale",
+    )
+    Box(
+        modifier = Modifier
+            .size(48.dp)
+            .scale(fabScale),
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .shadow(elevation = CN.dockShadowElevation, shape = CircleShape)
+                .clip(CircleShape)
+                .background(CN.ink)
+                .clickable(
+                    interactionSource = fabInteraction,
+                    indication = null,
+                    onClick = {
+                        sound?.tap()
+                        onClick()
+                    },
+                ),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (open) {
+                FabCloseIcon(size = 20.dp, color = CN.inkInverse, strokeWidth = 2.5f)
+            } else {
+                WorkerFabButtonGraphic(prefs = prefs, workerId = appState.workerId)
+            }
+        }
+        if (!open && hasCoop) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .offset(x = 2.dp, y = (-2).dp)
+                    .size(14.dp)
+                    .clip(CircleShape)
+                    .background(CN.accent)
+                    .border(2.dp, CN.canvas, CircleShape),
+            )
+        }
+    }
+}
+
+@Composable
+fun GardenSwitchFabInlineButton(
+    prefs: SharedPreferences,
+    sound: SoundEngine? = null,
+    open: Boolean = false,
+    onClick: () -> Unit,
+) {
+    val appState = useAppState()
+    val fabInteraction = remember { MutableInteractionSource() }
+    val fabPressed by fabInteraction.collectIsPressedAsState()
+    val fabScale by animateFloatAsState(
+        targetValue = if (fabPressed) 0.93f else 1f,
+        animationSpec = tween(80),
+        label = "garden_fab_inline_scale",
+    )
+    Box(
+        modifier = Modifier
+            .size(48.dp)
+            .scale(fabScale)
+            .shadow(elevation = CN.dockShadowElevation, shape = CircleShape)
+            .clip(CircleShape)
+            .background(CN.surface)
+            .clickable(
+                interactionSource = fabInteraction,
+                indication = null,
+                onClick = {
+                    sound?.tap()
+                    onClick()
+                },
+            ),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (open) {
+            FabCloseIcon(size = 20.dp, color = CN.ink, strokeWidth = 2.5f)
+        } else {
+            OwnerFabButtonGraphic(prefs = prefs, ownerId = appState.gardenOwnerId)
+        }
+    }
+}
+
+@Composable
 fun SwitchFAB(
     prefs: SharedPreferences,
     sound: SoundEngine,
     currentRoute: String,
     onRecordsChanged: (() -> Unit)? = null,
     alignStart: Boolean = false,
+    externalOpen: Boolean? = null,
+    onExternalOpenChange: ((Boolean) -> Unit)? = null,
+    showButton: Boolean = true,
 ) {
-    var open by remember { mutableStateOf(false) }
+    var internalOpen by remember { mutableStateOf(false) }
+    val open = externalOpen ?: internalOpen
+    val setOpen: (Boolean) -> Unit = { value ->
+        if (onExternalOpenChange != null) onExternalOpenChange(value) else internalOpen = value
+    }
     var coopMode by remember { mutableStateOf(false) }
     var selectedPartnerIds by remember { mutableStateOf<List<Int>>(emptyList()) }
 
@@ -477,7 +581,7 @@ fun SwitchFAB(
         onRecordsChanged?.invoke()
         sound.select()
         coopMode = false
-        open = false
+        setOpen(false)
     }
 
     fun handleClearCoop() {
@@ -497,7 +601,7 @@ fun SwitchFAB(
         sound.tap()
         selectedPartnerIds = emptyList()
         coopMode = false
-        open = false
+        setOpen(false)
     }
 
     Box(modifier = Modifier.fillMaxSize()) {
@@ -511,13 +615,14 @@ fun SwitchFAB(
                         interactionSource = remember { MutableInteractionSource() },
                         indication = null,
                         onClick = {
-                            open = false
+                            setOpen(false)
                             coopMode = false
                         },
                     ),
             )
         }
 
+        if (showButton || open) {
         Column(
             modifier = Modifier
                 .align(if (alignStart) Alignment.BottomStart else Alignment.BottomEnd)
@@ -608,7 +713,7 @@ fun SwitchFAB(
                                         .background(if (active) CN.well else Color.Transparent)
                                         .clickable {
                                             appState.setWorkerId(w.id)
-                                            open = false
+                                            setOpen(false)
                                             sound.select()
                                         }
                                         .padding(horizontal = 8.dp, vertical = 8.dp), // px-2 py-2
@@ -836,6 +941,7 @@ fun SwitchFAB(
             }
 
             // FAB button
+            if (showButton) {
             val fabInteraction = remember { MutableInteractionSource() }
             val fabPressed by fabInteraction.collectIsPressedAsState()
             val fabScale by animateFloatAsState(
@@ -858,7 +964,7 @@ fun SwitchFAB(
                             interactionSource = fabInteraction,
                             indication = null,
                             onClick = {
-                                open = !open
+                                setOpen(!open)
                                 sound.tap()
                             },
                         ),
@@ -882,6 +988,8 @@ fun SwitchFAB(
                     )
                 }
             }
+            }
+        }
         }
     }
 }
@@ -891,8 +999,15 @@ fun GardenSwitchFAB(
     prefs: SharedPreferences,
     sound: SoundEngine,
     alignStart: Boolean = false,
+    externalOpen: Boolean? = null,
+    onExternalOpenChange: ((Boolean) -> Unit)? = null,
+    showButton: Boolean = true,
 ) {
-    var open by remember { mutableStateOf(false) }
+    var internalOpen by remember { mutableStateOf(false) }
+    val open = externalOpen ?: internalOpen
+    val setOpen: (Boolean) -> Unit = { value ->
+        if (onExternalOpenChange != null) onExternalOpenChange(value) else internalOpen = value
+    }
     val t = useT()
     val appState = useAppState()
     val localData = useLocalData()
@@ -926,11 +1041,12 @@ fun GardenSwitchFAB(
                     .clickable(
                         interactionSource = remember { MutableInteractionSource() },
                         indication = null,
-                        onClick = { open = false },
+                        onClick = { setOpen(false) },
                     ),
             )
         }
 
+        if (showButton || open) {
         Column(
             modifier = Modifier
                 .align(if (alignStart) Alignment.BottomStart else Alignment.BottomEnd)
@@ -982,7 +1098,7 @@ fun GardenSwitchFAB(
                                     .background(if (active) CN.well else Color.Transparent)
                                     .clickable {
                                         appState.setGardenOwnerId(g.id)
-                                        open = false
+                                        setOpen(false)
                                         sound.select()
                                     }
                                     .padding(horizontal = 8.dp, vertical = 8.dp),
@@ -1017,6 +1133,7 @@ fun GardenSwitchFAB(
                 }
             }
 
+            if (showButton) {
             val fabInteraction = remember { MutableInteractionSource() }
             val fabPressed by fabInteraction.collectIsPressedAsState()
             val fabScale by animateFloatAsState(
@@ -1035,7 +1152,7 @@ fun GardenSwitchFAB(
                         interactionSource = fabInteraction,
                         indication = null,
                         onClick = {
-                            open = !open
+                            setOpen(!open)
                             sound.tap()
                         },
                     ),
@@ -1047,6 +1164,8 @@ fun GardenSwitchFAB(
                     OwnerFabButtonGraphic(prefs = prefs, ownerId = appState.gardenOwnerId)
                 }
             }
+            }
+        }
         }
     }
 }

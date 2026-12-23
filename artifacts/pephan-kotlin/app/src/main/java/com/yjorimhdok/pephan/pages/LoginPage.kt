@@ -5,6 +5,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -14,11 +15,15 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -26,7 +31,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
@@ -38,86 +46,24 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.yjorimhdok.pephan.components.CloudIcon
+import com.yjorimhdok.pephan.components.DevicePhoneIcon
+import com.yjorimhdok.pephan.components.GoogleLogoCanvas
+import com.yjorimhdok.pephan.components.SyncRefreshIcon
 import com.yjorimhdok.pephan.components.cornernook.PephanLogoMark
 import com.yjorimhdok.pephan.components.cornernook.PephanLogoVariant
 import com.yjorimhdok.pephan.components.cornernook.PephanWordmark
 import com.yjorimhdok.pephan.components.cornernook.PephanWordmarkSize
+import com.yjorimhdok.pephan.components.icons.IcoAlertCircle
 import com.yjorimhdok.pephan.hooks.useT
 import com.yjorimhdok.pephan.theme.CN
-
-/**
- * Port 1:1 từ: artifacts/pephan/src/pages/login.tsx
- */
-@Composable
-private fun GoogleLogoSvg(modifier: Modifier = Modifier) {
-    Canvas(modifier = modifier) {
-        scale(this.size.width / 24f, this.size.height / 24f, Offset.Zero) {
-            drawPath(
-                Path().apply {
-                    moveTo(22.56f, 12.25f)
-                    cubicTo(22.56f, 11.47f, 22.49f, 10.72f, 22.36f, 10f)
-                    lineTo(12f, 10f)
-                    lineTo(12f, 14.26f)
-                    lineTo(17.92f, 14.26f)
-                    cubicTo(17.66f, 15.63f, 16.88f, 16.79f, 15.71f, 17.57f)
-                    lineTo(15.71f, 20.34f)
-                    lineTo(19.28f, 20.34f)
-                    cubicTo(21.36f, 18.42f, 22.56f, 15.6f, 22.56f, 12.25f)
-                    close()
-                },
-                color = Color(0xFF4285F4),
-            )
-            drawPath(
-                Path().apply {
-                    moveTo(12f, 23f)
-                    cubicTo(14.97f, 23f, 17.46f, 22.02f, 19.28f, 20.34f)
-                    lineTo(15.71f, 17.57f)
-                    cubicTo(14.73f, 18.23f, 13.48f, 18.63f, 12f, 18.63f)
-                    cubicTo(9.14f, 18.63f, 6.71f, 16.7f, 5.84f, 14.1f)
-                    lineTo(2.18f, 14.1f)
-                    lineTo(2.18f, 16.94f)
-                    cubicTo(3.99f, 20.53f, 7.7f, 23f, 12f, 23f)
-                    close()
-                },
-                color = Color(0xFF34A853),
-            )
-            drawPath(
-                Path().apply {
-                    moveTo(5.84f, 14.09f)
-                    cubicTo(5.62f, 13.43f, 5.49f, 12.73f, 5.49f, 12f)
-                    cubicTo(5.49f, 11.27f, 5.62f, 10.57f, 5.84f, 9.91f)
-                    lineTo(5.84f, 7.07f)
-                    lineTo(2.18f, 7.07f)
-                    cubicTo(1.43f, 8.55f, 1f, 10.22f, 1f, 12f)
-                    cubicTo(1f, 13.78f, 1.43f, 15.45f, 2.18f, 16.93f)
-                    lineTo(5.84f, 14.09f)
-                    close()
-                },
-                color = Color(0xFFFBBC05),
-            )
-            drawPath(
-                Path().apply {
-                    moveTo(12f, 5.38f)
-                    cubicTo(13.62f, 5.38f, 15.06f, 5.94f, 16.21f, 7.02f)
-                    lineTo(19.36f, 3.87f)
-                    cubicTo(17.45f, 2.09f, 14.97f, 1f, 12f, 1f)
-                    cubicTo(7.7f, 1f, 3.99f, 3.47f, 2.18f, 7.07f)
-                    lineTo(5.84f, 9.91f)
-                    cubicTo(6.71f, 7.31f, 9.14f, 5.38f, 12f, 5.38f)
-                    close()
-                },
-                color = Color(0xFFEA4335),
-            )
-        }
-    }
-}
 
 @Composable
 private fun LoginArrowRight(color: Color) {
     Canvas(modifier = Modifier.size(16.dp)) {
         scale(this.size.width / 24f, this.size.height / 24f, Offset.Zero) {
-            val st = Stroke(2.2f, cap = StrokeCap.Round, join = StrokeJoin.Round)
-            drawLine(color, Offset(5f, 12f), Offset(19f, 12f), 2.2f, StrokeCap.Round)
+            val st = Stroke(2.4f, cap = StrokeCap.Round, join = StrokeJoin.Round)
+            drawLine(color, Offset(5f, 12f), Offset(19f, 12f), 2.4f, StrokeCap.Round)
             drawPath(
                 Path().apply {
                     moveTo(12f, 5f)
@@ -132,6 +78,43 @@ private fun LoginArrowRight(color: Color) {
 }
 
 @Composable
+private fun LoginFeatureTile(
+    modifier: Modifier = Modifier,
+    icon: @Composable () -> Unit,
+    label: String,
+) {
+    Column(
+        modifier = modifier
+            .clip(RoundedCornerShape(22.dp))
+            .background(CN.surface)
+            .padding(horizontal = 8.dp, vertical = 14.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Box(
+            modifier = Modifier
+                .size(38.dp)
+                .clip(CircleShape)
+                .background(CN.well),
+            contentAlignment = Alignment.Center,
+        ) {
+            icon()
+        }
+        Text(
+            text = label,
+            fontSize = 11.sp,
+            lineHeight = 14.sp,
+            fontWeight = FontWeight.Bold,
+            fontFamily = CN.fontRounded,
+            color = CN.ink,
+            textAlign = TextAlign.Center,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+@Composable
 fun LoginPage(
     onSignInWithGoogle: () -> Unit,
     onEnterGuestMode: () -> Unit,
@@ -139,159 +122,310 @@ fun LoginPage(
     authLoading: Boolean = false,
 ) {
     val t = useT()
+    val accentDotColor = CN.accent
+    val ringColor = CN.hairline
 
-    Column(
+    Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(CN.canvas)
-            .padding(horizontal = 20.dp, vertical = 40.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
+            .background(CN.canvas),
     ) {
-        // Brand mark & Wordmark
-        Column(
-            modifier = Modifier.padding(bottom = 40.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            PephanLogoMark(size = 80.dp, variant = PephanLogoVariant.Dark)
-            PephanWordmark(size = PephanWordmarkSize.Lg, variant = PephanLogoVariant.Dark)
-            Text(
-                text = t("login_sub"),
-                fontSize = 14.sp,
-                fontWeight = FontWeight.Medium,
-                fontFamily = CN.fontBody,
-                color = CN.secondary,
-                textAlign = TextAlign.Center,
+        // Subtle Corner Nook architectural backdrop echoing the notched squircle logo
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            drawCircle(
+                color = accentDotColor.copy(alpha = 0.08f),
+                radius = size.minDimension * 0.34f,
+                center = Offset(size.width * 0.92f, size.height * 0.08f),
+            )
+            drawRoundRect(
+                color = ringColor.copy(alpha = 0.65f),
+                topLeft = Offset(-size.width * 0.28f, size.height * 0.72f),
+                size = Size(size.width * 0.72f, size.width * 0.72f),
+                cornerRadius = CornerRadius(96f, 96f),
+                style = Stroke(width = 2.5f),
+            )
+            drawCircle(
+                color = accentDotColor.copy(alpha = 0.14f),
+                radius = 12f,
+                center = Offset(size.width * 0.16f, size.height * 0.17f),
             )
         }
 
-        // Sign-in card
         Column(
             modifier = Modifier
-                .widthIn(max = 384.dp)
-                .fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+                .fillMaxSize()
+                .statusBarsPadding()
+                .navigationBarsPadding()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 20.dp, vertical = 28.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.SpaceBetween,
         ) {
-            Row(
+            Spacer(Modifier.height(12.dp))
+
+            // ── Hero Brand Header ──
+            Column(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .alpha(if (authLoading) 0.6f else 1f)
-                    .clip(RoundedCornerShape(28.dp))
-                    .background(CN.surface)
-                    .clickable(enabled = !authLoading, onClick = onSignInWithGoogle)
-                    .padding(horizontal = 20.dp, vertical = 16.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(16.dp),
+                    .widthIn(max = 420.dp)
+                    .fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Box(
                     modifier = Modifier
-                        .size(44.dp)
-                        .clip(CircleShape)
-                        .background(CN.canvas),
+                        .size(116.dp)
+                        .clip(RoundedCornerShape(36.dp))
+                        .background(CN.surface)
+                        .border(1.dp, CN.hairline, RoundedCornerShape(36.dp)),
                     contentAlignment = Alignment.Center,
                 ) {
-                    if (authLoading) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(20.dp),
-                            color = CN.ink,
-                            strokeWidth = 2.dp,
-                        )
-                    } else {
-                        GoogleLogoSvg(modifier = Modifier.size(20.dp))
-                    }
+                    PephanLogoMark(size = 82.dp, variant = PephanLogoVariant.Dark)
                 }
 
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = t("login_google_title"),
-                        fontSize = 15.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        fontFamily = CN.fontRounded,
-                        color = CN.ink,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    Spacer(Modifier.height(2.dp))
-                    Text(
-                        text = t("login_google_sub"),
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Medium,
-                        fontFamily = CN.fontBody,
-                        color = CN.secondary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
+                Spacer(Modifier.height(20.dp))
+                PephanWordmark(size = PephanWordmarkSize.Lg, variant = PephanLogoVariant.Dark)
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    text = t("login_sub"),
+                    fontSize = 14.5.sp,
+                    lineHeight = 21.sp,
+                    fontWeight = FontWeight.Medium,
+                    fontFamily = CN.fontBody,
+                    color = CN.secondary,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.padding(horizontal = 12.dp),
+                )
 
-                Box(
-                    modifier = Modifier
-                        .size(36.dp)
-                        .clip(CircleShape)
-                        .background(CN.ink),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    LoginArrowRight(color = CN.inkInverse)
-                }
-            }
+                Spacer(Modifier.height(24.dp))
 
-            AnimatedVisibility(
-                visible = !error.isNullOrEmpty(),
-                enter = fadeIn() + slideInVertically { -it / 2 },
-            ) {
+                // ── 3 Feature Highlights (Corner Nook vector tiles) ──
                 Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    LoginFeatureTile(
+                        modifier = Modifier.weight(1f),
+                        icon = { CloudIcon(size = 20.dp, color = CN.ink, strokeWidth = 2f) },
+                        label = t("login_feat_drive"),
+                    )
+                    LoginFeatureTile(
+                        modifier = Modifier.weight(1f),
+                        icon = { SyncRefreshIcon(size = 20.dp, color = CN.accent, strokeWidth = 2.1f) },
+                        label = t("login_feat_auto"),
+                    )
+                    LoginFeatureTile(
+                        modifier = Modifier.weight(1f),
+                        icon = { DevicePhoneIcon(size = 20.dp, color = CN.ink, strokeWidth = 2f) },
+                        label = t("login_feat_sync"),
+                    )
+                }
+
+                Spacer(Modifier.height(22.dp))
+
+                // ── Primary Auth Card ──
+                Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(18.dp))
-                        .background(CN.accentSoft)
-                        .padding(horizontal = 12.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        .shadow(elevation = CN.dockShadowElevation, shape = RoundedCornerShape(30.dp))
+                        .clip(RoundedCornerShape(30.dp))
+                        .background(CN.surface)
+                        .padding(18.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp),
                 ) {
-                    Box(
+                    // Official-style Sign in with Google action button
+                    Row(
                         modifier = Modifier
-                            .size(6.dp)
-                            .clip(CircleShape)
-                            .background(CN.accent),
-                    )
-                    Text(
-                        text = error.orEmpty(),
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.Medium,
-                        fontFamily = CN.fontBody,
-                        color = CN.accent,
-                    )
+                            .fillMaxWidth()
+                            .alpha(if (authLoading) 0.7f else 1f)
+                            .clip(RoundedCornerShape(22.dp))
+                            .background(CN.ink)
+                            .clickable(enabled = !authLoading, onClick = onSignInWithGoogle)
+                            .padding(horizontal = 14.dp, vertical = 14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(14.dp),
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(44.dp)
+                                .clip(CircleShape)
+                                .background(Color.White),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            if (authLoading) {
+                                CircularProgressIndicator(
+                                    modifier = Modifier.size(20.dp),
+                                    color = Color(0xFF15171C),
+                                    strokeWidth = 2.2.dp,
+                                )
+                            } else {
+                                GoogleLogoCanvas(modifier = Modifier.size(22.dp))
+                            }
+                        }
+
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = if (authLoading) t("login_google_loading") else t("login_google_title"),
+                                fontSize = 15.5.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                fontFamily = CN.fontRounded,
+                                color = CN.inkInverse,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            Spacer(Modifier.height(2.dp))
+                            Text(
+                                text = t("login_google_drive_sub"),
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Medium,
+                                fontFamily = CN.fontBody,
+                                color = CN.cardInkMuted,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+
+                        Box(
+                            modifier = Modifier
+                                .size(34.dp)
+                                .clip(CircleShape)
+                                .background(CN.accent),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            LoginArrowRight(color = Color.White)
+                        }
+                    }
+
+                    // Error notice banner
+                    AnimatedVisibility(
+                        visible = !error.isNullOrEmpty(),
+                        enter = fadeIn() + slideInVertically { -it / 2 },
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(18.dp))
+                                .background(CN.accentSoft)
+                                .padding(horizontal = 12.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        ) {
+                            IcoAlertCircle(size = 18.dp, tint = CN.accent)
+                            Text(
+                                text = error.orEmpty(),
+                                fontSize = 12.5.sp,
+                                lineHeight = 17.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                fontFamily = CN.fontBody,
+                                color = CN.accent,
+                            )
+                        }
+                    }
+
+                    // Divider
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(1.dp)
+                                .background(CN.hairline),
+                        )
+                        Text(
+                            text = t("login_or").uppercase(),
+                            fontSize = 10.5.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            letterSpacing = 1.sp,
+                            fontFamily = CN.fontRounded,
+                            color = CN.tertiary,
+                        )
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(1.dp)
+                                .background(CN.hairline),
+                        )
+                    }
+
+                    // Guest mode button
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(22.dp))
+                            .background(CN.canvas)
+                            .clickable(enabled = !authLoading, onClick = onEnterGuestMode)
+                            .padding(horizontal = 14.dp, vertical = 14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(40.dp)
+                                .clip(CircleShape)
+                                .background(CN.well),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            DevicePhoneIcon(size = 19.dp, color = CN.ink, strokeWidth = 2f)
+                        }
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = t("login_guest_title"),
+                                fontSize = 14.5.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                fontFamily = CN.fontRounded,
+                                color = CN.ink,
+                            )
+                            Spacer(Modifier.height(2.dp))
+                            Text(
+                                text = t("login_guest_local_short"),
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Medium,
+                                fontFamily = CN.fontBody,
+                                color = CN.secondary,
+                            )
+                        }
+                        LoginArrowRight(color = CN.secondary)
+                    }
+
+                    // Honest warning about local-only data loss on uninstall
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(18.dp))
+                            .background(CN.accentSoft.copy(alpha = 0.72f))
+                            .padding(horizontal = 12.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.Top,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        IcoAlertCircle(
+                            size = 16.dp,
+                            tint = CN.accent,
+                            modifier = Modifier.padding(top = 1.dp),
+                        )
+                        Text(
+                            text = t("login_guest_warning"),
+                            fontSize = 11.5.sp,
+                            lineHeight = 16.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            fontFamily = CN.fontBody,
+                            color = CN.accent,
+                        )
+                    }
                 }
             }
 
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 8.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    text = t("login_guest_title"),
-                    fontSize = 13.5.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    fontFamily = CN.fontRounded,
-                    color = CN.secondary,
-                    modifier = Modifier
-                        .clip(CircleShape)
-                        .clickable(onClick = onEnterGuestMode)
-                        .padding(horizontal = 16.dp, vertical = 8.dp),
-                )
-            }
+            Spacer(Modifier.height(24.dp))
+            Text(
+                text = "Y Jorim Hdok · PEPHAN v1.0",
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Medium,
+                fontFamily = CN.fontBody,
+                color = CN.tertiary,
+                textAlign = TextAlign.Center,
+            )
         }
-
-        Spacer(Modifier.height(40.dp))
-        Text(
-            text = "Y Jorim Hdok · PEPHAN v1.0",
-            fontSize = 12.sp,
-            fontWeight = FontWeight.Medium,
-            fontFamily = CN.fontBody,
-            color = CN.tertiary,
-            textAlign = TextAlign.Center,
-        )
     }
 }

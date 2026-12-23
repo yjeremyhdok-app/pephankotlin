@@ -89,8 +89,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import com.yjorimhdok.pephan.components.GardenSwitchFabInlineButton
 import com.yjorimhdok.pephan.components.PinDialog
 import com.yjorimhdok.pephan.components.PinDialogFlow
+import com.yjorimhdok.pephan.components.SwitchFabInlineButton
 import com.yjorimhdok.pephan.components.WorkerAvatarIcon
 import com.yjorimhdok.pephan.components.icons.IcoAlertCircle
 import com.yjorimhdok.pephan.components.icons.IcoBox
@@ -114,6 +116,7 @@ import com.yjorimhdok.pephan.hooks.useLocalData
 import com.yjorimhdok.pephan.hooks.useT
 import com.yjorimhdok.pephan.lib.KEYS
 import com.yjorimhdok.pephan.lib.PeriodDateRange
+import com.yjorimhdok.pephan.lib.SoundEngine
 import com.yjorimhdok.pephan.lib.WorkerSlot
 import com.yjorimhdok.pephan.lib.calcSlotIncome
 import com.yjorimhdok.pephan.lib.calcSlotsTotalIncome
@@ -1146,6 +1149,11 @@ fun TodayLamCongPage(
     dayDeductSyncTick: Int = 0,
     workerChangeTick: Int = 0,
     onToast: ((String) -> Unit)? = null,
+    sound: SoundEngine? = null,
+    workerFabOpen: Boolean = false,
+    gardenFabOpen: Boolean = false,
+    onToggleWorkerFab: (() -> Unit)? = null,
+    onToggleGardenFab: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     val todayCal = remember { Calendar.getInstance() }
@@ -2763,6 +2771,32 @@ fun TodayLamCongPage(
                                 }
                             }
                         }
+                    }
+                }
+            }
+
+            // SwitchFAB & GardenSwitchFAB positioned between "Làm chung với" and "Tính thu nhập hàng tháng"
+            if (onToggleWorkerFab != null || onToggleGardenFab != null) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.End),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    if (onToggleGardenFab != null) {
+                        GardenSwitchFabInlineButton(
+                            prefs = prefs,
+                            sound = sound,
+                            open = gardenFabOpen,
+                            onClick = onToggleGardenFab,
+                        )
+                    }
+                    if (onToggleWorkerFab != null) {
+                        SwitchFabInlineButton(
+                            prefs = prefs,
+                            sound = sound,
+                            open = workerFabOpen,
+                            onClick = onToggleWorkerFab,
+                        )
                     }
                 }
             }
