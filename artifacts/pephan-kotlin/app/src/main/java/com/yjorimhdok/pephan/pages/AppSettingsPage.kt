@@ -131,6 +131,8 @@ private fun AsXIcon(size: Dp, color: Color) {
     }
 }
 
+private const val SHOW_GOOGLE_DRIVE_BACKUP = false
+
 private data class ImportStatusMsg(val ok: Boolean, val msg: String)
 
 @Composable
@@ -303,8 +305,8 @@ fun AppSettingsPage(
                 modifier = Modifier.padding(horizontal = 4.dp),
             )
 
-            // ── DIRECT GOOGLE DRIVE BACKUP & SYNC ──
-            Column(
+            // ── DIRECT GOOGLE DRIVE BACKUP & SYNC (hidden) ──
+            if (SHOW_GOOGLE_DRIVE_BACKUP) Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(28.dp))

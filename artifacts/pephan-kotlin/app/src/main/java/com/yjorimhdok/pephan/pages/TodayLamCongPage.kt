@@ -2778,44 +2778,6 @@ fun TodayLamCongPage(
                 }
             }
 
-            // Gap between "Làm chung với" and "Tính thu nhập hàng tháng" where floating SwitchFABs settle when scrolled to bottom
-            if (onFabSlotBottomY != null) {
-                DisposableEffect(Unit) {
-                    onDispose { onFabSlotBottomY(null) }
-                }
-                Spacer(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(50.dp)
-                        .onGloballyPositioned { coords ->
-                            onFabSlotBottomY(coords.positionInRoot().y + coords.size.height)
-                        },
-                )
-            } else if (onToggleWorkerFab != null || onToggleGardenFab != null) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.End),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    if (onToggleGardenFab != null) {
-                        GardenSwitchFabInlineButton(
-                            prefs = prefs,
-                            sound = sound,
-                            open = gardenFabOpen,
-                            onClick = onToggleGardenFab,
-                        )
-                    }
-                    if (onToggleWorkerFab != null) {
-                        SwitchFabInlineButton(
-                            prefs = prefs,
-                            sound = sound,
-                            open = workerFabOpen,
-                            onClick = onToggleWorkerFab,
-                        )
-                    }
-                }
-            }
-
             // Collapsible dark income breakdown card
             val incomeDisabled = workedCount == 0 && absentDays == 0
             Column(

@@ -22,7 +22,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -51,10 +51,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -941,7 +938,7 @@ private fun HaiKhoanPage(
                 .padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 128.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            // Job type + Mode + Price/Date row (locked on one row)
+            // Job type + Mode + Price/Date row (locked on one row, full text visible)
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -954,24 +951,23 @@ private fun HaiKhoanPage(
                     Text(
                         text = t("hint_switch_job"),
                         color = CN.secondary,
-                        fontSize = 11.sp,
+                        fontSize = 10.5.sp,
+                        lineHeight = 13.sp,
                         fontWeight = FontWeight.Medium,
                         fontFamily = CN.fontBody,
-                        maxLines = 1,
-                        softWrap = false,
-                        overflow = TextOverflow.Ellipsis,
+                        maxLines = 2,
                         modifier = Modifier.padding(start = 4.dp),
                     )
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(38.dp)
-                            .clip(CircleShape)
+                            .heightIn(min = 38.dp)
+                            .clip(RoundedCornerShape(19.dp))
                             .background(CN.surface)
                             .clickable { showJobDialog = true }
-                            .padding(horizontal = 10.dp),
+                            .padding(horizontal = 8.dp, vertical = 6.dp),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        horizontalArrangement = Arrangement.spacedBy(5.dp),
                     ) {
                         when (jobType) {
                             "hai_ca_phe" -> IcoCaPheLogo(size = 15.dp, tint = CN.ink)
@@ -981,15 +977,14 @@ private fun HaiKhoanPage(
                         Text(
                             text = jobLabel,
                             color = CN.ink,
-                            fontSize = 12.5.sp,
+                            fontSize = 12.sp,
+                            lineHeight = 14.sp,
                             fontWeight = FontWeight.Bold,
                             fontFamily = CN.fontRounded,
-                            maxLines = 1,
-                            softWrap = false,
-                            overflow = TextOverflow.Ellipsis,
+                            maxLines = 2,
                             modifier = Modifier.weight(1f),
                         )
-                        TodayLucideChevronRight(size = 13.dp, color = CN.tertiary)
+                        TodayLucideChevronRight(size = 12.dp, color = CN.tertiary)
                     }
                 }
 
@@ -1001,11 +996,12 @@ private fun HaiKhoanPage(
                         Text(
                             text = t("hint_switch_mode"),
                             color = CN.secondary,
-                            fontSize = 11.sp,
+                            fontSize = 10.5.sp,
+                            lineHeight = 13.sp,
                             fontWeight = FontWeight.Medium,
                             fontFamily = CN.fontBody,
-                            maxLines = 1,
-                            softWrap = false,
+                            textAlign = TextAlign.Center,
+                            maxLines = 2,
                         )
                         Row(
                             modifier = Modifier
@@ -1042,26 +1038,26 @@ private fun HaiKhoanPage(
                 if (!(isCustomJob && (calcType == "sao_hecta" || calcType == "ho" || calcType == "bao" || calcType == "san_luong_kg"))) {
                     Row(
                         modifier = Modifier
-                            .weight(1.05f)
-                            .height(38.dp)
-                            .clip(CircleShape)
+                            .weight(1.18f)
+                            .heightIn(min = 38.dp)
+                            .clip(RoundedCornerShape(19.dp))
                             .background(if (activeDayPrice == null) CN.accentSoft else CN.ink)
                             .clickable { showPriceDialog = true }
-                            .padding(horizontal = 10.dp),
+                            .padding(horizontal = 8.dp, vertical = 6.dp),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(5.dp, Alignment.CenterHorizontally),
+                        horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally),
                     ) {
                         val fg = if (activeDayPrice == null) CN.accent else CN.surface
                         IcoDollar(size = 13.dp, tint = fg)
                         Text(
                             text = if (activeDayPrice == null) t("price_placeholder") else "${com.yjorimhdok.pephan.pages.today.formatTodayNum(activeDayPrice)} ${t("price_unit")}",
                             color = fg,
-                            fontSize = 12.sp,
+                            fontSize = 11.5.sp,
+                            lineHeight = 13.5.sp,
                             fontWeight = FontWeight.Bold,
                             fontFamily = CN.fontRounded,
-                            maxLines = 1,
-                            softWrap = false,
-                            overflow = TextOverflow.Ellipsis,
+                            textAlign = TextAlign.Center,
+                            maxLines = 2,
                             style = androidx.compose.material3.LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
                             modifier = Modifier.weight(1f, fill = false),
                         )
@@ -1071,11 +1067,11 @@ private fun HaiKhoanPage(
                     Row(
                         modifier = Modifier
                             .weight(1f)
-                            .height(38.dp)
-                            .clip(CircleShape)
+                            .heightIn(min = 38.dp)
+                            .clip(RoundedCornerShape(19.dp))
                             .background(CN.surface)
                             .clickable { showDatePicker = true }
-                            .padding(horizontal = 10.dp),
+                            .padding(horizontal = 8.dp, vertical = 6.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(5.dp, Alignment.CenterHorizontally),
                     ) {
@@ -1083,12 +1079,12 @@ private fun HaiKhoanPage(
                         Text(
                             text = formattedDate(),
                             color = CN.ink,
-                            fontSize = 12.sp,
+                            fontSize = 11.5.sp,
+                            lineHeight = 13.5.sp,
                             fontWeight = FontWeight.Bold,
                             fontFamily = CN.fontRounded,
-                            maxLines = 1,
-                            softWrap = false,
-                            overflow = TextOverflow.Ellipsis,
+                            textAlign = TextAlign.Center,
+                            maxLines = 2,
                         )
                     }
                 }
@@ -2001,78 +1997,17 @@ fun TodayPage(
     }
 
     val showLamCong = jobType == "lam_cong" || (isHarvestJob && haiMode == "ngay")
-    var lamCongWorkerFabOpen by remember { mutableStateOf(false) }
-    var lamCongGardenFabOpen by remember { mutableStateOf(false) }
-    var containerBottomY by remember { mutableStateOf<Float?>(null) }
-    var lamCongFabSlotBottomY by remember { mutableStateOf<Float?>(null) }
-    val density = LocalDensity.current
-    val navBottomPx = WindowInsets.navigationBars.getBottom(density)
-    val restBottomPadPx = with(density) { 92.dp.toPx() }
-    val gapCenterInsetPx = with(density) { 1.dp.toPx() }
-    val lamCongFabShiftUpPx = if (showLamCong && containerBottomY != null && lamCongFabSlotBottomY != null) {
-        val restFabBottomY = containerBottomY!! - navBottomPx - restBottomPadPx
-        val targetFabBottomY = lamCongFabSlotBottomY!! - gapCenterInsetPx
-        (restFabBottomY - targetFabBottomY).coerceAtLeast(0f)
-    } else {
-        0f
-    }
 
-    LaunchedEffect(showLamCong) {
-        if (!showLamCong) {
-            lamCongWorkerFabOpen = false
-            lamCongGardenFabOpen = false
-            lamCongFabSlotBottomY = null
-        }
-    }
-
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .onGloballyPositioned { coords ->
-                containerBottomY = coords.positionInRoot().y + coords.size.height
-            },
-    ) {
+    Box(modifier = Modifier.fillMaxSize()) {
         if (showLamCong) {
             TodayLamCongPage(
                 prefs = prefs,
                 onToggleMode = if (isHarvestJob) ::toggleHaiMode else null,
                 haiMode = haiMode,
                 sound = sound,
-                workerFabOpen = lamCongWorkerFabOpen,
-                gardenFabOpen = lamCongGardenFabOpen,
-                onToggleWorkerFab = {
-                    lamCongGardenFabOpen = false
-                    lamCongWorkerFabOpen = !lamCongWorkerFabOpen
-                },
-                onToggleGardenFab = {
-                    lamCongWorkerFabOpen = false
-                    lamCongGardenFabOpen = !lamCongGardenFabOpen
-                },
-                onFabSlotBottomY = { lamCongFabSlotBottomY = it },
             )
-            SwitchFAB(
-                prefs = prefs,
-                sound = sound,
-                currentRoute = currentRoute,
-                externalOpen = lamCongWorkerFabOpen,
-                onExternalOpenChange = {
-                    if (it) lamCongGardenFabOpen = false
-                    lamCongWorkerFabOpen = it
-                },
-                showButton = true,
-                extraBottomOffsetPx = lamCongFabShiftUpPx,
-            )
-            GardenSwitchFAB(
-                prefs = prefs,
-                sound = sound,
-                externalOpen = lamCongGardenFabOpen,
-                onExternalOpenChange = {
-                    if (it) lamCongWorkerFabOpen = false
-                    lamCongGardenFabOpen = it
-                },
-                showButton = true,
-                extraBottomOffsetPx = lamCongFabShiftUpPx,
-            )
+            SwitchFAB(prefs = prefs, sound = sound, currentRoute = currentRoute)
+            GardenSwitchFAB(prefs = prefs, sound = sound)
         } else {
             HaiKhoanPage(
                 prefs = prefs,

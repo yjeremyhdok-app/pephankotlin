@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -72,6 +73,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.zIndex
 import com.yjorimhdok.pephan.components.PinDialog
 import com.yjorimhdok.pephan.components.PinDialogFlow
@@ -1796,32 +1799,32 @@ fun AdvancesPage(
         )
 
         // Worker / Garden Owner Sheet
-        AnimatedVisibility(
-            visible = isWorkerSheetOpen || isGardenSheetOpen,
-            enter = fadeIn(tween(160)),
-            exit = fadeOut(tween(160)),
-            modifier = Modifier
-                .fillMaxSize()
-                .zIndex(50f),
-        ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(Color(0x6615171C))
-                    .clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = null,
-                    ) {
-                        isWorkerSheetOpen = false
-                        isGardenSheetOpen = false
-                    },
-                contentAlignment = Alignment.BottomCenter,
+        if (isWorkerSheetOpen || isGardenSheetOpen) {
+            Dialog(
+                onDismissRequest = {
+                    isWorkerSheetOpen = false
+                    isGardenSheetOpen = false
+                },
+                properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
             ) {
-                AnimatedVisibility(
-                    visible = isWorkerSheetOpen || isGardenSheetOpen,
-                    enter = slideInVertically { it },
-                    exit = slideOutVertically { it },
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(Color(0x6615171C))
+                        .clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null,
+                        ) {
+                            isWorkerSheetOpen = false
+                            isGardenSheetOpen = false
+                        },
+                    contentAlignment = Alignment.BottomCenter,
                 ) {
+                    AnimatedVisibility(
+                        visible = true,
+                        enter = slideInVertically { it },
+                        exit = slideOutVertically { it },
+                    ) {
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -1944,32 +1947,30 @@ fun AdvancesPage(
                 }
             }
         }
+        }
 
         // Headcount Picker Sheet (1-10)
-        AnimatedVisibility(
-            visible = headcountSheet != null,
-            enter = fadeIn(tween(160)),
-            exit = fadeOut(tween(160)),
-            modifier = Modifier
-                .fillMaxSize()
-                .zIndex(70f),
-        ) {
+        if (headcountSheet != null) {
             val sheet = headcountSheet
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(Color(0x7315171C))
-                    .clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = null,
-                    ) { headcountSheet = null },
-                contentAlignment = Alignment.BottomCenter,
+            Dialog(
+                onDismissRequest = { headcountSheet = null },
+                properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
             ) {
-                AnimatedVisibility(
-                    visible = headcountSheet != null,
-                    enter = slideInVertically { it },
-                    exit = slideOutVertically { it },
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(Color(0x7315171C))
+                        .clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null,
+                        ) { headcountSheet = null },
+                    contentAlignment = Alignment.BottomCenter,
                 ) {
+                    AnimatedVisibility(
+                        visible = true,
+                        enter = slideInVertically { it },
+                        exit = slideOutVertically { it },
+                    ) {
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -2072,32 +2073,30 @@ fun AdvancesPage(
                 }
             }
         }
+        }
 
         // Confirm Mark Paid / Unpaid Bottom Sheet
-        AnimatedVisibility(
-            visible = confirmPaidEntry != null,
-            enter = fadeIn(tween(160)),
-            exit = fadeOut(tween(160)),
-            modifier = Modifier
-                .fillMaxSize()
-                .zIndex(70f),
-        ) {
+        if (confirmPaidEntry != null) {
             val entry = confirmPaidEntry
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(Color(0x7315171C))
-                    .clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = null,
-                    ) { confirmPaidEntry = null },
-                contentAlignment = Alignment.BottomCenter,
+            Dialog(
+                onDismissRequest = { confirmPaidEntry = null },
+                properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
             ) {
-                AnimatedVisibility(
-                    visible = entry != null,
-                    enter = slideInVertically { it },
-                    exit = slideOutVertically { it },
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(Color(0x7315171C))
+                        .clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null,
+                        ) { confirmPaidEntry = null },
+                    contentAlignment = Alignment.BottomCenter,
                 ) {
+                    AnimatedVisibility(
+                        visible = entry != null,
+                        enter = slideInVertically { it },
+                        exit = slideOutVertically { it },
+                    ) {
                     if (entry != null) {
                         val isCurrentlyPaid = entry.item.paid
                         Column(
@@ -2260,6 +2259,7 @@ fun AdvancesPage(
                 }
             }
         }
+        }
 
         // PIN Verify Dialog
         if (showPinVerify) {
@@ -2314,13 +2314,11 @@ private fun AdvanceFormBottomSheet(
     val workers = localData.workers
     val gardenOwners = localData.gardenOwners
 
-    AnimatedVisibility(
-        visible = visible,
-        enter = fadeIn(tween(160)),
-        exit = fadeOut(tween(160)),
-        modifier = Modifier
-            .fillMaxSize()
-            .zIndex(50f),
+    if (!visible) return
+
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
     ) {
         Box(
             modifier = Modifier
@@ -2334,7 +2332,7 @@ private fun AdvanceFormBottomSheet(
             contentAlignment = Alignment.BottomCenter,
         ) {
             AnimatedVisibility(
-                visible = visible,
+                visible = true,
                 enter = slideInVertically { it },
                 exit = slideOutVertically { it },
             ) {
@@ -2342,7 +2340,7 @@ private fun AdvanceFormBottomSheet(
                     modifier = Modifier
                         .fillMaxWidth()
                         .widthIn(max = 448.dp)
-                        .heightIn(max = 640.dp)
+                        .heightIn(max = 680.dp)
                         .clip(RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp))
                         .background(CN.surface)
                         .clickable(
@@ -2350,8 +2348,9 @@ private fun AdvanceFormBottomSheet(
                             indication = null,
                         ) {}
                         .verticalScroll(rememberScrollState())
+                        .imePadding()
                         .navigationBarsPadding()
-                        .padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 40.dp),
+                        .padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 32.dp),
                 ) {
                     Box(
                         modifier = Modifier

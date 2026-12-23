@@ -77,6 +77,8 @@ private fun MenuChevronRight(size: Dp, color: Color) {
     }
 }
 
+private const val SHOW_GOOGLE_DRIVE_BACKUP_MENU = false
+
 private data class MenuItemSpec(
     val icon: @Composable () -> Unit,
     val label: String,
@@ -114,36 +116,46 @@ fun MenuPage(
     }
     val profileBmp = rememberAvatarBitmap(profileAvatar)
 
-    val menuItems = listOf(
-        MenuItemSpec(
-            icon = { CloudIcon(size = 22.dp, color = if (driveState.isSignedIn) Color(0xFF16A34A) else CN.accent, strokeWidth = 2.1f) },
-            label = "Sao lưu Google Drive",
-            subtitle = if (driveState.isSignedIn && driveState.account != null) {
-                "Đã kết nối: ${driveState.account.email}"
-            } else {
-                "Kết nối để tự động sao lưu"
-            },
-            path = "/app-settings",
-        ),
-        MenuItemSpec(
-            icon = { IcoCaiDat(size = 24.dp, tint = CN.ink) },
-            label = t("menu_profile"),
-            subtitle = t("settings_title").ifEmpty { "Tùy chỉnh hồ sơ" },
-            path = "/settings",
-        ),
-        MenuItemSpec(
-            icon = { IcoSliders(size = 24.dp, tint = CN.ink) },
-            label = t("menu_app_settings"),
-            subtitle = t("app_settings_title").ifEmpty { "Giao diện & ngôn ngữ" },
-            path = "/app-settings",
-        ),
-        MenuItemSpec(
-            icon = { IcoThongTin(size = 24.dp, tint = CN.ink) },
-            label = t("menu_about_app"),
-            subtitle = "Phiên bản & thông tin",
-            path = "/about",
-        ),
-    )
+    val menuItems = buildList {
+        if (SHOW_GOOGLE_DRIVE_BACKUP_MENU) {
+            add(
+                MenuItemSpec(
+                    icon = { CloudIcon(size = 22.dp, color = if (driveState.isSignedIn) Color(0xFF16A34A) else CN.accent, strokeWidth = 2.1f) },
+                    label = "Sao lưu Google Drive",
+                    subtitle = if (driveState.isSignedIn && driveState.account != null) {
+                        "Đã kết nối: ${driveState.account.email}"
+                    } else {
+                        "Kết nối để tự động sao lưu"
+                    },
+                    path = "/app-settings",
+                ),
+            )
+        }
+        add(
+            MenuItemSpec(
+                icon = { IcoCaiDat(size = 24.dp, tint = CN.ink) },
+                label = t("menu_profile"),
+                subtitle = t("settings_title").ifEmpty { "Tùy chỉnh hồ sơ" },
+                path = "/settings",
+            ),
+        )
+        add(
+            MenuItemSpec(
+                icon = { IcoSliders(size = 24.dp, tint = CN.ink) },
+                label = t("menu_app_settings"),
+                subtitle = t("app_settings_title").ifEmpty { "Giao diện & ngôn ngữ" },
+                path = "/app-settings",
+            ),
+        )
+        add(
+            MenuItemSpec(
+                icon = { IcoThongTin(size = 24.dp, tint = CN.ink) },
+                label = t("menu_about_app"),
+                subtitle = "Phiên bản & thông tin",
+                path = "/about",
+            ),
+        )
+    }
 
     Column(
         modifier = Modifier
@@ -210,10 +222,14 @@ fun MenuPage(
                 )
                 Spacer(Modifier.height(4.dp))
                 Text(
-                    text = if (driveState.isSignedIn && driveState.account != null) {
-                        driveState.account.email
+                    text = if (SHOW_GOOGLE_DRIVE_BACKUP_MENU) {
+                        if (driveState.isSignedIn && driveState.account != null) {
+                            driveState.account.email
+                        } else {
+                            "Chưa kết nối Google Drive"
+                        }
                     } else {
-                        "Chưa kết nối Google Drive"
+                        t("app_tagline")
                     },
                     fontSize = 13.sp,
                     fontWeight = FontWeight.Medium,

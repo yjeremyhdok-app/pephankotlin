@@ -123,8 +123,8 @@ fun PephanApp(
                     )
                 }
             }
+            PrintPreviewHost()
         }
-        PrintPreviewHost()
     }
 }
 

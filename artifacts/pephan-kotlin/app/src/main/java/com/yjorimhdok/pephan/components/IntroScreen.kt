@@ -4,12 +4,19 @@ import android.content.SharedPreferences
 import android.content.res.Configuration
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
@@ -21,7 +28,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -46,7 +52,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalConfiguration
@@ -78,6 +83,7 @@ import kotlinx.coroutines.launch
 
 /**
  * Port 1:1 từ: artifacts/pephan/src/components/IntroScreen.tsx
+ * Motion language aligned with SplashScreen.kt (easeOutExpo + damped spring + GPU-only graphicsLayer).
  */
 private data class IntroBullet(
     val icon: @Composable (size: Dp, tint: Color) -> Unit,
@@ -102,8 +108,39 @@ fun IntroScreen(
     val density = LocalDensity.current
     val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
 
+    val easeOutExpo = remember { CubicBezierEasing(0.22f, 1f, 0.36f, 1f) }
+
     var current by remember { mutableIntStateOf(0) }
     var exiting by remember { mutableStateOf(false) }
+
+    // Mount entrance animations (GPU-only graphicsLayer, matches SplashScreen feel)
+    val headerAlpha = remember { Animatable(0f) }
+    val headerOffsetY = remember { Animatable(-10f) }
+    val stageAlpha = remember { Animatable(0f) }
+    val stageScale = remember { Animatable(0.95f) }
+    val stageOffsetY = remember { Animatable(18f) }
+    val footerAlpha = remember { Animatable(0f) }
+    val footerOffsetY = remember { Animatable(14f) }
+
+    LaunchedEffect(Unit) {
+        launch {
+            headerAlpha.animateTo(1f, tween(460, easing = easeOutExpo))
+        }
+        launch {
+            headerOffsetY.animateTo(0f, tween(480, easing = easeOutExpo))
+        }
+        launch {
+            delay(50)
+            launch { stageAlpha.animateTo(1f, tween(480, easing = easeOutExpo)) }
+            launch { stageScale.animateTo(1f, tween(520, easing = easeOutExpo)) }
+            launch { stageOffsetY.animateTo(0f, tween(520, easing = easeOutExpo)) }
+        }
+        launch {
+            delay(160)
+            launch { footerAlpha.animateTo(1f, tween(460, easing = easeOutExpo)) }
+            launch { footerOffsetY.animateTo(0f, tween(480, easing = easeOutExpo)) }
+        }
+    }
 
     val slides = listOf(
         IntroSlide(
@@ -146,7 +183,7 @@ fun IntroScreen(
         markIntroSeen(prefs)
         exiting = true
         scope.launch {
-            delay(360)
+            delay(420)
             onDone()
         }
     }
@@ -163,7 +200,8 @@ fun IntroScreen(
 
     AnimatedVisibility(
         visible = !exiting,
-        exit = fadeOut(tween(360)),
+        exit = fadeOut(tween(400, easing = FastOutSlowInEasing)) +
+            scaleOut(tween(400, easing = FastOutSlowInEasing), targetScale = 0.98f),
         modifier = Modifier
             .fillMaxSize()
             .zIndex(9990f),
@@ -177,11 +215,15 @@ fun IntroScreen(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .graphicsLayer {
+                        alpha = headerAlpha.value
+                        translationY = headerOffsetY.value.dp.toPx()
+                    }
                     .padding(
                         start = 20.dp,
                         end = 20.dp,
-                        top = if (isLandscape) 12.dp else 40.dp, // pt-10 landscape:pt-3
-                        bottom = if (isLandscape) 4.dp else 12.dp, // pb-3 landscape:pb-1
+                        top = if (isLandscape) 12.dp else 40.dp,
+                        bottom = if (isLandscape) 4.dp else 12.dp,
                     ),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
@@ -192,12 +234,27 @@ fun IntroScreen(
                     showMark = true,
                 )
 
+                val skipInteraction = remember { MutableInteractionSource() }
+                val skipPressed by skipInteraction.collectIsPressedAsState()
+                val skipScale by animateFloatAsState(
+                    targetValue = if (skipPressed) 0.94f else 1f,
+                    animationSpec = spring(dampingRatio = 0.7f, stiffness = 480f),
+                    label = "intro_skip_scale",
+                )
                 Box(
                     modifier = Modifier
+                        .graphicsLayer {
+                            scaleX = skipScale
+                            scaleY = skipScale
+                        }
                         .clip(RoundedCornerShape(999.dp))
                         .background(CN.well)
-                        .clickable { handleDone() }
-                        .padding(horizontal = 16.dp, vertical = 6.dp), // px-4 py-1.5
+                        .clickable(
+                            interactionSource = skipInteraction,
+                            indication = null,
+                            onClick = ::handleDone,
+                        )
+                        .padding(horizontal = 16.dp, vertical = 6.dp),
                 ) {
                     Text(
                         text = t("intro_skip"),
@@ -214,6 +271,12 @@ fun IntroScreen(
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxWidth()
+                    .graphicsLayer {
+                        alpha = stageAlpha.value
+                        scaleX = stageScale.value
+                        scaleY = stageScale.value
+                        translationY = stageOffsetY.value.dp.toPx()
+                    }
                     .then(if (isLandscape) Modifier.verticalScroll(rememberScrollState()) else Modifier)
                     .padding(
                         start = 20.dp,
@@ -226,68 +289,108 @@ fun IntroScreen(
                 AnimatedContent(
                     targetState = current,
                     transitionSpec = {
-                        (fadeIn(tween(300)) + slideInVertically(tween(300)) { with(density) { 20.dp.roundToPx() } })
-                            .togetherWith(fadeOut(tween(300)) + slideOutVertically(tween(300)) { with(density) { -16.dp.roundToPx() } })
+                        val forward = targetState > initialState
+                        val enter = fadeIn(tween(420, easing = easeOutExpo)) +
+                            slideInVertically(tween(460, easing = easeOutExpo)) {
+                                with(density) { (if (forward) 18 else -18).dp.roundToPx() }
+                            } +
+                            scaleIn(tween(460, easing = easeOutExpo), initialScale = 0.95f)
+                        val exit = fadeOut(tween(220, easing = FastOutSlowInEasing)) +
+                            slideOutVertically(tween(260, easing = FastOutSlowInEasing)) {
+                                with(density) { (if (forward) -12 else 12).dp.roundToPx() }
+                            } +
+                            scaleOut(tween(260, easing = FastOutSlowInEasing), targetScale = 0.97f)
+                        (enter togetherWith exit).using(SizeTransform(clip = false))
                     },
                     label = "intro_slide",
                 ) { slideIdx ->
                     val slide = slides[slideIdx]
-                    val iconScale = remember(slide.id) { Animatable(0.85f) }
+                    val iconScale = remember(slide.id) { Animatable(0.8f) }
                     val iconAlpha = remember(slide.id) { Animatable(0f) }
+                    val badgeAlpha = remember(slide.id) { Animatable(0f) }
+                    val badgeOffsetY = remember(slide.id) { Animatable(6f) }
+                    val titleAlpha = remember(slide.id) { Animatable(0f) }
+                    val titleOffsetY = remember(slide.id) { Animatable(8f) }
+                    val subAlpha = remember(slide.id) { Animatable(0f) }
+                    val subOffsetY = remember(slide.id) { Animatable(6f) }
 
                     LaunchedEffect(slide.id) {
-                        delay(80)
-                        launch { iconAlpha.animateTo(1f, tween(320)) }
                         launch {
-                            iconScale.animateTo(
-                                1f,
-                                spring(stiffness = 260f, dampingRatio = 22f / (2f * kotlin.math.sqrt(260f))),
-                            )
+                            delay(60)
+                            launch { iconAlpha.animateTo(1f, tween(320, easing = easeOutExpo)) }
+                            launch {
+                                iconScale.animateTo(
+                                    1f,
+                                    spring(
+                                        stiffness = 260f,
+                                        dampingRatio = 22f / (2f * kotlin.math.sqrt(260f)),
+                                    ),
+                                )
+                            }
+                        }
+                        launch {
+                            delay(100)
+                            launch { badgeAlpha.animateTo(1f, tween(380, easing = easeOutExpo)) }
+                            launch { badgeOffsetY.animateTo(0f, tween(400, easing = easeOutExpo)) }
+                        }
+                        launch {
+                            delay(150)
+                            launch { titleAlpha.animateTo(1f, tween(400, easing = easeOutExpo)) }
+                            launch { titleOffsetY.animateTo(0f, tween(420, easing = easeOutExpo)) }
+                        }
+                        launch {
+                            delay(210)
+                            launch { subAlpha.animateTo(1f, tween(400, easing = easeOutExpo)) }
+                            launch { subOffsetY.animateTo(0f, tween(420, easing = easeOutExpo)) }
                         }
                     }
 
                     Column(
                         modifier = Modifier
-                            .widthIn(max = 384.dp) // max-w-sm
+                            .widthIn(max = 384.dp)
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(30.dp))
                             .background(CN.surface)
-                            .padding(if (isLandscape) 20.dp else 28.dp), // p-7 landscape:p-5
+                            .padding(if (isLandscape) 20.dp else 28.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
                         // Icon tile
                         if (!isLandscape) {
                             Box(
                                 modifier = Modifier
-                                    .padding(bottom = 20.dp) // mb-5
+                                    .padding(bottom = 20.dp)
                                     .graphicsLayer {
                                         alpha = iconAlpha.value
                                         scaleX = iconScale.value
                                         scaleY = iconScale.value
                                     }
-                                    .size(64.dp) // w-16 h-16
+                                    .size(64.dp)
                                     .clip(RoundedCornerShape(22.dp))
                                     .background(CN.well),
                                 contentAlignment = Alignment.Center,
                             ) {
-                                slide.icon(32.dp, CN.ink) // w-8 h-8
+                                slide.icon(32.dp, CN.ink)
                             }
                         }
 
                         // Label
                         Box(
                             modifier = Modifier
-                                .padding(bottom = if (isLandscape) 8.dp else 12.dp) // mb-3 landscape:mb-2
+                                .padding(bottom = if (isLandscape) 8.dp else 12.dp)
+                                .graphicsLayer {
+                                    alpha = badgeAlpha.value
+                                    translationY = badgeOffsetY.value.dp.toPx()
+                                }
                                 .clip(RoundedCornerShape(999.dp))
                                 .background(CN.accentSoft)
-                                .padding(horizontal = 12.dp, vertical = 4.dp), // px-3 py-1
+                                .padding(horizontal = 12.dp, vertical = 4.dp),
                         ) {
                             Text(
                                 text = t("intro_overview_label").uppercase(),
                                 color = CN.accent,
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.ExtraBold,
-                                letterSpacing = 11.sp * 0.14f, // tracking-[0.14em]
+                                letterSpacing = 11.sp * 0.14f,
                                 fontFamily = CN.fontRounded,
                             )
                         }
@@ -296,37 +399,49 @@ fun IntroScreen(
                         Text(
                             text = slide.title,
                             color = CN.ink,
-                            fontSize = if (isLandscape) 24.sp else 30.sp, // text-3xl landscape:text-2xl
+                            fontSize = if (isLandscape) 24.sp else 30.sp,
                             fontWeight = FontWeight.Black,
                             letterSpacing = (if (isLandscape) 24.sp else 30.sp) * -0.025f,
                             fontFamily = CN.fontRounded,
                             textAlign = TextAlign.Center,
-                            modifier = Modifier.padding(bottom = 8.dp), // mb-2
+                            modifier = Modifier
+                                .padding(bottom = 8.dp)
+                                .graphicsLayer {
+                                    alpha = titleAlpha.value
+                                    translationY = titleOffsetY.value.dp.toPx()
+                                },
                         )
 
                         Text(
                             text = slide.subtitle,
                             color = CN.secondary,
                             fontSize = 14.sp,
-                            lineHeight = 22.sp, // leading-relaxed
+                            lineHeight = 22.sp,
                             fontWeight = FontWeight.Medium,
                             fontFamily = CN.fontBody,
                             textAlign = TextAlign.Center,
-                            modifier = Modifier.padding(bottom = if (isLandscape) 12.dp else 24.dp), // mb-6 landscape:mb-3
+                            modifier = Modifier
+                                .padding(bottom = if (isLandscape) 12.dp else 24.dp)
+                                .graphicsLayer {
+                                    alpha = subAlpha.value
+                                    translationY = subOffsetY.value.dp.toPx()
+                                },
                         )
 
                         // Bullets
                         Column(
                             modifier = Modifier.fillMaxWidth(),
-                            verticalArrangement = Arrangement.spacedBy(if (isLandscape) 6.dp else 10.dp), // space-y-2.5 landscape:space-y-1.5
+                            verticalArrangement = Arrangement.spacedBy(if (isLandscape) 6.dp else 10.dp),
                         ) {
                             slide.bullets.forEachIndexed { i, bullet ->
                                 val bAlpha = remember(slide.id, i) { Animatable(0f) }
-                                val bOffsetX = remember(slide.id, i) { Animatable(-12f) }
+                                val bOffsetX = remember(slide.id, i) { Animatable(-10f) }
+                                val bOffsetY = remember(slide.id, i) { Animatable(4f) }
                                 LaunchedEffect(slide.id, i) {
-                                    delay(160L + i * 70L)
-                                    launch { bAlpha.animateTo(1f, tween(250)) }
-                                    launch { bOffsetX.animateTo(0f, tween(250)) }
+                                    delay(250L + i * 70L)
+                                    launch { bAlpha.animateTo(1f, tween(360, easing = easeOutExpo)) }
+                                    launch { bOffsetX.animateTo(0f, tween(400, easing = easeOutExpo)) }
+                                    launch { bOffsetY.animateTo(0f, tween(400, easing = easeOutExpo)) }
                                 }
                                 Row(
                                     modifier = Modifier
@@ -334,30 +449,31 @@ fun IntroScreen(
                                         .graphicsLayer {
                                             alpha = bAlpha.value
                                             translationX = bOffsetX.value.dp.toPx()
+                                            translationY = bOffsetY.value.dp.toPx()
                                         }
                                         .clip(RoundedCornerShape(20.dp))
                                         .background(CN.well)
                                         .padding(
                                             horizontal = 12.dp,
-                                            vertical = if (isLandscape) 8.dp else 10.dp, // px-3 py-2.5 landscape:py-2
+                                            vertical = if (isLandscape) 8.dp else 10.dp,
                                         ),
                                     verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(12.dp), // gap-3
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp),
                                 ) {
                                     Box(
                                         modifier = Modifier
-                                            .size(36.dp) // w-9 h-9
+                                            .size(36.dp)
                                             .clip(CircleShape)
                                             .background(CN.surface),
                                         contentAlignment = Alignment.Center,
                                     ) {
-                                        bullet.icon(18.dp, CN.ink) // w-[18px] h-[18px]
+                                        bullet.icon(18.dp, CN.ink)
                                     }
                                     Text(
                                         text = bullet.text,
                                         color = CN.ink,
                                         fontSize = 14.sp,
-                                        lineHeight = 19.sp, // leading-snug
+                                        lineHeight = 19.sp,
                                         fontWeight = FontWeight.SemiBold,
                                         fontFamily = CN.fontBody,
                                         modifier = Modifier.weight(1f),
@@ -373,34 +489,47 @@ fun IntroScreen(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .graphicsLayer {
+                        alpha = footerAlpha.value
+                        translationY = footerOffsetY.value.dp.toPx()
+                    }
                     .navigationBarsPadding()
                     .padding(horizontal = 20.dp)
                     .padding(bottom = 24.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(if (isLandscape) 8.dp else 16.dp), // gap-4 landscape:gap-2
+                verticalArrangement = Arrangement.spacedBy(if (isLandscape) 8.dp else 16.dp),
             ) {
                 // Dots
                 Row(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp), // gap-2
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     slides.indices.forEach { i ->
+                        val active = i == current
                         val dotWidth by animateDpAsState(
-                            targetValue = if (i == current) 22.dp else 7.dp,
-                            animationSpec = tween(220),
+                            targetValue = if (active) 24.dp else 7.dp,
+                            animationSpec = spring(dampingRatio = 0.72f, stiffness = 420f),
                             label = "intro_dot_$i",
+                        )
+                        val dotColor by animateColorAsState(
+                            targetValue = if (active) CN.accent else CN.tertiary,
+                            animationSpec = tween(280, easing = easeOutExpo),
+                            label = "intro_dot_color_$i",
                         )
                         Box(
                             modifier = Modifier
-                                .clickable { current = i }
-                                .padding(4.dp), // p-1
+                                .clickable(
+                                    interactionSource = remember { MutableInteractionSource() },
+                                    indication = null,
+                                ) { current = i }
+                                .padding(4.dp),
                         ) {
                             Box(
                                 modifier = Modifier
                                     .width(dotWidth)
                                     .height(7.dp)
                                     .clip(RoundedCornerShape(999.dp))
-                                    .background(if (i == current) CN.accent else CN.tertiary),
+                                    .background(dotColor),
                             )
                         }
                     }
@@ -409,16 +538,19 @@ fun IntroScreen(
                 // Next / Start button
                 val nextInteraction = remember { MutableInteractionSource() }
                 val nextPressed by nextInteraction.collectIsPressedAsState()
-                val nextScale by androidx.compose.animation.core.animateFloatAsState(
-                    targetValue = if (nextPressed) 0.98f else 1f,
-                    animationSpec = tween(80),
+                val nextScale by animateFloatAsState(
+                    targetValue = if (nextPressed) 0.96f else 1f,
+                    animationSpec = spring(dampingRatio = 0.65f, stiffness = 500f),
                     label = "intro_next_scale",
                 )
                 Box(
                     modifier = Modifier
                         .widthIn(max = 384.dp)
                         .fillMaxWidth()
-                        .scale(nextScale)
+                        .graphicsLayer {
+                            scaleX = nextScale
+                            scaleY = nextScale
+                        }
                         .clip(RoundedCornerShape(999.dp))
                         .background(CN.ink)
                         .clickable(
@@ -426,16 +558,29 @@ fun IntroScreen(
                             indication = null,
                             onClick = ::handleNext,
                         )
-                        .padding(vertical = 16.dp), // py-4
+                        .padding(vertical = 16.dp),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Text(
-                        text = if (isLast) t("intro_start") else t("intro_next"),
-                        color = CN.inkInverse,
-                        fontSize = 16.sp, // text-base
-                        fontWeight = FontWeight.ExtraBold,
-                        fontFamily = CN.fontRounded,
-                    )
+                    AnimatedContent(
+                        targetState = isLast,
+                        transitionSpec = {
+                            (fadeIn(tween(240, easing = easeOutExpo)) +
+                                slideInVertically(tween(260, easing = easeOutExpo)) { it / 3 })
+                                .togetherWith(
+                                    fadeOut(tween(140, easing = FastOutSlowInEasing)) +
+                                        slideOutVertically(tween(160, easing = FastOutSlowInEasing)) { -it / 3 },
+                                )
+                        },
+                        label = "intro_next_label",
+                    ) { last ->
+                        Text(
+                            text = if (last) t("intro_start") else t("intro_next"),
+                            color = CN.inkInverse,
+                            fontSize = 16.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            fontFamily = CN.fontRounded,
+                        )
+                    }
                 }
             }
         }

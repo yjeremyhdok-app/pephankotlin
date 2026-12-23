@@ -41,6 +41,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -484,6 +485,10 @@ fun GardenSwitchFabInlineButton(
     }
 }
 
+private object SwitchFabCoordinator {
+    var activeId by mutableStateOf<String?>(null)
+}
+
 @Composable
 fun SwitchFAB(
     prefs: SharedPreferences,
@@ -496,10 +501,27 @@ fun SwitchFAB(
     showButton: Boolean = true,
     extraBottomOffsetPx: Float = 0f,
 ) {
-    var internalOpen by remember { mutableStateOf(false) }
-    val open = externalOpen ?: internalOpen
+    val open = externalOpen ?: (SwitchFabCoordinator.activeId == "worker")
     val setOpen: (Boolean) -> Unit = { value ->
-        if (onExternalOpenChange != null) onExternalOpenChange(value) else internalOpen = value
+        if (onExternalOpenChange != null) {
+            if (value) SwitchFabCoordinator.activeId = null
+            onExternalOpenChange(value)
+        } else {
+            SwitchFabCoordinator.activeId = if (value) {
+                "worker"
+            } else if (SwitchFabCoordinator.activeId == "worker") {
+                null
+            } else {
+                SwitchFabCoordinator.activeId
+            }
+        }
+    }
+    DisposableEffect(Unit) {
+        onDispose {
+            if (externalOpen == null && SwitchFabCoordinator.activeId == "worker") {
+                SwitchFabCoordinator.activeId = null
+            }
+        }
     }
     var coopMode by remember { mutableStateOf(false) }
     var selectedPartnerIds by remember { mutableStateOf<List<Int>>(emptyList()) }
@@ -642,15 +664,20 @@ fun SwitchFAB(
         ) {
             AnimatedVisibility(
                 visible = open,
-                enter = fadeIn(tween(160)) + slideInVertically(tween(160)) { 10 } + scaleIn(tween(160), initialScale = 0.94f),
-                exit = fadeOut(tween(160)) + slideOutVertically(tween(160)) { 10 } + scaleOut(tween(160), targetScale = 0.94f),
+                enter = fadeIn(tween(150)) + slideInVertically(tween(160)) { 12 },
+                exit = fadeOut(tween(120)) + slideOutVertically(tween(120)) { 12 },
             ) {
                 Column(
                     modifier = Modifier
                         .width(if (coopMode) 256.dp else 240.dp) // w-64 : w-60
-                        .shadow(elevation = CN.dockShadowElevation, shape = RoundedCornerShape(26.dp))
                         .clip(RoundedCornerShape(26.dp))
                         .background(CN.surface)
+                        .border(1.dp, CN.hairline, RoundedCornerShape(26.dp))
+                        .clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null,
+                            onClick = {},
+                        )
                         .padding(12.dp), // p-3
                 ) {
                     if (!coopMode) {
@@ -1008,10 +1035,27 @@ fun GardenSwitchFAB(
     showButton: Boolean = true,
     extraBottomOffsetPx: Float = 0f,
 ) {
-    var internalOpen by remember { mutableStateOf(false) }
-    val open = externalOpen ?: internalOpen
+    val open = externalOpen ?: (SwitchFabCoordinator.activeId == "garden")
     val setOpen: (Boolean) -> Unit = { value ->
-        if (onExternalOpenChange != null) onExternalOpenChange(value) else internalOpen = value
+        if (onExternalOpenChange != null) {
+            if (value) SwitchFabCoordinator.activeId = null
+            onExternalOpenChange(value)
+        } else {
+            SwitchFabCoordinator.activeId = if (value) {
+                "garden"
+            } else if (SwitchFabCoordinator.activeId == "garden") {
+                null
+            } else {
+                SwitchFabCoordinator.activeId
+            }
+        }
+    }
+    DisposableEffect(Unit) {
+        onDispose {
+            if (externalOpen == null && SwitchFabCoordinator.activeId == "garden") {
+                SwitchFabCoordinator.activeId = null
+            }
+        }
     }
     val t = useT()
     val appState = useAppState()
@@ -1068,15 +1112,20 @@ fun GardenSwitchFAB(
         ) {
             AnimatedVisibility(
                 visible = open,
-                enter = fadeIn(tween(160)) + slideInVertically(tween(160)) { 10 } + scaleIn(tween(160), initialScale = 0.94f),
-                exit = fadeOut(tween(160)) + slideOutVertically(tween(160)) { 10 } + scaleOut(tween(160), targetScale = 0.94f),
+                enter = fadeIn(tween(150)) + slideInVertically(tween(160)) { 12 },
+                exit = fadeOut(tween(120)) + slideOutVertically(tween(120)) { 12 },
             ) {
                 Column(
                     modifier = Modifier
                         .width(224.dp) // w-56
-                        .shadow(elevation = CN.dockShadowElevation, shape = RoundedCornerShape(26.dp))
                         .clip(RoundedCornerShape(26.dp))
                         .background(CN.surface)
+                        .border(1.dp, CN.hairline, RoundedCornerShape(26.dp))
+                        .clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null,
+                            onClick = {},
+                        )
                         .padding(12.dp),
                 ) {
                     Text(

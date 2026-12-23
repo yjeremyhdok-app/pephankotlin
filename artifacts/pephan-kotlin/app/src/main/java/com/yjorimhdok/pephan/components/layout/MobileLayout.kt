@@ -85,7 +85,6 @@ import com.yjorimhdok.pephan.components.cornernook.NookCircleButton
 import com.yjorimhdok.pephan.components.cornernook.NookCircleTone
 import com.yjorimhdok.pephan.components.cornernook.PephanLogoMark
 import com.yjorimhdok.pephan.components.cornernook.PephanLogoVariant
-import com.yjorimhdok.pephan.components.icons.IcoBack
 import com.yjorimhdok.pephan.components.icons.IcoCaiDat
 import com.yjorimhdok.pephan.components.icons.IcoClose
 import com.yjorimhdok.pephan.components.icons.IcoDockBars
@@ -516,14 +515,6 @@ fun MobileLayout(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
-                            if (!isToday) {
-                                NookCircleButton(
-                                    onClick = onBack,
-                                    size = 44.dp,
-                                ) {
-                                    IcoBack(size = 19.dp, tint = CN.ink)
-                                }
-                            }
                             Row(
                                 modifier = Modifier.clickable { onNavigate("/") },
                                 verticalAlignment = Alignment.CenterVertically,

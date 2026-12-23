@@ -1,6 +1,7 @@
 package com.yjorimhdok.pephan.pages.totals
 
 import android.content.SharedPreferences
+import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
@@ -37,6 +38,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.SpanStyle
@@ -44,6 +46,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
@@ -176,8 +179,11 @@ internal fun LamCongTotals(
         onDayDeductChanged()
     }
 
+    val context = LocalContext.current
+
     fun showValidation(msg: String) {
         onShowToast(msg)
+        Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
     }
 
     fun getWorkerName(id: Int?): String =
@@ -322,20 +328,25 @@ internal fun LamCongTotals(
             showValidation(t("val_need_garden_lc"))
             return
         }
-        val html = totalsBuildLamCongPrintHtml(
-            wName = getWorkerName(printWorkerId),
-            oName = getOwnerName(printOwnerId),
-            adminSalary = adminSalary,
-            overtimeRate = overtimeRate,
-            activeEntries = activeEntries,
-            workedEntries = workedEntries,
-            absentCount = absentCount,
-            totalOtHours = totalOtHours,
-            grossIncome = grossIncome,
-            advancesTotal = advancesTotal,
-            netIncome = netIncome,
-            t = t,
-        )
+        val html = try {
+            totalsBuildLamCongPrintHtml(
+                wName = getWorkerName(printWorkerId),
+                oName = getOwnerName(printOwnerId),
+                adminSalary = adminSalary,
+                overtimeRate = overtimeRate,
+                activeEntries = activeEntries,
+                workedEntries = workedEntries,
+                absentCount = absentCount,
+                totalOtHours = totalOtHours,
+                grossIncome = grossIncome,
+                advancesTotal = advancesTotal,
+                netIncome = netIncome,
+                t = t,
+            )
+        } catch (e: Throwable) {
+            showValidation(e.message?.takeIf { it.isNotBlank() } ?: "Không thể tạo bản in")
+            return
+        }
         showPrintDialog = false
         showWorkerPicker = false
         showOwnerPicker = false
@@ -548,77 +559,70 @@ internal fun LamCongTotals(
             }
         }
 
-        // Actions row
-        Row(
-            modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        // Actions row + full-width deduct buttons (no ellipsis truncation)
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Column(
-                modifier = Modifier.weight(0.92f),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    Box(modifier = Modifier.weight(1f)) {
-                        GuestGate(feature = "In phiếu", inline = true) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clip(CircleShape)
-                                    .background(CN.ink)
-                                    .clickable { showPrintDialog = true }
-                                    .padding(horizontal = 8.dp, vertical = 10.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(5.dp, Alignment.CenterHorizontally),
-                            ) {
-                                IcoPrint(modifier = Modifier.size(14.dp), tint = CN.surface)
-                                Text(
-                                    t("print_btn"),
-                                    color = CN.surface,
-                                    fontFamily = CN.fontRounded,
-                                    fontWeight = FontWeight.ExtraBold,
-                                    fontSize = 12.sp,
-                                    maxLines = 1,
-                                    softWrap = false,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                            }
+                Box(modifier = Modifier.weight(1f)) {
+                    GuestGate(feature = "In phiếu", inline = true) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(CircleShape)
+                                .background(CN.ink)
+                                .clickable { showPrintDialog = true }
+                                .padding(horizontal = 10.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(5.dp, Alignment.CenterHorizontally),
+                        ) {
+                            IcoPrint(modifier = Modifier.size(14.dp), tint = CN.surface)
+                            Text(
+                                t("print_btn"),
+                                color = CN.surface,
+                                fontFamily = CN.fontRounded,
+                                fontWeight = FontWeight.ExtraBold,
+                                fontSize = 12.sp,
+                                textAlign = TextAlign.Center,
+                                maxLines = 2,
+                            )
                         }
-                    }
-                    Row(
-                        modifier = Modifier
-                            .weight(1f)
-                            .clip(CircleShape)
-                            .background(CN.surface)
-                            .clickable { showStatsDialog = true }
-                            .padding(horizontal = 8.dp, vertical = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(5.dp, Alignment.CenterHorizontally),
-                    ) {
-                        IconTinhTong(modifier = Modifier.size(14.dp), tint = CN.ink)
-                        Text(
-                            t("stats_btn"),
-                            color = CN.ink,
-                            fontFamily = CN.fontRounded,
-                            fontWeight = FontWeight.ExtraBold,
-                            fontSize = 12.sp,
-                            maxLines = 1,
-                            softWrap = false,
-                            overflow = TextOverflow.Ellipsis,
-                        )
                     }
                 }
                 Row(
                     modifier = Modifier
-                        .fillMaxWidth()
+                        .weight(1f)
+                        .clip(CircleShape)
+                        .background(CN.surface)
+                        .clickable { showStatsDialog = true }
+                        .padding(horizontal = 10.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(5.dp, Alignment.CenterHorizontally),
+                ) {
+                    IconTinhTong(modifier = Modifier.size(14.dp), tint = CN.ink)
+                    Text(
+                        t("stats_btn"),
+                        color = CN.ink,
+                        fontFamily = CN.fontRounded,
+                        fontWeight = FontWeight.ExtraBold,
+                        fontSize = 12.sp,
+                        textAlign = TextAlign.Center,
+                        maxLines = 2,
+                    )
+                }
+                Row(
+                    modifier = Modifier
+                        .weight(1f)
                         .clip(CircleShape)
                         .background(CN.surface)
                         .clickable { showRankingDialog = true }
-                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                        .padding(horizontal = 10.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+                    horizontalArrangement = Arrangement.spacedBy(5.dp, Alignment.CenterHorizontally),
                 ) {
                     IcoTrophy(modifier = Modifier.size(14.dp), tint = CN.accent)
                     Text(
@@ -627,57 +631,71 @@ internal fun LamCongTotals(
                         fontFamily = CN.fontRounded,
                         fontWeight = FontWeight.ExtraBold,
                         fontSize = 12.sp,
-                        maxLines = 1,
-                        softWrap = false,
-                        overflow = TextOverflow.Ellipsis,
+                        textAlign = TextAlign.Center,
+                        maxLines = 2,
                     )
                 }
             }
 
-            Column(modifier = Modifier.weight(1.08f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(20.dp))
-                        .background(CN.surface)
-                        .clickable { showDayDeductDialog = true }
-                        .padding(horizontal = 14.dp, vertical = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    IconLich(modifier = Modifier.size(16.dp), tint = CN.ink)
-                    Text(t("deduct_day_btn"), color = CN.ink, fontFamily = CN.fontRounded, fontWeight = FontWeight.Bold, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        if (deductedDayKeys.isNotEmpty()) {
-                            Text("-${totalsFormatVnd(dayDeductTotal)} đ", color = CN.accent, fontWeight = FontWeight.ExtraBold, fontSize = 12.sp)
-                        } else if (workedEntries.isNotEmpty()) {
-                            Text("${workedEntries.size}", color = CN.tertiary, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
-                        }
-                        TotalsChevronRightIcon(16.dp, CN.tertiary)
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(20.dp))
+                    .background(CN.surface)
+                    .clickable { showDayDeductDialog = true }
+                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                IconLich(modifier = Modifier.size(16.dp), tint = CN.ink)
+                Text(
+                    t("deduct_day_btn"),
+                    color = CN.ink,
+                    fontFamily = CN.fontRounded,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 13.sp,
+                    maxLines = 2,
+                    modifier = Modifier.weight(1f),
+                )
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    if (deductedDayKeys.isNotEmpty()) {
+                        Text("-${totalsFormatVnd(dayDeductTotal)} đ", color = CN.accent, fontWeight = FontWeight.ExtraBold, fontSize = 12.5.sp)
+                    } else if (workedEntries.isNotEmpty()) {
+                        Text("${workedEntries.size}", color = CN.tertiary, fontWeight = FontWeight.SemiBold, fontSize = 12.5.sp)
                     }
+                    TotalsChevronRightIcon(16.dp, CN.tertiary)
                 }
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(20.dp))
-                        .background(CN.surface)
-                        .clickable { showDeductDialog = true }
-                        .padding(horizontal = 14.dp, vertical = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    IcoCart(modifier = Modifier.size(16.dp), tint = CN.accent)
-                    Text(t("deduct_btn"), color = CN.ink, fontFamily = CN.fontRounded, fontWeight = FontWeight.Bold, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        when {
-                            selectedDeductIds.isNotEmpty() -> Text("-${totalsFormatVnd(advancesTotal)} đ", color = CN.accent, fontWeight = FontWeight.ExtraBold, fontSize = 12.sp)
-                            advanceItems.isNotEmpty() -> Box(Modifier.clip(CircleShape).background(CN.accentSoft).padding(horizontal = 8.dp, vertical = 2.dp)) {
-                                Text("${advanceItems.size} ${t("adv_count_found")}", color = CN.accent, fontWeight = FontWeight.ExtraBold, fontSize = 11.sp)
-                            }
-                            else -> Text(t("no_advances"), color = CN.tertiary, fontSize = 12.sp)
+            }
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(20.dp))
+                    .background(CN.surface)
+                    .clickable { showDeductDialog = true }
+                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                IcoCart(modifier = Modifier.size(16.dp), tint = CN.accent)
+                Text(
+                    t("deduct_btn"),
+                    color = CN.ink,
+                    fontFamily = CN.fontRounded,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 13.sp,
+                    maxLines = 2,
+                    modifier = Modifier.weight(1f),
+                )
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    when {
+                        selectedDeductIds.isNotEmpty() -> Text("-${totalsFormatVnd(advancesTotal)} đ", color = CN.accent, fontWeight = FontWeight.ExtraBold, fontSize = 12.5.sp)
+                        advanceItems.isNotEmpty() -> Box(Modifier.clip(CircleShape).background(CN.accentSoft).padding(horizontal = 8.dp, vertical = 2.dp)) {
+                            Text("${advanceItems.size} ${t("adv_count_found")}", color = CN.accent, fontWeight = FontWeight.ExtraBold, fontSize = 11.5.sp)
                         }
-                        TotalsChevronRightIcon(16.dp, CN.tertiary)
+                        else -> Text(t("no_advances"), color = CN.tertiary, fontSize = 12.5.sp)
                     }
+                    TotalsChevronRightIcon(16.dp, CN.tertiary)
                 }
             }
         }

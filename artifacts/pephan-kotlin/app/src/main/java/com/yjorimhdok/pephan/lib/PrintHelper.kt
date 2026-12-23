@@ -8,7 +8,6 @@ import android.print.PrintManager
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.Toast
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -27,10 +26,12 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Print
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -48,8 +49,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
-import androidx.compose.ui.zIndex
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import com.yjorimhdok.pephan.theme.CN
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -84,26 +87,33 @@ private tailrec fun Context.findPrintActivity(): Activity? = when (this) {
     else -> null
 }
 
-private fun triggerNativePrint(context: Context, webView: WebView?, jobName: String): Boolean {
-    if (webView == null) return false
+private fun triggerNativePrint(context: Context, webView: WebView?, jobName: String) {
+    if (webView == null) {
+        Toast.makeText(context, "Chưa sẵn sàng để in, vui lòng thử lại", Toast.LENGTH_SHORT).show()
+        return
+    }
     val hostContext = context.findPrintActivity() ?: context
     val printManager = hostContext.getSystemService(Context.PRINT_SERVICE) as? PrintManager
     if (printManager == null) {
         Toast.makeText(context, "Thiết bị không hỗ trợ dịch vụ in", Toast.LENGTH_SHORT).show()
-        return false
+        return
     }
-    return try {
-        val safeName = jobName.ifBlank { "PEPHAN" }
-        val adapter = webView.createPrintDocumentAdapter(safeName)
-        printManager.print(safeName, adapter, PrintAttributes.Builder().build())
-        true
-    } catch (e: Throwable) {
-        Toast.makeText(
-            context,
-            e.message?.takeIf { it.isNotBlank() } ?: "Không thể mở hộp thoại in",
-            Toast.LENGTH_SHORT,
-        ).show()
-        false
+    webView.post {
+        try {
+            val safeName = jobName.ifBlank { "PEPHAN" }
+            val adapter = webView.createPrintDocumentAdapter(safeName)
+            val attrs = PrintAttributes.Builder()
+                .setMediaSize(PrintAttributes.MediaSize.ISO_A4)
+                .setColorMode(PrintAttributes.COLOR_MODE_COLOR)
+                .build()
+            printManager.print(safeName, adapter, attrs)
+        } catch (e: Throwable) {
+            Toast.makeText(
+                hostContext,
+                e.message?.takeIf { it.isNotBlank() } ?: "Không thể mở hộp thoại in",
+                Toast.LENGTH_LONG,
+            ).show()
+        }
     }
 }
 
@@ -116,140 +126,171 @@ fun PrintPreviewHost() {
     var pageReady by remember(current.html) { mutableStateOf(false) }
     var pendingPrint by remember(current.html) { mutableStateOf(false) }
 
-    BackHandler {
-        PrintPreviewController.closePrintPreview()
-    }
-
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .zIndex(9999f)
-            .background(CN.canvas)
-            .clickable(
-                interactionSource = remember { MutableInteractionSource() },
-                indication = null,
-                onClick = {},
-            ),
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(CN.surface)
-                .statusBarsPadding()
-                .padding(start = 12.dp, end = 12.dp, top = 10.dp, bottom = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Row(
-                modifier = Modifier
-                    .height(36.dp)
-                    .clip(RoundedCornerShape(percent = 50))
-                    .background(CN.well)
-                    .clickable { PrintPreviewController.closePrintPreview() }
-                    .padding(horizontal = 12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                    contentDescription = "Quay lại",
-                    tint = CN.ink,
-                    modifier = Modifier.size(16.dp),
-                )
-                Text(
-                    text = "Quay lại",
-                    color = CN.ink,
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    fontFamily = CN.fontRounded,
-                )
-            }
-
-            Text(
-                text = current.title,
-                color = CN.ink,
-                fontSize = 14.sp,
-                fontWeight = FontWeight.ExtraBold,
-                fontFamily = CN.fontRounded,
-                textAlign = TextAlign.Center,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f),
-            )
-
-            Row(
-                modifier = Modifier
-                    .height(36.dp)
-                    .alpha(if (pendingPrint) 0.65f else 1f)
-                    .clip(RoundedCornerShape(percent = 50))
-                    .background(CN.ink)
-                    .clickable {
-                        if (pageReady && webViewRef != null) {
-                            triggerNativePrint(context, webViewRef, current.title)
-                        } else {
-                            pendingPrint = true
-                            Toast.makeText(context, "Đang chuẩn bị bản in...", Toast.LENGTH_SHORT).show()
-                        }
-                    }
-                    .padding(horizontal = 14.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                Icon(
-                    imageVector = Icons.Filled.Print,
-                    contentDescription = "In / PDF",
-                    tint = CN.inkInverse,
-                    modifier = Modifier.size(16.dp),
-                )
-                Text(
-                    text = "In / PDF",
-                    color = CN.inkInverse,
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    fontFamily = CN.fontRounded,
-                )
+    // Safety fallback in case a device WebView omits onPageFinished for inline HTML
+    LaunchedEffect(current.html) {
+        delay(800L)
+        if (!pageReady && webViewRef != null) {
+            pageReady = true
+            if (pendingPrint) {
+                pendingPrint = false
+                triggerNativePrint(context, webViewRef, current.title)
             }
         }
+    }
 
-        HorizontalDivider(thickness = 1.dp, color = CN.hairline)
-
-        Box(
+    Dialog(
+        onDismissRequest = { PrintPreviewController.closePrintPreview() },
+        properties = DialogProperties(
+            usePlatformDefaultWidth = false,
+            decorFitsSystemWindows = false,
+            dismissOnBackPress = true,
+            dismissOnClickOutside = false,
+        ),
+    ) {
+        Column(
             modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth()
-                .background(Color.White)
-                .navigationBarsPadding(),
+                .fillMaxSize()
+                .background(CN.canvas)
+                .clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null,
+                    onClick = {},
+                ),
         ) {
-            AndroidView(
-                modifier = Modifier.fillMaxSize(),
-                factory = { ctx ->
-                    WebView(ctx).apply {
-                        settings.javaScriptEnabled = false
-                        settings.builtInZoomControls = true
-                        settings.displayZoomControls = false
-                        webViewClient = object : WebViewClient() {
-                            override fun onPageFinished(view: WebView?, url: String?) {
-                                pageReady = true
-                                if (pendingPrint && view != null) {
-                                    pendingPrint = false
-                                    triggerNativePrint(context, view, current.title)
-                                }
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(CN.surface)
+                    .statusBarsPadding()
+                    .padding(start = 12.dp, end = 12.dp, top = 10.dp, bottom = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Row(
+                    modifier = Modifier
+                        .height(36.dp)
+                        .clip(RoundedCornerShape(percent = 50))
+                        .background(CN.well)
+                        .clickable { PrintPreviewController.closePrintPreview() }
+                        .padding(horizontal = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                        contentDescription = "Quay lại",
+                        tint = CN.ink,
+                        modifier = Modifier.size(16.dp),
+                    )
+                    Text(
+                        text = "Quay lại",
+                        color = CN.ink,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        fontFamily = CN.fontRounded,
+                    )
+                }
+
+                Text(
+                    text = current.title,
+                    color = CN.ink,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    fontFamily = CN.fontRounded,
+                    textAlign = TextAlign.Center,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
+                )
+
+                Row(
+                    modifier = Modifier
+                        .height(36.dp)
+                        .alpha(if (pendingPrint) 0.65f else 1f)
+                        .clip(RoundedCornerShape(percent = 50))
+                        .background(CN.ink)
+                        .clickable {
+                            if (pageReady && webViewRef != null) {
+                                triggerNativePrint(context, webViewRef, current.title)
+                            } else {
+                                pendingPrint = true
+                                Toast.makeText(context, "Đang chuẩn bị bản in...", Toast.LENGTH_SHORT).show()
                             }
                         }
-                        tag = current.html
-                        loadDataWithBaseURL("https://pephan.local/", current.html, "text/html", "UTF-8", null)
-                        webViewRef = this
-                    }
-                },
-                update = { wv ->
-                    webViewRef = wv
-                    if (wv.tag != current.html) {
-                        pageReady = false
-                        wv.tag = current.html
-                        wv.loadDataWithBaseURL("https://pephan.local/", current.html, "text/html", "UTF-8", null)
-                    }
-                },
-            )
+                        .padding(horizontal = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.Print,
+                        contentDescription = "In / PDF",
+                        tint = CN.inkInverse,
+                        modifier = Modifier.size(16.dp),
+                    )
+                    Text(
+                        text = "In / PDF",
+                        color = CN.inkInverse,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        fontFamily = CN.fontRounded,
+                    )
+                }
+            }
+
+            HorizontalDivider(thickness = 1.dp, color = CN.hairline)
+
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .background(Color.White)
+                    .navigationBarsPadding(),
+            ) {
+                AndroidView(
+                    modifier = Modifier.fillMaxSize(),
+                    factory = { ctx ->
+                        WebView(ctx).apply {
+                            setBackgroundColor(android.graphics.Color.WHITE)
+                            settings.javaScriptEnabled = false
+                            settings.defaultTextEncodingName = "UTF-8"
+                            settings.useWideViewPort = true
+                            settings.loadWithOverviewMode = true
+                            settings.builtInZoomControls = true
+                            settings.displayZoomControls = false
+                            webViewClient = object : WebViewClient() {
+                                override fun onPageFinished(view: WebView?, url: String?) {
+                                    pageReady = true
+                                    if (pendingPrint && view != null) {
+                                        pendingPrint = false
+                                        triggerNativePrint(context, view, current.title)
+                                    }
+                                }
+                            }
+                            tag = current.html
+                            loadDataWithBaseURL(null, current.html, "text/html", "UTF-8", null)
+                            webViewRef = this
+                        }
+                    },
+                    update = { wv ->
+                        webViewRef = wv
+                        if (wv.tag != current.html) {
+                            pageReady = false
+                            wv.tag = current.html
+                            wv.loadDataWithBaseURL(null, current.html, "text/html", "UTF-8", null)
+                        }
+                    },
+                )
+
+                if (!pageReady) {
+                    CircularProgressIndicator(
+                        color = CN.ink,
+                        strokeWidth = 2.5.dp,
+                        modifier = Modifier
+                            .size(28.dp)
+                            .align(Alignment.Center),
+                    )
+                }
+            }
         }
     }
 }
