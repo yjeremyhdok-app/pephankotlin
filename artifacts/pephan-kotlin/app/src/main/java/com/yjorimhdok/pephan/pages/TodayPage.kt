@@ -93,6 +93,7 @@ import com.yjorimhdok.pephan.hooks.useAppState
 import com.yjorimhdok.pephan.hooks.useLocalData
 import com.yjorimhdok.pephan.hooks.useT
 import com.yjorimhdok.pephan.i18n.AppTranslations
+import com.yjorimhdok.pephan.notifications.PephanNotificationScheduler
 import com.yjorimhdok.pephan.lib.RecordInput
 import com.yjorimhdok.pephan.lib.SPEECH_RATE_DEFAULT
 import com.yjorimhdok.pephan.lib.SecondaryJobData
@@ -656,6 +657,9 @@ private fun HaiKhoanPage(
                 if (existingPartners.isNotEmpty()) {
                     localData.setDayCoopWorkers(wid, gid, date, jt, ct, existingPartners, priceSnap)
                 }
+                if (cols.flatten().sum() > 0.0) {
+                    PephanNotificationScheduler.scheduleHaiKhoanRankingAfter30Min(context, date, jt, gid)
+                }
             } else {
                 val total = cols.flatten().sum()
                 if (total == 0.0) {
@@ -691,6 +695,7 @@ private fun HaiKhoanPage(
                                 pricePerKg = priceSnap,
                             ),
                         )
+                        PephanNotificationScheduler.scheduleHaiKhoanRankingAfter30Min(context, date, jt, gid)
                         autoSaveStatus = "saved"
                         scope.launch { delay(2000); autoSaveStatus = "idle" }
                     }
@@ -714,6 +719,7 @@ private fun HaiKhoanPage(
                         pricePerKg = priceSnap,
                     ),
                 )
+                PephanNotificationScheduler.scheduleHaiKhoanRankingAfter30Min(context, date, jt, gid)
             }
             autoSaveStatus = "saved"
             delay(2000)

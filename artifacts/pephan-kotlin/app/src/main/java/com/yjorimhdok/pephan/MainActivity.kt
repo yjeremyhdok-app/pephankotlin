@@ -35,6 +35,7 @@ import com.yjorimhdok.pephan.lib.callGeminiVision
 import com.yjorimhdok.pephan.lib.compressBitmapToAvatar
 import com.yjorimhdok.pephan.lib.getSavedGeminiApiKey
 import com.yjorimhdok.pephan.lib.parseBackupUri
+import com.yjorimhdok.pephan.notifications.PephanNotificationScheduler
 import com.yjorimhdok.pephan.pages.ScanAiMethod
 import com.yjorimhdok.pephan.pages.ScanCaptureMode
 import kotlinx.coroutines.Dispatchers
@@ -118,6 +119,12 @@ class MainActivity : ComponentActivity() {
             callback?.invoke(bitmap)
         }
 
+    private val requestNotificationPermissionLauncher =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { _ ->
+            // Re-ensure reminder & auto-absent alarms once user responds to notification prompt
+            PephanNotificationScheduler.initialize(applicationContext)
+        }
+
     private val requestScanCameraPermissionLauncher =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted: Boolean ->
             if (granted) {
@@ -168,6 +175,16 @@ class MainActivity : ComponentActivity() {
         sound = SoundEngine(prefs)
         driveSyncManager = GoogleDriveSyncManager(applicationContext, prefs)
         autoFileBackupManager = AutoFileBackupManager(applicationContext, prefs)
+        PephanNotificationScheduler.initialize(applicationContext)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            val notifGranted = ContextCompat.checkSelfPermission(
+                this,
+                Manifest.permission.POST_NOTIFICATIONS,
+            ) == PackageManager.PERMISSION_GRANTED
+            if (!notifGranted) {
+                requestNotificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+            }
+        }
 
         setupEdgeToEdge()
 
@@ -270,6 +287,7 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         applySystemBarAppearance()
+        PephanNotificationScheduler.autoMarkMissedLamCongDays(applicationContext, includeToday = false)
     }
 
     override fun onDestroy() {

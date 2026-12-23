@@ -63,7 +63,10 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -73,6 +76,10 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
+import android.graphics.Paint as AndroidPaint
+import android.graphics.Path as AndroidPath
+import android.graphics.RectF as AndroidRectF
+import android.graphics.Typeface as AndroidTypeface
 import kotlin.math.roundToInt
 import com.yjorimhdok.pephan.components.icons.IcoBack
 import com.yjorimhdok.pephan.components.icons.IcoCheck
@@ -985,6 +992,14 @@ fun SwitchFAB(
                     .size(48.dp) // w-12 h-12
                     .scale(fabScale),
             ) {
+                if (!open) {
+                    CurvedFabLabel(
+                        text = "Người làm",
+                        modifier = Modifier.fillMaxSize(),
+                        centerAngleDeg = if (hasCoop) -98f else -90f,
+                        radiusOffsetDp = 6.5.dp,
+                    )
+                }
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
@@ -1021,6 +1036,53 @@ fun SwitchFAB(
             }
             }
         }
+        }
+    }
+}
+
+@Composable
+private fun CurvedFabLabel(
+    text: String,
+    modifier: Modifier = Modifier,
+    centerAngleDeg: Float = -90f,
+    radiusOffsetDp: Dp = 6.5.dp,
+) {
+    val textColor = CN.ink.toArgb()
+    val haloColor = CN.canvas.copy(alpha = 0.94f).toArgb()
+    Canvas(modifier = modifier) {
+        val radius = (size.minDimension / 2f) + radiusOffsetDp.toPx()
+        val cx = size.width / 2f
+        val cy = size.height / 2f
+        val rect = AndroidRectF(cx - radius, cy - radius, cx + radius, cy + radius)
+        val sweep = 150f
+        val start = centerAngleDeg - (sweep / 2f)
+        val arcPath = AndroidPath().apply {
+            addArc(rect, start, sweep)
+        }
+        val textSizePx = 9.sp.toPx()
+        val strokePaint = AndroidPaint(AndroidPaint.ANTI_ALIAS_FLAG).apply {
+            style = AndroidPaint.Style.STROKE
+            strokeWidth = 3.5.dp.toPx()
+            strokeJoin = AndroidPaint.Join.ROUND
+            strokeCap = AndroidPaint.Cap.ROUND
+            color = haloColor
+            textSize = textSizePx
+            typeface = AndroidTypeface.create(AndroidTypeface.DEFAULT, AndroidTypeface.BOLD)
+            textAlign = AndroidPaint.Align.CENTER
+            letterSpacing = 0.02f
+        }
+        val fillPaint = AndroidPaint(AndroidPaint.ANTI_ALIAS_FLAG).apply {
+            style = AndroidPaint.Style.FILL
+            color = textColor
+            textSize = textSizePx
+            typeface = AndroidTypeface.create(AndroidTypeface.DEFAULT, AndroidTypeface.BOLD)
+            textAlign = AndroidPaint.Align.CENTER
+            letterSpacing = 0.02f
+        }
+        drawIntoCanvas { canvas ->
+            val native = canvas.nativeCanvas
+            native.drawTextOnPath(text, arcPath, 0f, 0f, strokePaint)
+            native.drawTextOnPath(text, arcPath, 0f, 0f, fillPaint)
         }
     }
 }
@@ -1199,24 +1261,37 @@ fun GardenSwitchFAB(
             Box(
                 modifier = Modifier
                     .size(48.dp)
-                    .scale(fabScale)
-                    .shadow(elevation = CN.dockShadowElevation, shape = CircleShape)
-                    .clip(CircleShape)
-                    .background(CN.surface)
-                    .clickable(
-                        interactionSource = fabInteraction,
-                        indication = null,
-                        onClick = {
-                            setOpen(!open)
-                            sound.tap()
-                        },
-                    ),
-                contentAlignment = Alignment.Center,
+                    .scale(fabScale),
             ) {
-                if (open) {
-                    FabCloseIcon(size = 20.dp, color = CN.ink, strokeWidth = 2.5f)
-                } else {
-                    OwnerFabButtonGraphic(prefs = prefs, ownerId = appState.gardenOwnerId)
+                if (!open) {
+                    CurvedFabLabel(
+                        text = "Chủ làm",
+                        modifier = Modifier.fillMaxSize(),
+                        centerAngleDeg = -90f,
+                        radiusOffsetDp = 6.5.dp,
+                    )
+                }
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .shadow(elevation = CN.dockShadowElevation, shape = CircleShape)
+                        .clip(CircleShape)
+                        .background(CN.surface)
+                        .clickable(
+                            interactionSource = fabInteraction,
+                            indication = null,
+                            onClick = {
+                                setOpen(!open)
+                                sound.tap()
+                            },
+                        ),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    if (open) {
+                        FabCloseIcon(size = 20.dp, color = CN.ink, strokeWidth = 2.5f)
+                    } else {
+                        OwnerFabButtonGraphic(prefs = prefs, ownerId = appState.gardenOwnerId)
+                    }
                 }
             }
             }

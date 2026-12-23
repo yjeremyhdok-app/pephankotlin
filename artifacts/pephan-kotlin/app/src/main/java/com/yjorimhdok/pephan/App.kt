@@ -28,6 +28,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.yjorimhdok.pephan.components.AppProviders
 import com.yjorimhdok.pephan.components.CameraDocCaptureController
 import com.yjorimhdok.pephan.components.CameraDocCapturePreview
@@ -213,6 +216,26 @@ private fun PephanRouter(
             reloadAccountData()
         }
         onDispose { }
+    }
+
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner, prefs) {
+        val prefListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+            if (key != null && (key.startsWith("pephan_lc_attendance_") || key.startsWith("pephan_hai_ngay_attendance_"))) {
+                lamCong.reload()
+            }
+        }
+        prefs.registerOnSharedPreferenceChangeListener(prefListener)
+        val lifecycleObserver = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                lamCong.reload()
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(lifecycleObserver)
+        onDispose {
+            prefs.unregisterOnSharedPreferenceChangeListener(prefListener)
+            lifecycleOwner.lifecycle.removeObserver(lifecycleObserver)
+        }
     }
 
     LaunchedEffect(driveState.recoveryIntent) {

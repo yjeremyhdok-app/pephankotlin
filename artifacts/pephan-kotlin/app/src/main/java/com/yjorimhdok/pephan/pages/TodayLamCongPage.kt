@@ -1803,61 +1803,106 @@ fun TodayLamCongPage(
                 }
 
                 // Salary pill
-                Row(
-                    modifier = Modifier
-                        .clip(CircleShape)
-                        .background(CN.surface)
-                        .clickable {
-                            showAdminDialog = true
-                            showCustomSalaryInput = false
-                            customSalaryVal = ""
-                        }
-                        .padding(horizontal = 12.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    IcoDollar(size = 14.dp, tint = CN.ink)
                     Text(
-                        text = "${effectiveAdminSalary}k",
-                        fontFamily = CornerNookFonts.Rounded,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 12.sp,
-                        color = CN.ink,
+                        text = "Chọn giá\nngày công",
+                        fontFamily = CornerNookFonts.Body,
+                        fontWeight = FontWeight.Medium,
+                        fontSize = 8.5.sp,
+                        lineHeight = 9.5.sp,
+                        color = CN.secondary,
+                        textAlign = TextAlign.Center,
+                        maxLines = 2,
                     )
+                    Row(
+                        modifier = Modifier
+                            .clip(CircleShape)
+                            .background(CN.surface)
+                            .clickable {
+                                showAdminDialog = true
+                                showCustomSalaryInput = false
+                                customSalaryVal = ""
+                            }
+                            .padding(horizontal = 12.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        IcoDollar(size = 14.dp, tint = CN.ink)
+                        Text(
+                            text = "${effectiveAdminSalary}k",
+                            fontFamily = CornerNookFonts.Rounded,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 12.sp,
+                            color = CN.ink,
+                        )
+                    }
                 }
 
                 // Overtime rate pill
-                Box(
-                    modifier = Modifier
-                        .clip(CircleShape)
-                        .background(CN.surface)
-                        .clickable {
-                            showRateDialog = true
-                            showCustomRateInput = false
-                            customRateVal = ""
-                        }
-                        .padding(horizontal = 12.dp, vertical = 8.dp),
-                    contentAlignment = Alignment.Center,
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     Text(
-                        text = "+${effectiveOvertimeRate}k",
-                        fontFamily = CornerNookFonts.Rounded,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 12.sp,
-                        color = CN.ink,
+                        text = "Chọn giá\ntăng ca",
+                        fontFamily = CornerNookFonts.Body,
+                        fontWeight = FontWeight.Medium,
+                        fontSize = 8.5.sp,
+                        lineHeight = 9.5.sp,
+                        color = CN.secondary,
+                        textAlign = TextAlign.Center,
+                        maxLines = 2,
                     )
+                    Box(
+                        modifier = Modifier
+                            .clip(CircleShape)
+                            .background(CN.surface)
+                            .clickable {
+                                showRateDialog = true
+                                showCustomRateInput = false
+                                customRateVal = ""
+                            }
+                            .padding(horizontal = 12.dp, vertical = 8.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            text = "+${effectiveOvertimeRate}k",
+                            fontFamily = CornerNookFonts.Rounded,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 12.sp,
+                            color = CN.ink,
+                        )
+                    }
                 }
 
                 // Gear menu button
-                Box(
-                    modifier = Modifier
-                        .size(36.dp)
-                        .clip(CircleShape)
-                        .background(CN.well)
-                        .clickable { showOtMenu = !showOtMenu },
-                    contentAlignment = Alignment.Center,
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    IcoGear(size = 16.dp, tint = CN.ink)
+                    Text(
+                        text = "Nâng cao",
+                        fontFamily = CornerNookFonts.Body,
+                        fontWeight = FontWeight.Medium,
+                        fontSize = 8.5.sp,
+                        lineHeight = 9.5.sp,
+                        color = CN.secondary,
+                        textAlign = TextAlign.Center,
+                        maxLines = 2,
+                    )
+                    Box(
+                        modifier = Modifier
+                            .size(36.dp)
+                            .clip(CircleShape)
+                            .background(CN.well)
+                            .clickable { showOtMenu = !showOtMenu },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        IcoGear(size = 16.dp, tint = CN.ink)
+                    }
                 }
             }
 
