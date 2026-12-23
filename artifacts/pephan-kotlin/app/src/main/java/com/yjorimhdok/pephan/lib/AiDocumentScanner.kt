@@ -17,8 +17,11 @@ import kotlin.math.max
 import kotlin.math.min
 
 const val AI_GEMINI_API_KEY_PREF = "pephan_gemini_api_key"
-const val DEFAULT_GEMINI_MODEL = "gemini-2.5-flash"
-private const val FALLBACK_GEMINI_MODEL = "gemini-2.0-flash"
+const val DEFAULT_GEMINI_MODEL = "gemini-3.5-flash-lite"
+private val FALLBACK_GEMINI_MODELS = listOf(
+    "gemini-helium",
+    "gemini-flash-latest",
+)
 
 fun getSavedGeminiApiKey(prefs: SharedPreferences): String =
     try {
@@ -84,30 +87,135 @@ suspend fun callGeminiVision(
     val cleanKey = apiKey.trim()
     require(cleanKey.isNotEmpty()) { "Chưa có API key Gemini" }
 
-    val firstAttempt = performGeminiVisionRequest(
-        apiKey = cleanKey,
-        imageBase64 = imageBase64,
-        mimeType = mimeType,
-        prompt = prompt,
-        model = model,
-    )
-    if (firstAttempt.httpCode == 404 && model == DEFAULT_GEMINI_MODEL) {
-        val fallbackAttempt = performGeminiVisionRequest(
+    val initialCandidates = if (model == DEFAULT_GEMINI_MODEL) {
+        listOf(model) + FALLBACK_GEMINI_MODELS
+    } else {
+        listOf(model)
+    }
+    val tried = linkedSetOf<String>()
+    var lastResponse: GeminiRawHttpResponse? = null
+
+    for (candidate in initialCandidates) {
+        if (!tried.add(candidate)) continue
+        val response = performGeminiVisionRequest(
             apiKey = cleanKey,
             imageBase64 = imageBase64,
             mimeType = mimeType,
             prompt = prompt,
-            model = FALLBACK_GEMINI_MODEL,
+            model = candidate,
         )
-        return@withContext unwrapGeminiResponse(fallbackAttempt)
+        lastResponse = response
+        if (response.httpCode in 200..299 || !isModelUnavailableError(response)) {
+            return@withContext unwrapGeminiResponse(response)
+        }
     }
-    unwrapGeminiResponse(firstAttempt)
+
+    if (model == DEFAULT_GEMINI_MODEL) {
+        val discovered = discoverAvailableGeminiVisionModels(cleanKey)
+            .filterNot { it in tried }
+            .take(3)
+        for (candidate in discovered) {
+            tried.add(candidate)
+            val response = performGeminiVisionRequest(
+                apiKey = cleanKey,
+                imageBase64 = imageBase64,
+                mimeType = mimeType,
+                prompt = prompt,
+                model = candidate,
+            )
+            lastResponse = response
+            if (response.httpCode in 200..299 || !isModelUnavailableError(response)) {
+                return@withContext unwrapGeminiResponse(response)
+            }
+        }
+    }
+
+    unwrapGeminiResponse(
+        lastResponse ?: throw IllegalStateException("Không tìm thấy model Gemini khả dụng"),
+    )
 }
 
 private data class GeminiRawHttpResponse(
     val httpCode: Int,
     val body: String,
 )
+
+private fun extractGeminiApiErrorMessage(body: String): String =
+    try {
+        JSONObject(body).optJSONObject("error")?.optString("message").orEmpty()
+    } catch (_: Throwable) {
+        ""
+    }
+
+private fun isModelUnavailableError(response: GeminiRawHttpResponse): Boolean {
+    if (response.httpCode == 404) return true
+    if (response.httpCode !in 400..499) return false
+    val msg = extractGeminiApiErrorMessage(response.body).lowercase()
+    return msg.contains("no longer available") ||
+        msg.contains("is deprecated") ||
+        msg.contains("not found for api version") ||
+        msg.contains("not supported for generatecontent") ||
+        (msg.contains("model") && msg.contains("not found"))
+}
+
+private fun discoverAvailableGeminiVisionModels(apiKey: String): List<String> {
+    val endpoint = "https://generativelanguage.googleapis.com/v1beta/models?pageSize=100"
+    val conn = (URL(endpoint).openConnection() as HttpURLConnection).apply {
+        requestMethod = "GET"
+        connectTimeout = 10_000
+        readTimeout = 15_000
+        setRequestProperty("x-goog-api-key", apiKey)
+    }
+    return try {
+        val code = conn.responseCode
+        if (code !in 200..299) return emptyList()
+        val body = BufferedReader(InputStreamReader(conn.inputStream, Charsets.UTF_8)).use { it.readText() }
+        val models = JSONObject(body).optJSONArray("models") ?: return emptyList()
+        val excludedTokens = listOf(
+            "embedding", "imagen", "veo", "lyria", "tts", "transcribe",
+            "live", "audio", "decision", "genie", "robotics", "computer-use",
+            "image", "omni", "aqa", "bison", "gecko", "thinking",
+            "gemini-1.0", "gemini-1.5", "gemini-2.0", "gemini-pro-vision",
+        )
+        val candidates = mutableListOf<String>()
+        for (i in 0 until models.length()) {
+            val item = models.optJSONObject(i) ?: continue
+            val methods = item.optJSONArray("supportedGenerationMethods") ?: continue
+            var supportsGenerate = false
+            for (j in 0 until methods.length()) {
+                if (methods.optString(j) == "generateContent") {
+                    supportsGenerate = true
+                    break
+                }
+            }
+            if (!supportsGenerate) continue
+            val name = item.optString("name").removePrefix("models/").trim()
+            val lower = name.lowercase()
+            if (!lower.startsWith("gemini-")) continue
+            if (excludedTokens.any { lower.contains(it) }) continue
+            candidates.add(name)
+        }
+        candidates.sortedWith(
+            compareBy<String>(
+                {
+                    val l = it.lowercase()
+                    when {
+                        l.contains("flash-lite") -> 0
+                        l.contains("helium") -> 1
+                        l.contains("flash") -> 2
+                        else -> 3
+                    }
+                },
+                { if (it.lowercase().contains("preview") || it.lowercase().contains("exp")) 1 else 0 },
+                { -it.length },
+            ).thenByDescending { it },
+        )
+    } catch (_: Throwable) {
+        emptyList()
+    } finally {
+        conn.disconnect()
+    }
+}
 
 private fun performGeminiVisionRequest(
     apiKey: String,
@@ -147,9 +255,7 @@ private fun performGeminiVisionRequest(
         )
         put(
             "generationConfig",
-            JSONObject()
-                .put("temperature", 0.1)
-                .put("responseMimeType", "application/json"),
+            JSONObject().put("responseMimeType", "application/json"),
         )
     }
 
@@ -172,15 +278,16 @@ private fun performGeminiVisionRequest(
 
 private fun unwrapGeminiResponse(response: GeminiRawHttpResponse): String {
     if (response.httpCode !in 200..299) {
-        val apiMsg = try {
-            JSONObject(response.body).optJSONObject("error")?.optString("message").orEmpty()
-        } catch (_: Throwable) {
-            ""
-        }
-        val message = when (response.httpCode) {
-            400, 401, 403 -> "API key không hợp lệ hoặc chưa được cấp quyền"
-            429 -> "Đã vượt giới hạn lượt gọi API, vui lòng thử lại sau"
-            else -> if (apiMsg.isNotEmpty()) apiMsg.take(140) else "Lỗi kết nối AI (HTTP ${response.httpCode})"
+        val apiMsg = extractGeminiApiErrorMessage(response.body)
+        val lower = apiMsg.lowercase()
+        val message = when {
+            response.httpCode == 401 || response.httpCode == 403 ||
+                (response.httpCode == 400 && (lower.contains("api key") || lower.contains("api_key"))) ->
+                "API key không hợp lệ hoặc chưa được cấp quyền"
+            response.httpCode == 429 ->
+                "Đã vượt giới hạn lượt gọi API, vui lòng thử lại sau"
+            apiMsg.isNotEmpty() -> apiMsg.take(160)
+            else -> "Lỗi kết nối AI (HTTP ${response.httpCode})"
         }
         throw IllegalStateException(message)
     }
