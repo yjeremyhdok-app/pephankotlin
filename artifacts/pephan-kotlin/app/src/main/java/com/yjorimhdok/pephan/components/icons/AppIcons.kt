@@ -794,40 +794,64 @@ fun IcoPaidBadge(
 }
 
 @Composable
-fun IcoQrScan(size: Dp = 20.dp, tint: Color = LocalContentColor.current, modifier: Modifier = Modifier) {
-    val corners = rememberSvgPath("M4 8.5V6.8A2.8 2.8 0 0 1 6.8 4H8.5M15.5 4h1.7A2.8 2.8 0 0 1 20 6.8v1.7M20 15.5v1.7a2.8 2.8 0 0 1-2.8 2.8h-1.7M8.5 20H6.8A2.8 2.8 0 0 1 4 17.2v-1.7")
+fun IcoQrScan(
+    size: Dp = 20.dp,
+    tint: Color = LocalContentColor.current,
+    accentTint: Color = TomatoAccent,
+    modifier: Modifier = Modifier,
+) {
+    val corners = rememberSvgPath("M3.6 8.4V6.8A3.2 3.2 0 0 1 6.8 3.6h1.6M15.6 3.6h1.6a3.2 3.2 0 0 1 3.2 3.2v1.6M20.4 15.6v1.6a3.2 3.2 0 0 1-3.2 3.2h-1.6M8.4 20.4H6.8a3.2 3.2 0 0 1-3.2-3.2v-1.6")
     Svg24Canvas(size = size, modifier = modifier) {
-        strokeRounded(corners, tint, 2.35f)
-        drawRoundRect(tint, Offset(7.6f, 7.6f), Size(3.4f, 3.4f), CornerRadius(1f, 1f))
-        drawRoundRect(tint, Offset(13f, 7.6f), Size(3.4f, 3.4f), CornerRadius(1f, 1f))
-        drawRoundRect(tint, Offset(7.6f, 13f), Size(3.4f, 3.4f), CornerRadius(1f, 1f))
-        drawRoundRect(tint, Offset(13f, 13f), Size(3.4f, 3.4f), CornerRadius(1.7f, 1.7f))
+        drawRoundRect(
+            color = tint.copy(alpha = tint.alpha * 0.10f),
+            topLeft = Offset(5.6f, 5.6f),
+            size = Size(12.8f, 12.8f),
+            cornerRadius = CornerRadius(3.2f, 3.2f),
+        )
+        strokeRounded(corners, tint, 2.25f)
+        drawRoundRect(tint, Offset(7.2f, 7.2f), Size(3.8f, 3.8f), CornerRadius(1.25f, 1.25f))
+        drawRoundRect(tint, Offset(13f, 7.2f), Size(3.8f, 3.8f), CornerRadius(1.25f, 1.25f))
+        drawRoundRect(tint, Offset(7.2f, 13f), Size(3.8f, 3.8f), CornerRadius(1.25f, 1.25f))
+        drawCircle(accentTint, 1.85f, Offset(15.1f, 15.1f))
+        drawLine(accentTint, Offset(5.2f, 12f), Offset(18.8f, 12f), 1.8f, StrokeCap.Round)
     }
 }
 
 @Composable
-fun IcoQrGenerate(size: Dp = 20.dp, tint: Color = LocalContentColor.current, modifier: Modifier = Modifier) {
+fun IcoQrGenerate(
+    size: Dp = 20.dp,
+    tint: Color = LocalContentColor.current,
+    accentTint: Color = TomatoAccent,
+    modifier: Modifier = Modifier,
+) {
     Svg24Canvas(size = size, modifier = modifier) {
-        drawDuotoneRoundRect(3.5f, 3.5f, 7f, 7f, 2.1f, tint, 0.14f, 2f)
-        drawRoundRect(tint, Offset(6f, 6f), Size(2f, 2f), CornerRadius(0.6f, 0.6f))
-        drawDuotoneRoundRect(13.5f, 3.5f, 7f, 7f, 2.1f, tint, 0.14f, 2f)
-        drawRoundRect(tint, Offset(16f, 6f), Size(2f, 2f), CornerRadius(0.6f, 0.6f))
-        drawDuotoneRoundRect(3.5f, 13.5f, 7f, 7f, 2.1f, tint, 0.14f, 2f)
-        drawRoundRect(tint, Offset(6f, 16f), Size(2f, 2f), CornerRadius(0.6f, 0.6f))
-        drawRoundRect(tint, Offset(13.2f, 13.2f), Size(3.1f, 3.1f), CornerRadius(0.9f, 0.9f))
-        drawRoundRect(tint, Offset(17.6f, 13.2f), Size(2.9f, 2.9f), CornerRadius(0.9f, 0.9f))
-        drawRoundRect(tint, Offset(13.2f, 17.6f), Size(2.9f, 2.9f), CornerRadius(0.9f, 0.9f))
-        drawCircle(TomatoAccent, 1.75f, Offset(19f, 19f))
+        drawDuotoneRoundRect(3.2f, 3.2f, 7.4f, 7.4f, 2.4f, tint, 0.16f, 2.0f)
+        drawRoundRect(tint, Offset(5.7f, 5.7f), Size(2.4f, 2.4f), CornerRadius(0.85f, 0.85f))
+        drawDuotoneRoundRect(13.4f, 3.2f, 7.4f, 7.4f, 2.4f, tint, 0.16f, 2.0f)
+        drawRoundRect(tint, Offset(15.9f, 5.7f), Size(2.4f, 2.4f), CornerRadius(0.85f, 0.85f))
+        drawDuotoneRoundRect(3.2f, 13.4f, 7.4f, 7.4f, 2.4f, tint, 0.16f, 2.0f)
+        drawRoundRect(tint, Offset(5.7f, 15.9f), Size(2.4f, 2.4f), CornerRadius(0.85f, 0.85f))
+        drawRoundRect(tint, Offset(13.4f, 13.4f), Size(3.2f, 3.2f), CornerRadius(1.0f, 1.0f))
+        drawRoundRect(tint, Offset(17.7f, 13.4f), Size(2.9f, 2.9f), CornerRadius(0.95f, 0.95f))
+        drawRoundRect(tint, Offset(13.4f, 17.7f), Size(2.9f, 2.9f), CornerRadius(0.95f, 0.95f))
+        drawCircle(accentTint, 1.85f, Offset(19.15f, 19.15f))
     }
 }
 
 @Composable
-fun IcoDocScan(size: Dp = 20.dp, tint: Color = LocalContentColor.current, modifier: Modifier = Modifier) {
-    val corners = rememberSvgPath("M3.6 8.2V6.6A3 3 0 0 1 6.6 3.6h1.6M15.8 3.6h1.6a3 3 0 0 1 3 3v1.6M20.4 15.8v1.6a3 3 0 0 1-3 3h-1.6M8.2 20.4H6.6a3 3 0 0 1-3-3v-1.6")
-    val lines = rememberSvgPath("M9.6 10h4.8M9.6 12.8h4.8M9.6 15.4h2.6")
+fun IcoDocScan(
+    size: Dp = 20.dp,
+    tint: Color = LocalContentColor.current,
+    accentTint: Color = TomatoAccent,
+    modifier: Modifier = Modifier,
+) {
+    val corners = rememberSvgPath("M3.4 8.2V6.6A3.2 3.2 0 0 1 6.6 3.4h1.6M15.8 3.4h1.6a3.2 3.2 0 0 1 3.2 3.2v1.6M20.6 15.8v1.6a3.2 3.2 0 0 1-3.2 3.2h-1.6M8.2 20.6H6.6a3.2 3.2 0 0 1-3.2-3.2v-1.6")
+    val lines = rememberSvgPath("M9.4 10.1h5.2M9.4 13.0h5.2M9.4 15.8h3.0")
+    val sparkle = rememberSvgPath("M18.6 2.8l0.6 1.8 1.8 0.6-1.8 0.6-0.6 1.8-0.6-1.8-1.8-0.6 1.8-0.6Z")
     Svg24Canvas(size = size, modifier = modifier) {
-        strokeRounded(corners, tint, 2.1f)
-        drawDuotoneRoundRect(7.1f, 6.4f, 9.8f, 11.2f, 2.3f, tint, 0.14f, 1.9f)
-        strokeRounded(lines, tint, 1.8f)
+        strokeRounded(corners, tint, 2.15f)
+        drawDuotoneRoundRect(6.9f, 6.2f, 10.2f, 11.6f, 2.6f, tint, 0.16f, 1.95f)
+        strokeRounded(lines, tint, 1.85f)
+        drawPath(sparkle, accentTint)
     }
 }

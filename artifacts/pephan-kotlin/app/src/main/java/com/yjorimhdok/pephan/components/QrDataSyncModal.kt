@@ -87,8 +87,6 @@ import androidx.compose.ui.window.DialogProperties
 import com.yjorimhdok.pephan.components.icons.IcoDocScan
 import com.yjorimhdok.pephan.components.icons.IcoQrGenerate
 import com.yjorimhdok.pephan.components.icons.IcoQrScan
-import com.yjorimhdok.pephan.components.icons.IconNguoi
-import com.yjorimhdok.pephan.components.icons.IconThemChu
 import com.yjorimhdok.pephan.components.ui.CornerNookDatePicker
 import com.yjorimhdok.pephan.components.ui.getLocalTodayYmd
 import com.yjorimhdok.pephan.hooks.AppThemeMode
@@ -196,28 +194,32 @@ private fun QrCheckIcon(size: Dp, color: Color, strokeWidth: Float = 2.6f) {
 
 @Composable
 private fun QrCheckCircle2Icon(size: Dp, color: Color) {
+    val fill = color.copy(alpha = color.alpha * 0.16f)
     Canvas(modifier = Modifier.size(size)) {
         scale(this.size.width / 24f, this.size.height / 24f, Offset.Zero) {
-            val st = Stroke(2.4f, cap = StrokeCap.Round, join = StrokeJoin.Round)
-            drawCircle(color, 10f, Offset(12f, 12f), style = st)
+            val st = Stroke(2.25f, cap = StrokeCap.Round, join = StrokeJoin.Round)
+            drawCircle(fill, 9.6f, Offset(12f, 12f))
+            drawCircle(color, 9.6f, Offset(12f, 12f), style = st)
             val p = Path().apply {
-                moveTo(9f, 12f)
-                lineTo(11f, 14f)
-                lineTo(15f, 10f)
+                moveTo(8.3f, 12.2f)
+                lineTo(10.8f, 14.7f)
+                lineTo(15.8f, 9.5f)
             }
-            drawPath(p, color, style = st)
+            drawPath(p, color, style = Stroke(2.4f, cap = StrokeCap.Round, join = StrokeJoin.Round))
         }
     }
 }
 
 @Composable
 private fun QrAlertCircleIcon(size: Dp, color: Color) {
+    val fill = color.copy(alpha = color.alpha * 0.16f)
     Canvas(modifier = Modifier.size(size)) {
         scale(this.size.width / 24f, this.size.height / 24f, Offset.Zero) {
-            val st = Stroke(2.2f, cap = StrokeCap.Round, join = StrokeJoin.Round)
-            drawCircle(color, 10f, Offset(12f, 12f), style = st)
-            drawLine(color, Offset(12f, 8f), Offset(12f, 12f), 2.2f, StrokeCap.Round)
-            drawCircle(color, 1f, Offset(12f, 16f))
+            val st = Stroke(2.15f, cap = StrokeCap.Round, join = StrokeJoin.Round)
+            drawCircle(fill, 9.6f, Offset(12f, 12f))
+            drawCircle(color, 9.6f, Offset(12f, 12f), style = st)
+            drawLine(color, Offset(12f, 7.6f), Offset(12f, 12.6f), 2.25f, StrokeCap.Round)
+            drawCircle(color, 1.25f, Offset(12f, 16.2f))
         }
     }
 }
@@ -231,24 +233,26 @@ private fun QrChevronLeftIcon(size: Dp, color: Color) {
                 lineTo(9f, 12f)
                 lineTo(15f, 6f)
             }
-            drawPath(p, color, style = Stroke(2.4f, cap = StrokeCap.Round, join = StrokeJoin.Round))
+            drawPath(p, color, style = Stroke(2.5f, cap = StrokeCap.Round, join = StrokeJoin.Round))
         }
     }
 }
 
 @Composable
 private fun QrCopyIcon(size: Dp, color: Color) {
+    val fill = color.copy(alpha = color.alpha * 0.15f)
     Canvas(modifier = Modifier.size(size)) {
         scale(this.size.width / 24f, this.size.height / 24f, Offset.Zero) {
-            val st = Stroke(2f, cap = StrokeCap.Round, join = StrokeJoin.Round)
-            drawRoundRect(color, Offset(8f, 8f), Size(14f, 14f), CornerRadius(2f, 2f), style = st)
+            val st = Stroke(2.0f, cap = StrokeCap.Round, join = StrokeJoin.Round)
+            drawRoundRect(fill, Offset(8.2f, 8.2f), Size(13f, 13f), CornerRadius(3.2f, 3.2f))
+            drawRoundRect(color, Offset(8.2f, 8.2f), Size(13f, 13f), CornerRadius(3.2f, 3.2f), style = st)
             val back = Path().apply {
-                moveTo(4f, 16f)
-                cubicTo(2.9f, 16f, 2f, 15.1f, 2f, 14f)
-                lineTo(2f, 4f)
-                cubicTo(2f, 2.9f, 2.9f, 2f, 4f, 2f)
-                lineTo(14f, 2f)
-                cubicTo(15.1f, 2f, 16f, 2.9f, 16f, 4f)
+                moveTo(4.6f, 15.8f)
+                cubicTo(3.4f, 15.8f, 2.8f, 15.0f, 2.8f, 13.8f)
+                lineTo(2.8f, 4.8f)
+                cubicTo(2.8f, 3.6f, 3.6f, 2.8f, 4.8f, 2.8f)
+                lineTo(13.8f, 2.8f)
+                cubicTo(15.0f, 2.8f, 15.8f, 3.4f, 15.8f, 4.6f)
             }
             drawPath(back, color, style = st)
         }
@@ -257,38 +261,53 @@ private fun QrCopyIcon(size: Dp, color: Color) {
 
 @Composable
 private fun QrDownloadIcon(size: Dp, color: Color) {
+    val fill = color.copy(alpha = color.alpha * 0.16f)
     Canvas(modifier = Modifier.size(size)) {
         scale(this.size.width / 24f, this.size.height / 24f, Offset.Zero) {
-            val st = Stroke(2f, cap = StrokeCap.Round, join = StrokeJoin.Round)
+            val st = Stroke(2.1f, cap = StrokeCap.Round, join = StrokeJoin.Round)
+            val trayFill = Path().apply {
+                moveTo(3.5f, 14.5f)
+                lineTo(20.5f, 14.5f)
+                lineTo(20.5f, 17.8f)
+                cubicTo(20.5f, 19.5f, 19.2f, 20.8f, 17.5f, 20.8f)
+                lineTo(6.5f, 20.8f)
+                cubicTo(4.8f, 20.8f, 3.5f, 19.5f, 3.5f, 17.8f)
+                close()
+            }
+            drawPath(trayFill, fill)
             val tray = Path().apply {
-                moveTo(21f, 15f)
-                lineTo(21f, 19f)
-                cubicTo(21f, 20.1f, 20.1f, 21f, 19f, 21f)
-                lineTo(5f, 21f)
-                cubicTo(3.9f, 21f, 3f, 20.1f, 3f, 19f)
-                lineTo(3f, 15f)
+                moveTo(20.5f, 14.5f)
+                lineTo(20.5f, 17.8f)
+                cubicTo(20.5f, 19.5f, 19.2f, 20.8f, 17.5f, 20.8f)
+                lineTo(6.5f, 20.8f)
+                cubicTo(4.8f, 20.8f, 3.5f, 19.5f, 3.5f, 17.8f)
+                lineTo(3.5f, 14.5f)
             }
             drawPath(tray, color, style = st)
             val arrow = Path().apply {
-                moveTo(7f, 10f)
-                lineTo(12f, 15f)
-                lineTo(17f, 10f)
+                moveTo(7.4f, 10.0f)
+                lineTo(12f, 14.8f)
+                lineTo(16.6f, 10.0f)
             }
             drawPath(arrow, color, style = st)
-            drawLine(color, Offset(12f, 15f), Offset(12f, 3f), 2f, StrokeCap.Round)
+            drawLine(color, Offset(12f, 14.6f), Offset(12f, 3.4f), 2.15f, StrokeCap.Round)
         }
     }
 }
 
 @Composable
 private fun QrCalendarIcon(size: Dp, color: Color) {
+    val fill = color.copy(alpha = color.alpha * 0.16f)
     Canvas(modifier = Modifier.size(size)) {
         scale(this.size.width / 24f, this.size.height / 24f, Offset.Zero) {
-            val st = Stroke(2f, cap = StrokeCap.Round, join = StrokeJoin.Round)
-            drawRoundRect(color, Offset(3f, 4f), Size(18f, 18f), CornerRadius(2f, 2f), style = st)
-            drawLine(color, Offset(16f, 2f), Offset(16f, 6f), 2f, StrokeCap.Round)
-            drawLine(color, Offset(8f, 2f), Offset(8f, 6f), 2f, StrokeCap.Round)
-            drawLine(color, Offset(3f, 10f), Offset(21f, 10f), 2f, StrokeCap.Round)
+            val st = Stroke(2.05f, cap = StrokeCap.Round, join = StrokeJoin.Round)
+            drawRoundRect(fill, Offset(3.2f, 4.8f), Size(17.6f, 16.0f), CornerRadius(3.8f, 3.8f))
+            drawRoundRect(color, Offset(3.2f, 4.8f), Size(17.6f, 16.0f), CornerRadius(3.8f, 3.8f), style = st)
+            drawLine(color, Offset(15.6f, 2.4f), Offset(15.6f, 6.2f), 2.15f, StrokeCap.Round)
+            drawLine(color, Offset(8.4f, 2.4f), Offset(8.4f, 6.2f), 2.15f, StrokeCap.Round)
+            drawLine(color, Offset(3.4f, 10.0f), Offset(20.6f, 10.0f), 2.0f, StrokeCap.Round)
+            drawCircle(color, 1.55f, Offset(8.5f, 15.0f))
+            drawCircle(color.copy(alpha = color.alpha * 0.55f), 1.35f, Offset(13.0f, 15.0f))
         }
     }
 }
@@ -297,34 +316,37 @@ private fun QrCalendarIcon(size: Dp, color: Color) {
 private fun QrPlusIcon(size: Dp, color: Color) {
     Canvas(modifier = Modifier.size(size)) {
         scale(this.size.width / 24f, this.size.height / 24f, Offset.Zero) {
-            drawLine(color, Offset(12f, 5f), Offset(12f, 19f), 2.4f, StrokeCap.Round)
-            drawLine(color, Offset(5f, 12f), Offset(19f, 12f), 2.4f, StrokeCap.Round)
+            drawLine(color, Offset(12f, 5f), Offset(12f, 19f), 2.5f, StrokeCap.Round)
+            drawLine(color, Offset(5f, 12f), Offset(19f, 12f), 2.5f, StrokeCap.Round)
         }
     }
 }
 
 @Composable
 private fun QrTrashIcon(size: Dp, color: Color) {
+    val fill = color.copy(alpha = color.alpha * 0.16f)
     Canvas(modifier = Modifier.size(size)) {
         scale(this.size.width / 24f, this.size.height / 24f, Offset.Zero) {
-            val st = Stroke(2f, cap = StrokeCap.Round, join = StrokeJoin.Round)
-            drawLine(color, Offset(3f, 6f), Offset(21f, 6f), 2f, StrokeCap.Round)
+            val st = Stroke(2.05f, cap = StrokeCap.Round, join = StrokeJoin.Round)
             val body = Path().apply {
-                moveTo(19f, 6f)
-                lineTo(19f, 20f)
-                cubicTo(19f, 21.1f, 18.1f, 22f, 17f, 22f)
-                lineTo(7f, 22f)
-                cubicTo(5.9f, 22f, 5f, 21.1f, 5f, 20f)
-                lineTo(5f, 6f)
+                moveTo(6.0f, 7.0f)
+                lineTo(18.0f, 7.0f)
+                lineTo(17.2f, 18.8f)
+                cubicTo(17.1f, 20.2f, 15.9f, 21.2f, 14.5f, 21.2f)
+                lineTo(9.5f, 21.2f)
+                cubicTo(8.1f, 21.2f, 6.9f, 20.2f, 6.8f, 18.8f)
+                close()
             }
+            drawPath(body, fill)
             drawPath(body, color, style = st)
+            drawLine(color, Offset(4.0f, 7.0f), Offset(20.0f, 7.0f), 2.1f, StrokeCap.Round)
             val lid = Path().apply {
-                moveTo(8f, 6f)
-                lineTo(8f, 4f)
-                cubicTo(8f, 2.9f, 8.9f, 2f, 10f, 2f)
-                lineTo(14f, 2f)
-                cubicTo(15.1f, 2f, 16f, 2.9f, 16f, 4f)
-                lineTo(16f, 6f)
+                moveTo(9.0f, 7.0f)
+                lineTo(9.0f, 4.9f)
+                cubicTo(9.0f, 3.9f, 9.8f, 3.1f, 10.8f, 3.1f)
+                lineTo(13.2f, 3.1f)
+                cubicTo(14.2f, 3.1f, 15.0f, 3.9f, 15.0f, 4.9f)
+                lineTo(15.0f, 7.0f)
             }
             drawPath(lid, color, style = st)
         }
@@ -333,69 +355,94 @@ private fun QrTrashIcon(size: Dp, color: Color) {
 
 @Composable
 private fun QrCameraOffIcon(size: Dp, color: Color) {
+    val fill = color.copy(alpha = color.alpha * 0.14f)
     Canvas(modifier = Modifier.size(size)) {
         scale(this.size.width / 24f, this.size.height / 24f, Offset.Zero) {
-            val st = Stroke(2f, cap = StrokeCap.Round, join = StrokeJoin.Round)
-            drawLine(color, Offset(2f, 2f), Offset(22f, 22f), 2f, StrokeCap.Round)
+            val st = Stroke(2.05f, cap = StrokeCap.Round, join = StrokeJoin.Round)
+            val bg = Path().apply {
+                moveTo(2.6f, 9.2f)
+                cubicTo(2.6f, 8.0f, 3.5f, 7.1f, 4.7f, 7.1f)
+                lineTo(7.1f, 7.1f)
+                lineTo(9.3f, 4.2f)
+                lineTo(14.7f, 4.2f)
+                lineTo(16.9f, 7.1f)
+                lineTo(19.3f, 7.1f)
+                cubicTo(20.5f, 7.1f, 21.4f, 8.0f, 21.4f, 9.2f)
+                lineTo(21.4f, 17.8f)
+                cubicTo(21.4f, 19.0f, 20.5f, 19.9f, 19.3f, 19.9f)
+                lineTo(4.7f, 19.9f)
+                cubicTo(3.5f, 19.9f, 2.6f, 19.0f, 2.6f, 17.8f)
+                close()
+            }
+            drawPath(bg, fill)
             val p = Path().apply {
-                moveTo(7f, 7f)
-                lineTo(4f, 7f)
-                cubicTo(2.9f, 7f, 2f, 7.9f, 2f, 9f)
-                lineTo(2f, 18f)
-                cubicTo(2f, 19.1f, 2.9f, 20f, 4f, 20f)
-                lineTo(20f, 20f)
+                moveTo(7.0f, 7.1f)
+                lineTo(4.7f, 7.1f)
+                cubicTo(3.5f, 7.1f, 2.6f, 8.0f, 2.6f, 9.2f)
+                lineTo(2.6f, 17.8f)
+                cubicTo(2.6f, 19.0f, 3.5f, 19.9f, 4.7f, 19.9f)
+                lineTo(19.3f, 19.9f)
             }
             drawPath(p, color, style = st)
             val p2 = Path().apply {
-                moveTo(21f, 15.5f)
-                lineTo(21f, 9f)
-                cubicTo(21f, 7.9f, 20.1f, 7f, 19f, 7f)
-                lineTo(16f, 7f)
-                lineTo(14f, 4f)
-                lineTo(9.5f, 4f)
+                moveTo(21.4f, 15.8f)
+                lineTo(21.4f, 9.2f)
+                cubicTo(21.4f, 8.0f, 20.5f, 7.1f, 19.3f, 7.1f)
+                lineTo(16.9f, 7.1f)
+                lineTo(14.7f, 4.2f)
+                lineTo(9.8f, 4.2f)
             }
             drawPath(p2, color, style = st)
+            drawLine(color, Offset(2.8f, 2.8f), Offset(21.2f, 21.2f), 2.15f, StrokeCap.Round)
         }
     }
 }
 
 @Composable
 private fun QrCameraIcon(size: Dp, color: Color) {
+    val fill = color.copy(alpha = color.alpha * 0.18f)
     Canvas(modifier = Modifier.size(size)) {
         scale(this.size.width / 24f, this.size.height / 24f, Offset.Zero) {
-            val st = Stroke(2f, cap = StrokeCap.Round, join = StrokeJoin.Round)
+            val st = Stroke(2.05f, cap = StrokeCap.Round, join = StrokeJoin.Round)
             val body = Path().apply {
-                moveTo(14.5f, 4f)
-                lineTo(9.5f, 4f)
-                lineTo(7f, 7f)
-                lineTo(4f, 7f)
-                cubicTo(2.9f, 7f, 2f, 7.9f, 2f, 9f)
-                lineTo(2f, 18f)
-                cubicTo(2f, 19.1f, 2.9f, 20f, 4f, 20f)
-                lineTo(20f, 20f)
-                cubicTo(21.1f, 20f, 22f, 19.1f, 22f, 18f)
-                lineTo(22f, 9f)
-                cubicTo(22f, 7.9f, 21.1f, 7f, 20f, 7f)
-                lineTo(17f, 7f)
+                moveTo(14.6f, 4.2f)
+                lineTo(9.4f, 4.2f)
+                lineTo(7.2f, 7.2f)
+                lineTo(4.6f, 7.2f)
+                cubicTo(3.3f, 7.2f, 2.4f, 8.2f, 2.4f, 9.5f)
+                lineTo(2.4f, 17.7f)
+                cubicTo(2.4f, 19.0f, 3.3f, 20.0f, 4.6f, 20.0f)
+                lineTo(19.4f, 20.0f)
+                cubicTo(20.7f, 20.0f, 21.6f, 19.0f, 21.6f, 17.7f)
+                lineTo(21.6f, 9.5f)
+                cubicTo(21.6f, 8.2f, 20.7f, 7.2f, 19.4f, 7.2f)
+                lineTo(16.8f, 7.2f)
                 close()
             }
+            drawPath(body, fill)
             drawPath(body, color, style = st)
-            drawCircle(color, 3f, Offset(12f, 13f), style = st)
+            drawCircle(color.copy(alpha = color.alpha * 0.24f), 3.4f, Offset(12f, 13.2f))
+            drawCircle(color, 3.4f, Offset(12f, 13.2f), style = st)
+            drawCircle(color, 1.0f, Offset(17.8f, 10.4f))
         }
     }
 }
 
 @Composable
 private fun QrImageUpIcon(size: Dp, color: Color) {
+    val fill = color.copy(alpha = color.alpha * 0.14f)
     Canvas(modifier = Modifier.size(size)) {
         scale(this.size.width / 24f, this.size.height / 24f, Offset.Zero) {
-            val st = Stroke(2f, cap = StrokeCap.Round, join = StrokeJoin.Round)
-            drawRoundRect(color, Offset(3f, 3f), Size(18f, 18f), CornerRadius(2f, 2f), style = st)
-            drawCircle(color, 2f, Offset(9f, 9f), style = st)
+            val st = Stroke(2.05f, cap = StrokeCap.Round, join = StrokeJoin.Round)
+            drawRoundRect(fill, Offset(3.0f, 3.2f), Size(18.0f, 17.6f), CornerRadius(4.2f, 4.2f))
+            drawRoundRect(color, Offset(3.0f, 3.2f), Size(18.0f, 17.6f), CornerRadius(4.2f, 4.2f), style = st)
+            drawCircle(color, 1.9f, Offset(8.6f, 8.6f))
             val m = Path().apply {
-                moveTo(21f, 15f)
-                lineTo(16f, 10f)
-                lineTo(5f, 21f)
+                moveTo(4.0f, 17.6f)
+                lineTo(9.4f, 12.6f)
+                lineTo(13.0f, 15.9f)
+                lineTo(16.2f, 12.8f)
+                lineTo(20.2f, 17.2f)
             }
             drawPath(m, color, style = st)
         }
@@ -404,23 +451,38 @@ private fun QrImageUpIcon(size: Dp, color: Color) {
 
 @Composable
 private fun QrPasteIcon(size: Dp, color: Color) {
+    val fill = color.copy(alpha = color.alpha * 0.15f)
     Canvas(modifier = Modifier.size(size)) {
         scale(this.size.width / 24f, this.size.height / 24f, Offset.Zero) {
-            val st = Stroke(2f, cap = StrokeCap.Round, join = StrokeJoin.Round)
-            drawRoundRect(color, Offset(8f, 2f), Size(8f, 4f), CornerRadius(1f, 1f), style = st)
+            val st = Stroke(2.05f, cap = StrokeCap.Round, join = StrokeJoin.Round)
+            val board = Path().apply {
+                moveTo(4.4f, 6.2f)
+                cubicTo(4.4f, 4.9f, 5.4f, 4.0f, 6.6f, 4.0f)
+                lineTo(17.4f, 4.0f)
+                cubicTo(18.6f, 4.0f, 19.6f, 4.9f, 19.6f, 6.2f)
+                lineTo(19.6f, 19.4f)
+                cubicTo(19.6f, 20.6f, 18.6f, 21.6f, 17.4f, 21.6f)
+                lineTo(6.6f, 21.6f)
+                cubicTo(5.4f, 21.6f, 4.4f, 20.6f, 4.4f, 19.4f)
+                close()
+            }
+            drawPath(board, fill)
+            drawRoundRect(color, Offset(8.2f, 2.2f), Size(7.6f, 3.8f), CornerRadius(1.5f, 1.5f), style = st)
             val p = Path().apply {
-                moveTo(16f, 4f)
-                lineTo(18f, 4f)
-                cubicTo(19.1f, 4f, 20f, 4.9f, 20f, 6f)
-                lineTo(20f, 20f)
-                cubicTo(20f, 21.1f, 19.1f, 22f, 18f, 22f)
-                lineTo(6f, 22f)
-                cubicTo(4.9f, 22f, 4f, 21.1f, 4f, 20f)
-                lineTo(4f, 6f)
-                cubicTo(4f, 4.9f, 4.9f, 4f, 6f, 4f)
-                lineTo(8f, 4f)
+                moveTo(15.8f, 4.0f)
+                lineTo(17.4f, 4.0f)
+                cubicTo(18.6f, 4.0f, 19.6f, 4.9f, 19.6f, 6.2f)
+                lineTo(19.6f, 19.4f)
+                cubicTo(19.6f, 20.6f, 18.6f, 21.6f, 17.4f, 21.6f)
+                lineTo(6.6f, 21.6f)
+                cubicTo(5.4f, 21.6f, 4.4f, 20.6f, 4.4f, 19.4f)
+                lineTo(4.4f, 6.2f)
+                cubicTo(4.4f, 4.9f, 5.4f, 4.0f, 6.6f, 4.0f)
+                lineTo(8.2f, 4.0f)
             }
             drawPath(p, color, style = st)
+            drawLine(color.copy(alpha = color.alpha * 0.65f), Offset(8.4f, 11.4f), Offset(15.6f, 11.4f), 1.9f, StrokeCap.Round)
+            drawLine(color.copy(alpha = color.alpha * 0.65f), Offset(8.4f, 15.2f), Offset(13.2f, 15.2f), 1.9f, StrokeCap.Round)
         }
     }
 }
@@ -429,9 +491,22 @@ private fun QrPasteIcon(size: Dp, color: Color) {
 private fun QrRefreshIcon(size: Dp, color: Color) {
     Canvas(modifier = Modifier.size(size)) {
         scale(this.size.width / 24f, this.size.height / 24f, Offset.Zero) {
-            val st = Stroke(2f, cap = StrokeCap.Round, join = StrokeJoin.Round)
-            drawArc(color, startAngle = 200f, sweepAngle = 140f, useCenter = false, topLeft = Offset(3f, 3f), size = Size(18f, 18f), style = st)
-            drawArc(color, startAngle = 20f, sweepAngle = 140f, useCenter = false, topLeft = Offset(3f, 3f), size = Size(18f, 18f), style = st)
+            val st = Stroke(2.15f, cap = StrokeCap.Round, join = StrokeJoin.Round)
+            drawArc(
+                color = color,
+                startAngle = 210f,
+                sweepAngle = 285f,
+                useCenter = false,
+                topLeft = Offset(3.4f, 3.4f),
+                size = Size(17.2f, 17.2f),
+                style = st,
+            )
+            val head = Path().apply {
+                moveTo(3.2f, 4.6f)
+                lineTo(3.6f, 9.2f)
+                lineTo(8.2f, 8.6f)
+            }
+            drawPath(head, color, style = st)
         }
     }
 }
@@ -533,6 +608,7 @@ fun QrDataSyncModal(
     var scanHistoryEntries by remember { mutableStateOf<List<DocScanHistoryEntry>>(emptyList()) }
     var currentScanHistoryId by remember { mutableStateOf<String?>(null) }
     var showRawText by remember { mutableStateOf(false) }
+    var showDocFullImage by remember { mutableStateOf(false) }
     var showApiSetupDialog by remember { mutableStateOf(false) }
     var apiKeyVersion by remember { mutableIntStateOf(0) }
     val hasApiKey = remember(prefs, apiKeyVersion, open) { hasGeminiApiKey(prefs) }
@@ -569,6 +645,7 @@ fun QrDataSyncModal(
         docColumns = listOf(List(DOC_ROWS_PER_COL) { "" })
         docRawText = ""
         showRawText = false
+        showDocFullImage = false
         showWorkerPickerDialog = false
         showOwnerPickerDialog = false
         showScanHistoryDialog = false
@@ -778,6 +855,7 @@ fun QrDataSyncModal(
 
                 // Save every scan immediately into Scan History
                 val scannedTotalKg = computeColumnsTotalKg(stringColumnsToNumeric(parsed.columns))
+                val resolvedCalcType = if (safeJobType == "hai_ca_phe" || safeJobType == "hai_tieu") null else calcType
                 val savedEntry = withContext(Dispatchers.IO) {
                     DocScanHistoryStore.saveEntry(
                         context = context,
@@ -789,6 +867,11 @@ fun QrDataSyncModal(
                         totalKg = scannedTotalKg,
                         rawText = resolvedRawText,
                         workerRecognized = !isWorkerUnrecognized,
+                        workerId = resolvedWorkerId,
+                        ownerId = resolvedOwnerId,
+                        imported = false,
+                        jobType = safeJobType,
+                        calcType = resolvedCalcType,
                     )
                 }
                 currentScanHistoryId = savedEntry.id
@@ -880,6 +963,7 @@ fun QrDataSyncModal(
         )
 
         val histId = currentScanHistoryId
+        val resolvedCalcType = if (safeJobType == "hai_ca_phe" || safeJobType == "hai_tieu") null else calcType
         if (histId != null) {
             val colsSnapshot = docColumns
             scope.launch {
@@ -892,6 +976,11 @@ fun QrDataSyncModal(
                         ownerName = finalOwnerNameDisplay,
                         columns = colsSnapshot,
                         totalKg = finalTotalKg,
+                        workerId = finalWorkerId,
+                        ownerId = finalOwnerId,
+                        imported = true,
+                        jobType = safeJobType,
+                        calcType = resolvedCalcType,
                     )
                 }
                 scanHistoryEntries = updated
@@ -901,6 +990,180 @@ fun QrDataSyncModal(
         sound.success()
         syncAppData()
         onToast?.invoke("${t("sync_qr_doc_saved")} · $finalTotalKg kg", false)
+        onClose()
+    }
+
+    fun handleSaveDocForLater() {
+        val finalDateStr = docDate.ifEmpty { getLocalTodayYmd() }
+        val resolvedWorkerName = docWorkerId
+            ?.let { id -> localData.workers.find { it.id == id }?.name }
+            ?: docWorkerName.trim()
+        val resolvedOwnerName = docOwnerId
+            ?.let { id -> localData.gardenOwners.find { it.id == id }?.name }
+            ?: docOwnerName.trim()
+        val colsSnapshot = docColumns
+        val totalSnapshot = docGrandTotal
+        val resolvedCalcType = if (safeJobType == "hai_ca_phe" || safeJobType == "hai_tieu") null else calcType
+        val histId = currentScanHistoryId
+        val bmp = docPreviewBitmap
+        val rawSnapshot = docRawText
+        val wId = docWorkerId
+        val oId = docOwnerId
+
+        scope.launch {
+            if (histId != null) {
+                val updated = withContext(Dispatchers.IO) {
+                    DocScanHistoryStore.updateEntry(
+                        context = context,
+                        entryId = histId,
+                        date = finalDateStr,
+                        workerName = resolvedWorkerName,
+                        ownerName = resolvedOwnerName,
+                        columns = colsSnapshot,
+                        totalKg = totalSnapshot,
+                        workerId = wId,
+                        ownerId = oId,
+                        imported = false,
+                        jobType = safeJobType,
+                        calcType = resolvedCalcType,
+                    )
+                }
+                scanHistoryEntries = updated
+            } else if (bmp != null) {
+                val saved = withContext(Dispatchers.IO) {
+                    DocScanHistoryStore.saveEntry(
+                        context = context,
+                        bitmap = bmp,
+                        date = finalDateStr,
+                        workerName = resolvedWorkerName,
+                        ownerName = resolvedOwnerName,
+                        columns = colsSnapshot,
+                        totalKg = totalSnapshot,
+                        rawText = rawSnapshot,
+                        workerRecognized = resolvedWorkerName.isNotEmpty(),
+                        workerId = wId,
+                        ownerId = oId,
+                        imported = false,
+                        jobType = safeJobType,
+                        calcType = resolvedCalcType,
+                    )
+                }
+                currentScanHistoryId = saved.id
+                scanHistoryEntries = listOf(saved) + scanHistoryEntries.filterNot { it.id == saved.id }
+            }
+            sound.select()
+            notifyToast(t("sync_qr_doc_saved_later_toast"), false)
+            docStage = "capture"
+        }
+    }
+
+    fun handleImportFromHistory(entry: DocScanHistoryEntry) {
+        val numericCols = stringColumnsToNumeric(entry.columns)
+        if (numericCols.isEmpty()) {
+            notifyToast(t("sync_qr_doc_no_nums"), true)
+            return
+        }
+
+        val workersNow = localData.db.getWorkers()
+        var finalWorkerId: Int? = entry.workerId?.takeIf { id -> workersNow.any { it.id == id } }
+        if (finalWorkerId == null && entry.workerName.isNotBlank()) {
+            finalWorkerId = findBestLocalWorkerMatch(entry.workerName, workersNow)?.id
+        }
+        if (finalWorkerId == null && workersNow.isEmpty() && entry.workerName.isNotBlank()) {
+            finalWorkerId = localData.createWorker(entry.workerName.trim()).id
+        }
+
+        if (finalWorkerId == null) {
+            // Cannot auto-resolve worker -> open the scan in Review view with picker open
+            showScanHistoryDialog = false
+            activeTab = SyncTab.Doc
+            hadWorkersBeforeScan = workersNow.isNotEmpty()
+            docDate = entry.date.ifBlank { getLocalTodayYmd() }
+            docDateDetected = false
+            docWorkerId = null
+            docWorkerName = entry.workerName
+            docWorkerUnrecognized = true
+            val ownersNow = localData.db.getGardenOwners()
+            val matchedOwnerId = entry.ownerId?.takeIf { id -> ownersNow.any { it.id == id } }
+                ?: (if (entry.ownerName.isNotBlank()) findBestLocalOwnerMatch(entry.ownerName, ownersNow)?.id else null)
+                ?: defaultOwnerId
+                ?: ownersNow.firstOrNull()?.id
+            docOwnerId = matchedOwnerId
+            docOwnerName = matchedOwnerId?.let { id -> ownersNow.find { it.id == id }?.name } ?: entry.ownerName
+            docColumns = if (entry.columns.isNotEmpty()) entry.columns else listOf(List(DOC_ROWS_PER_COL) { "" })
+            docRawText = entry.rawText
+            currentScanHistoryId = entry.id
+            docPreviewBitmap = null
+            showRawText = false
+            showDocFullImage = false
+            docStage = "review"
+            scope.launch {
+                docPreviewBitmap = withContext(Dispatchers.IO) {
+                    DocScanHistoryStore.loadBitmap(entry.imagePath, maxDim = 1280)
+                }
+            }
+            notifyToast(t("scan_worker_pick_manual_toast"), true)
+            showWorkerPickerDialog = workersNow.isNotEmpty()
+            return
+        }
+
+        val finalWorkerNameDisplay = localData.db.getWorkers().find { it.id == finalWorkerId }?.name
+            ?: entry.workerName.trim()
+
+        val ownersNow = localData.db.getGardenOwners()
+        var finalOwnerId: Int? = entry.ownerId?.takeIf { id -> ownersNow.any { it.id == id } }
+        if (finalOwnerId == null && entry.ownerName.isNotBlank()) {
+            finalOwnerId = findBestLocalOwnerMatch(entry.ownerName, ownersNow)?.id
+        }
+        if (finalOwnerId == null) {
+            finalOwnerId = defaultOwnerId?.takeIf { id -> ownersNow.any { it.id == id } }
+                ?: ownersNow.firstOrNull()?.id
+                ?: localData.createGardenOwner(entry.ownerName.trim().ifEmpty { t("garden_label") }).id
+        }
+        val finalOwnerNameDisplay = localData.db.getGardenOwners().find { it.id == finalOwnerId }?.name
+            ?: entry.ownerName.trim()
+
+        val finalDateStr = entry.date.ifBlank { getLocalTodayYmd() }
+        val finalJobType = entry.jobType?.takeIf { it.isNotBlank() && isHaiKhoanJob(prefs, it, entry.calcType ?: calcType) }
+            ?: safeJobType
+        val finalCalcType = if (finalJobType == "hai_ca_phe" || finalJobType == "hai_tieu") {
+            null
+        } else {
+            entry.calcType ?: calcType
+        }
+        val finalTotalKg = computeColumnsTotalKg(numericCols)
+
+        localData.upsertRecord(
+            RecordInput(
+                workerId = finalWorkerId,
+                gardenOwnerId = finalOwnerId,
+                date = finalDateStr,
+                columns = numericCols,
+                jobType = finalJobType,
+                hasJobType = true,
+                calcType = finalCalcType,
+                hasCalcType = true,
+            ),
+        )
+
+        scope.launch {
+            val updated = withContext(Dispatchers.IO) {
+                DocScanHistoryStore.markImported(
+                    context = context,
+                    entryId = entry.id,
+                    workerId = finalWorkerId,
+                    ownerId = finalOwnerId,
+                    workerName = finalWorkerNameDisplay,
+                    ownerName = finalOwnerNameDisplay,
+                )
+            }
+            scanHistoryEntries = updated
+        }
+
+        sound.success()
+        syncAppData()
+        showScanHistoryDialog = false
+        notifyToast("${t("sync_qr_doc_saved")} · $finalTotalKg kg", false)
         onClose()
     }
 
@@ -2216,6 +2479,69 @@ fun QrDataSyncModal(
                                         }
                                     }
 
+                                    // Scanned Document Image Preview (tap to zoom full screen)
+                                    docPreviewBitmap?.let { bmp ->
+                                        Box(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .heightIn(min = 140.dp, max = 230.dp)
+                                                .clip(RoundedCornerShape(24.dp))
+                                                .background(Color(0xFF15171C))
+                                                .clickable { showDocFullImage = true },
+                                            contentAlignment = Alignment.Center,
+                                        ) {
+                                            Image(
+                                                bitmap = bmp.asImageBitmap(),
+                                                contentDescription = t("scan_preview_image_title"),
+                                                contentScale = ContentScale.Fit,
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .aspectRatio(
+                                                        (bmp.width.toFloat() / bmp.height.toFloat().coerceAtLeast(1f))
+                                                            .coerceIn(0.75f, 1.9f),
+                                                    ),
+                                            )
+                                            Row(
+                                                modifier = Modifier
+                                                    .align(Alignment.TopStart)
+                                                    .padding(10.dp)
+                                                    .clip(CircleShape)
+                                                    .background(Color(0xB815171C))
+                                                    .padding(horizontal = 10.dp, vertical = 5.dp),
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.spacedBy(5.dp),
+                                            ) {
+                                                CnDocImageIcon(size = 13.dp, color = Color.White)
+                                                Text(
+                                                    text = t("scan_preview_image_title"),
+                                                    color = Color.White,
+                                                    fontSize = 10.5.sp,
+                                                    fontWeight = FontWeight.Bold,
+                                                    fontFamily = CN.fontRounded,
+                                                )
+                                            }
+                                            Row(
+                                                modifier = Modifier
+                                                    .align(Alignment.BottomEnd)
+                                                    .padding(10.dp)
+                                                    .clip(CircleShape)
+                                                    .background(Color(0xB815171C))
+                                                    .padding(horizontal = 10.dp, vertical = 5.dp),
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.spacedBy(5.dp),
+                                            ) {
+                                                CnDocExpandIcon(size = 13.dp, color = Color.White)
+                                                Text(
+                                                    text = t("scan_hist_tap_zoom_hint"),
+                                                    color = Color.White,
+                                                    fontSize = 10.5.sp,
+                                                    fontWeight = FontWeight.Bold,
+                                                    fontFamily = CN.fontRounded,
+                                                )
+                                            }
+                                        }
+                                    }
+
                                     // Worker + Date + Owner card
                                     Column(
                                         modifier = Modifier
@@ -2314,17 +2640,25 @@ fun QrDataSyncModal(
                                                     verticalAlignment = Alignment.CenterVertically,
                                                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                                                 ) {
-                                                    Box(
-                                                        modifier = Modifier
-                                                            .size(26.dp)
-                                                            .clip(CircleShape)
-                                                            .background(if (docWorkerId != null) CN.accentSoft else CN.well),
-                                                        contentAlignment = Alignment.Center,
-                                                    ) {
-                                                        IconNguoi(
-                                                            size = 14.dp,
-                                                            tint = if (docWorkerId != null) CN.accent else CN.secondary,
+                                                    if (docWorkerId != null) {
+                                                        WorkerAvatarIcon(
+                                                            prefs = prefs,
+                                                            size = 28.dp,
+                                                            workerId = docWorkerId,
                                                         )
+                                                    } else {
+                                                        Box(
+                                                            modifier = Modifier
+                                                                .size(28.dp)
+                                                                .clip(CircleShape)
+                                                                .background(CN.well),
+                                                            contentAlignment = Alignment.Center,
+                                                        ) {
+                                                            WorkerSilhouetteSvg(
+                                                                size = 15.dp,
+                                                                color = CN.secondary,
+                                                            )
+                                                        }
                                                     }
                                                     Text(
                                                         text = selectedWorkerLabel,
@@ -2467,10 +2801,27 @@ fun QrDataSyncModal(
                                                         verticalAlignment = Alignment.CenterVertically,
                                                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                                                     ) {
-                                                        IconThemChu(
-                                                            size = 14.dp,
-                                                            tint = if (docOwnerId != null) CN.accent else CN.secondary,
-                                                        )
+                                                        if (docOwnerId != null) {
+                                                            OwnerAvatarIcon(
+                                                                prefs = prefs,
+                                                                size = 26.dp,
+                                                                ownerId = docOwnerId,
+                                                            )
+                                                        } else {
+                                                            Box(
+                                                                modifier = Modifier
+                                                                    .size(26.dp)
+                                                                    .clip(CircleShape)
+                                                                    .background(CN.well),
+                                                                contentAlignment = Alignment.Center,
+                                                            ) {
+                                                                OwnerSilhouetteSvg(
+                                                                    size = 14.dp,
+                                                                    color = CN.secondary,
+                                                                    accentColor = CN.accent,
+                                                                )
+                                                            }
+                                                        }
                                                         Text(
                                                             text = selectedOwnerName,
                                                             color = if (docOwnerId != null) CN.ink else CN.tertiary,
@@ -2668,24 +3019,65 @@ fun QrDataSyncModal(
                                         }
                                     }
 
-                                    Row(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .height(48.dp)
-                                            .clip(RoundedCornerShape(999.dp))
-                                            .background(CN.accent)
-                                            .clickable { handleConfirmDocImport() },
-                                        horizontalArrangement = Arrangement.Center,
-                                        verticalAlignment = Alignment.CenterVertically,
+                                    Column(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        verticalArrangement = Arrangement.spacedBy(8.dp),
                                     ) {
-                                        QrCheckIcon(size = 18.dp, color = Color.White, strokeWidth = 2.8f)
-                                        Spacer(modifier = Modifier.width(8.dp))
-                                        Text(
-                                            text = t("sync_qr_doc_confirm_btn"),
-                                            color = Color.White,
-                                            fontSize = 14.5.sp,
-                                            fontWeight = FontWeight.ExtraBold,
-                                            fontFamily = CN.fontRounded,
+                                        Row(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .height(48.dp)
+                                                .clip(RoundedCornerShape(999.dp))
+                                                .background(CN.accent)
+                                                .clickable { handleConfirmDocImport() },
+                                            horizontalArrangement = Arrangement.Center,
+                                            verticalAlignment = Alignment.CenterVertically,
+                                        ) {
+                                            QrCheckIcon(size = 18.dp, color = Color.White, strokeWidth = 2.8f)
+                                            Spacer(modifier = Modifier.width(8.dp))
+                                            Text(
+                                                text = t("sync_qr_doc_confirm_btn"),
+                                                color = Color.White,
+                                                fontSize = 14.5.sp,
+                                                fontWeight = FontWeight.ExtraBold,
+                                                fontFamily = CN.fontRounded,
+                                            )
+                                        }
+
+                                        Row(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .height(46.dp)
+                                                .clip(RoundedCornerShape(999.dp))
+                                                .background(CN.well)
+                                                .border(1.dp, CN.hairline, RoundedCornerShape(999.dp))
+                                                .clickable { handleSaveDocForLater() },
+                                            horizontalArrangement = Arrangement.Center,
+                                            verticalAlignment = Alignment.CenterVertically,
+                                        ) {
+                                            CnDocSaveLaterIcon(
+                                                size = 18.dp,
+                                                color = CN.ink,
+                                                accentColor = CN.accent,
+                                            )
+                                            Spacer(modifier = Modifier.width(8.dp))
+                                            Text(
+                                                text = t("sync_qr_doc_save_later_btn"),
+                                                color = CN.ink,
+                                                fontSize = 14.sp,
+                                                fontWeight = FontWeight.ExtraBold,
+                                                fontFamily = CN.fontRounded,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis,
+                                            )
+                                        }
+                                    }
+
+                                    if (showDocFullImage) {
+                                        FullScreenScanImageDialog(
+                                            bitmap = docPreviewBitmap,
+                                            title = t("scan_preview_image_title"),
+                                            onClose = { showDocFullImage = false },
                                         )
                                     }
 
@@ -2745,6 +3137,8 @@ fun QrDataSyncModal(
                 notifyToast(t("scan_hist_date_deleted"), false)
             }
         },
+        onImportEntry = { entry -> handleImportFromHistory(entry) },
+        prefs = prefs,
     )
 
     DocPersonPickerDialog(
@@ -2769,6 +3163,7 @@ fun QrDataSyncModal(
             docWorkerUnrecognized = false
         },
         onClose = { showWorkerPickerDialog = false },
+        prefs = prefs,
     )
 
     DocPersonPickerDialog(
@@ -2790,5 +3185,6 @@ fun QrDataSyncModal(
             docOwnerName = created.name
         },
         onClose = { showOwnerPickerDialog = false },
+        prefs = prefs,
     )
 }

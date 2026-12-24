@@ -22,6 +22,11 @@ data class DocScanHistoryEntry(
     val totalKg: Double,
     val rawText: String,
     val workerRecognized: Boolean = true,
+    val workerId: Int? = null,
+    val ownerId: Int? = null,
+    val imported: Boolean = false,
+    val jobType: String? = null,
+    val calcType: String? = null,
 )
 
 object DocScanHistoryStore {
@@ -58,6 +63,19 @@ object DocScanHistoryStore {
                 val totalKg = roundKg(obj.optDouble("totalKg", 0.0))
                 val rawText = obj.optString("rawText")
                 val workerRecognized = obj.optBoolean("workerRecognized", workerName.isNotEmpty())
+                val workerId = if (obj.has("workerId") && !obj.isNull("workerId")) {
+                    obj.optInt("workerId").takeIf { it > 0 }
+                } else null
+                val ownerId = if (obj.has("ownerId") && !obj.isNull("ownerId")) {
+                    obj.optInt("ownerId").takeIf { it > 0 }
+                } else null
+                val imported = obj.optBoolean("imported", false)
+                val jobType = if (obj.has("jobType") && !obj.isNull("jobType")) {
+                    obj.optString("jobType").trim().takeIf { it.isNotEmpty() }
+                } else null
+                val calcType = if (obj.has("calcType") && !obj.isNull("calcType")) {
+                    obj.optString("calcType").trim().takeIf { it.isNotEmpty() }
+                } else null
                 val colsArr = obj.optJSONArray("columns")
                 val columns = mutableListOf<List<String>>()
                 if (colsArr != null) {
@@ -82,6 +100,11 @@ object DocScanHistoryStore {
                         totalKg = totalKg,
                         rawText = rawText,
                         workerRecognized = workerRecognized,
+                        workerId = workerId,
+                        ownerId = ownerId,
+                        imported = imported,
+                        jobType = jobType,
+                        calcType = calcType,
                     ),
                 )
             }
@@ -114,6 +137,11 @@ object DocScanHistoryStore {
                         put("totalKg", roundKg(e.totalKg))
                         put("rawText", e.rawText)
                         put("workerRecognized", e.workerRecognized)
+                        if (e.workerId != null) put("workerId", e.workerId) else put("workerId", JSONObject.NULL)
+                        if (e.ownerId != null) put("ownerId", e.ownerId) else put("ownerId", JSONObject.NULL)
+                        put("imported", e.imported)
+                        if (!e.jobType.isNullOrBlank()) put("jobType", e.jobType) else put("jobType", JSONObject.NULL)
+                        if (!e.calcType.isNullOrBlank()) put("calcType", e.calcType) else put("calcType", JSONObject.NULL)
                     },
                 )
             }
@@ -181,6 +209,11 @@ object DocScanHistoryStore {
         totalKg: Double,
         rawText: String,
         workerRecognized: Boolean,
+        workerId: Int? = null,
+        ownerId: Int? = null,
+        imported: Boolean = false,
+        jobType: String? = null,
+        calcType: String? = null,
     ): DocScanHistoryEntry = synchronized(lock) {
         val id = "scan_${System.currentTimeMillis()}_${UUID.randomUUID().toString().take(6)}"
         val imagePath = writeCompressedImage(context, id, bitmap)
@@ -195,6 +228,11 @@ object DocScanHistoryStore {
             totalKg = roundKg(totalKg),
             rawText = rawText,
             workerRecognized = workerRecognized,
+            workerId = workerId,
+            ownerId = ownerId,
+            imported = imported,
+            jobType = jobType,
+            calcType = calcType,
         )
         val list = loadLocked(context)
         list.add(0, entry)
@@ -215,6 +253,11 @@ object DocScanHistoryStore {
         ownerName: String,
         columns: List<List<String>>,
         totalKg: Double,
+        workerId: Int? = null,
+        ownerId: Int? = null,
+        imported: Boolean? = null,
+        jobType: String? = null,
+        calcType: String? = null,
     ): List<DocScanHistoryEntry> = synchronized(lock) {
         val list = loadLocked(context)
         val idx = list.indexOfFirst { it.id == entryId }
@@ -227,6 +270,36 @@ object DocScanHistoryStore {
                 columns = columns,
                 totalKg = roundKg(totalKg),
                 workerRecognized = workerName.trim().isNotEmpty(),
+                workerId = workerId ?: old.workerId,
+                ownerId = ownerId ?: old.ownerId,
+                imported = imported ?: old.imported,
+                jobType = jobType ?: old.jobType,
+                calcType = calcType ?: old.calcType,
+            )
+            saveLocked(context, list)
+        }
+        list
+    }
+
+    fun markImported(
+        context: Context,
+        entryId: String,
+        workerId: Int? = null,
+        ownerId: Int? = null,
+        workerName: String? = null,
+        ownerName: String? = null,
+    ): List<DocScanHistoryEntry> = synchronized(lock) {
+        val list = loadLocked(context)
+        val idx = list.indexOfFirst { it.id == entryId }
+        if (idx >= 0) {
+            val old = list[idx]
+            list[idx] = old.copy(
+                imported = true,
+                workerId = workerId ?: old.workerId,
+                ownerId = ownerId ?: old.ownerId,
+                workerName = workerName?.trim()?.ifEmpty { old.workerName } ?: old.workerName,
+                ownerName = ownerName?.trim()?.ifEmpty { old.ownerName } ?: old.ownerName,
+                workerRecognized = (workerName?.trim()?.isNotEmpty() == true) || old.workerRecognized,
             )
             saveLocked(context, list)
         }

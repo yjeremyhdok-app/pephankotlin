@@ -1,11 +1,13 @@
 package com.yjorimhdok.pephan.components
 
+import android.content.SharedPreferences
 import android.graphics.Bitmap
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -22,6 +24,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
@@ -33,6 +36,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -50,6 +54,8 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -62,9 +68,6 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.yjorimhdok.pephan.components.icons.IconLich
 import com.yjorimhdok.pephan.components.icons.IconLichSu
-import com.yjorimhdok.pephan.components.icons.IconNguoi
-import com.yjorimhdok.pephan.components.icons.IconThemChu
-import com.yjorimhdok.pephan.components.icons.IconThemNguoi
 import com.yjorimhdok.pephan.hooks.AppThemeMode
 import com.yjorimhdok.pephan.hooks.useT
 import com.yjorimhdok.pephan.hooks.useTheme
@@ -192,22 +195,23 @@ internal fun CnDocPlusIcon(size: Dp, color: Color, strokeWidth: Float = 2.4f) {
 
 @Composable
 internal fun CnDocSheetIcon(size: Dp, color: Color) {
-    val fill = color.copy(alpha = color.alpha * 0.14f)
+    val fill = color.copy(alpha = color.alpha * 0.16f)
+    val softLine = color.copy(alpha = color.alpha * 0.65f)
     Canvas(modifier = Modifier.size(size)) {
         scale(this.size.width / 24f, this.size.height / 24f, Offset.Zero) {
-            val st = Stroke(2.0f, cap = StrokeCap.Round, join = StrokeJoin.Round)
-            drawRoundRect(fill, Offset(4.5f, 3f), Size(15f, 18f), CornerRadius(3.4f, 3.4f))
-            drawRoundRect(color, Offset(4.5f, 3f), Size(15f, 18f), CornerRadius(3.4f, 3.4f), style = st)
-            drawLine(color, Offset(8.5f, 8.5f), Offset(15.5f, 8.5f), 2f, StrokeCap.Round)
-            drawLine(color, Offset(8.5f, 12.5f), Offset(15.5f, 12.5f), 2f, StrokeCap.Round)
-            drawLine(color, Offset(8.5f, 16.5f), Offset(12.5f, 16.5f), 2f, StrokeCap.Round)
+            val st = Stroke(2.05f, cap = StrokeCap.Round, join = StrokeJoin.Round)
+            drawRoundRect(fill, Offset(4.4f, 2.8f), Size(15.2f, 18.4f), CornerRadius(4.0f, 4.0f))
+            drawRoundRect(color, Offset(4.4f, 2.8f), Size(15.2f, 18.4f), CornerRadius(4.0f, 4.0f), style = st)
+            drawLine(color, Offset(8.4f, 8.6f), Offset(15.6f, 8.6f), 2.0f, StrokeCap.Round)
+            drawLine(softLine, Offset(8.4f, 12.6f), Offset(15.6f, 12.6f), 2.0f, StrokeCap.Round)
+            drawLine(softLine, Offset(8.4f, 16.4f), Offset(12.2f, 16.4f), 2.0f, StrokeCap.Round)
         }
     }
 }
 
 @Composable
 internal fun CnDocWarningIcon(size: Dp, color: Color) {
-    val fill = color.copy(alpha = color.alpha * 0.16f)
+    val fill = color.copy(alpha = color.alpha * 0.18f)
     Canvas(modifier = Modifier.size(size)) {
         scale(this.size.width / 24f, this.size.height / 24f, Offset.Zero) {
             val st = Stroke(2.1f, cap = StrokeCap.Round, join = StrokeJoin.Round)
@@ -223,8 +227,264 @@ internal fun CnDocWarningIcon(size: Dp, color: Color) {
             }
             drawPath(tri, fill)
             drawPath(tri, color, style = st)
-            drawLine(color, Offset(12f, 9.2f), Offset(12f, 13.8f), 2.1f, StrokeCap.Round)
-            drawCircle(color, 1.1f, Offset(12f, 17f))
+            drawLine(color, Offset(12f, 9.2f), Offset(12f, 13.7f), 2.2f, StrokeCap.Round)
+            drawCircle(color, 1.2f, Offset(12f, 16.9f))
+        }
+    }
+}
+
+@Composable
+internal fun CnDocImportIcon(size: Dp, color: Color) {
+    val fill = color.copy(alpha = color.alpha * 0.18f)
+    Canvas(modifier = Modifier.size(size)) {
+        scale(this.size.width / 24f, this.size.height / 24f, Offset.Zero) {
+            val st = Stroke(2.15f, cap = StrokeCap.Round, join = StrokeJoin.Round)
+            val trayFill = Path().apply {
+                moveTo(4f, 14.2f)
+                lineTo(20f, 14.2f)
+                lineTo(20f, 17.6f)
+                cubicTo(20f, 19.3f, 18.7f, 20.6f, 17f, 20.6f)
+                lineTo(7f, 20.6f)
+                cubicTo(5.3f, 20.6f, 4f, 19.3f, 4f, 17.6f)
+                close()
+            }
+            drawPath(trayFill, fill)
+            val trayStroke = Path().apply {
+                moveTo(4f, 14.2f)
+                lineTo(4f, 17.6f)
+                cubicTo(4f, 19.3f, 5.3f, 20.6f, 7f, 20.6f)
+                lineTo(17f, 20.6f)
+                cubicTo(18.7f, 20.6f, 20f, 19.3f, 20f, 17.6f)
+                lineTo(20f, 14.2f)
+            }
+            drawPath(trayStroke, color, style = st)
+            drawLine(color, Offset(12f, 3.6f), Offset(12f, 14.6f), 2.25f, StrokeCap.Round)
+            val head = Path().apply {
+                moveTo(7.4f, 10.2f)
+                lineTo(12f, 14.8f)
+                lineTo(16.6f, 10.2f)
+            }
+            drawPath(head, color, style = st)
+        }
+    }
+}
+
+@Composable
+internal fun CnDocSaveLaterIcon(size: Dp, color: Color, accentColor: Color = color) {
+    val fill = color.copy(alpha = color.alpha * 0.14f)
+    Canvas(modifier = Modifier.size(size)) {
+        scale(this.size.width / 24f, this.size.height / 24f, Offset.Zero) {
+            val st = Stroke(2.05f, cap = StrokeCap.Round, join = StrokeJoin.Round)
+            val bookmark = Path().apply {
+                moveTo(6.2f, 3.6f)
+                lineTo(13.8f, 3.6f)
+                cubicTo(15.2f, 3.6f, 16.4f, 4.8f, 16.4f, 6.2f)
+                lineTo(16.4f, 10.2f)
+                moveTo(16.4f, 19.6f)
+                lineTo(10.8f, 16.2f)
+                lineTo(5.2f, 19.8f)
+                lineTo(5.2f, 6.2f)
+                cubicTo(5.2f, 4.8f, 6.4f, 3.6f, 7.8f, 3.6f)
+            }
+            val bookmarkFill = Path().apply {
+                moveTo(5.2f, 6.2f)
+                cubicTo(5.2f, 4.8f, 6.4f, 3.6f, 7.8f, 3.6f)
+                lineTo(13.8f, 3.6f)
+                cubicTo(15.2f, 3.6f, 16.4f, 4.8f, 16.4f, 6.2f)
+                lineTo(16.4f, 19.6f)
+                lineTo(10.8f, 16.2f)
+                lineTo(5.2f, 19.8f)
+                close()
+            }
+            drawPath(bookmarkFill, fill)
+            drawPath(bookmark, color, style = st)
+            drawCircle(accentColor.copy(alpha = accentColor.alpha * 0.22f), 4.6f, Offset(17.2f, 16.4f))
+            drawCircle(accentColor, 4.6f, Offset(17.2f, 16.4f), style = Stroke(1.9f))
+            val hand = Path().apply {
+                moveTo(17.2f, 14.3f)
+                lineTo(17.2f, 16.6f)
+                lineTo(18.8f, 17.5f)
+            }
+            drawPath(hand, accentColor, style = Stroke(1.75f, cap = StrokeCap.Round, join = StrokeJoin.Round))
+        }
+    }
+}
+
+@Composable
+internal fun CnDocExpandIcon(size: Dp, color: Color) {
+    Canvas(modifier = Modifier.size(size)) {
+        scale(this.size.width / 24f, this.size.height / 24f, Offset.Zero) {
+            val st = Stroke(2.2f, cap = StrokeCap.Round, join = StrokeJoin.Round)
+            val p1 = Path().apply {
+                moveTo(14.5f, 4.5f)
+                lineTo(19.5f, 4.5f)
+                lineTo(19.5f, 9.5f)
+            }
+            val p2 = Path().apply {
+                moveTo(9.5f, 19.5f)
+                lineTo(4.5f, 19.5f)
+                lineTo(4.5f, 14.5f)
+            }
+            drawPath(p1, color, style = st)
+            drawPath(p2, color, style = st)
+            drawLine(color, Offset(19.2f, 4.8f), Offset(13.8f, 10.2f), 2.1f, StrokeCap.Round)
+            drawLine(color, Offset(4.8f, 19.2f), Offset(10.2f, 13.8f), 2.1f, StrokeCap.Round)
+        }
+    }
+}
+
+@Composable
+internal fun CnDocClockBadgeIcon(size: Dp, color: Color) {
+    val fill = color.copy(alpha = color.alpha * 0.16f)
+    Canvas(modifier = Modifier.size(size)) {
+        scale(this.size.width / 24f, this.size.height / 24f, Offset.Zero) {
+            drawCircle(fill, 9.2f, Offset(12f, 12f))
+            drawCircle(color, 9.2f, Offset(12f, 12f), style = Stroke(2.1f))
+            val hand = Path().apply {
+                moveTo(12f, 7.6f)
+                lineTo(12f, 12.2f)
+                lineTo(15.2f, 14.2f)
+            }
+            drawPath(hand, color, style = Stroke(2.1f, cap = StrokeCap.Round, join = StrokeJoin.Round))
+        }
+    }
+}
+
+@Composable
+internal fun CnDocSparkleIcon(size: Dp, color: Color) {
+    val fill = color.copy(alpha = color.alpha * 0.20f)
+    Canvas(modifier = Modifier.size(size)) {
+        scale(this.size.width / 24f, this.size.height / 24f, Offset.Zero) {
+            val star = Path().apply {
+                moveTo(12f, 3.2f)
+                cubicTo(12.6f, 8.2f, 15.8f, 11.4f, 20.8f, 12f)
+                cubicTo(15.8f, 12.6f, 12.6f, 15.8f, 12f, 20.8f)
+                cubicTo(11.4f, 15.8f, 8.2f, 12.6f, 3.2f, 12f)
+                cubicTo(8.2f, 11.4f, 11.4f, 8.2f, 12f, 3.2f)
+                close()
+            }
+            drawPath(star, fill)
+            drawPath(star, color, style = Stroke(1.9f, cap = StrokeCap.Round, join = StrokeJoin.Round))
+        }
+    }
+}
+
+@Composable
+internal fun CnDocImageIcon(size: Dp, color: Color) {
+    val fill = color.copy(alpha = color.alpha * 0.14f)
+    Canvas(modifier = Modifier.size(size)) {
+        scale(this.size.width / 24f, this.size.height / 24f, Offset.Zero) {
+            val st = Stroke(2.0f, cap = StrokeCap.Round, join = StrokeJoin.Round)
+            drawRoundRect(fill, Offset(3.2f, 3.6f), Size(17.6f, 16.8f), CornerRadius(4.2f, 4.2f))
+            drawRoundRect(color, Offset(3.2f, 3.6f), Size(17.6f, 16.8f), CornerRadius(4.2f, 4.2f), style = st)
+            drawCircle(color, 1.9f, Offset(8.6f, 8.8f))
+            val hill = Path().apply {
+                moveTo(4.2f, 17.6f)
+                lineTo(9.4f, 12.4f)
+                lineTo(13.2f, 16.0f)
+                lineTo(16.0f, 13.0f)
+                lineTo(20.0f, 17.4f)
+            }
+            drawPath(hill, color, style = st)
+        }
+    }
+}
+
+// ── Full-screen zoomable scanned image preview ──────────────────────────────
+
+@Composable
+fun FullScreenScanImageDialog(
+    bitmap: Bitmap?,
+    title: String,
+    onClose: () -> Unit,
+) {
+    if (bitmap == null) return
+    var scale by remember(bitmap) { mutableFloatStateOf(1f) }
+    var offsetX by remember(bitmap) { mutableFloatStateOf(0f) }
+    var offsetY by remember(bitmap) { mutableFloatStateOf(0f) }
+
+    Dialog(
+        onDismissRequest = onClose,
+        properties = DialogProperties(usePlatformDefaultWidth = false),
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(Color(0xF00F1114)),
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .pointerInput(bitmap) {
+                        detectTransformGestures { _, pan, zoom, _ ->
+                            val nextScale = (scale * zoom).coerceIn(1f, 4f)
+                            scale = nextScale
+                            if (nextScale > 1f) {
+                                offsetX += pan.x
+                                offsetY += pan.y
+                            } else {
+                                offsetX = 0f
+                                offsetY = 0f
+                            }
+                        }
+                    },
+                contentAlignment = Alignment.Center,
+            ) {
+                Image(
+                    bitmap = bitmap.asImageBitmap(),
+                    contentDescription = title,
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(16.dp)
+                        .graphicsLayer(
+                            scaleX = scale,
+                            scaleY = scale,
+                            translationX = offsetX,
+                            translationY = offsetY,
+                        ),
+                )
+            }
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .statusBarsPadding()
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Row(
+                    modifier = Modifier
+                        .clip(CircleShape)
+                        .background(Color.White.copy(alpha = 0.14f))
+                        .padding(horizontal = 14.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(7.dp),
+                ) {
+                    CnDocImageIcon(size = 16.dp, color = Color.White)
+                    Text(
+                        text = title,
+                        color = Color.White,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        fontFamily = CN.fontRounded,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+
+                Box(
+                    modifier = Modifier
+                        .size(40.dp)
+                        .clip(CircleShape)
+                        .background(Color.White.copy(alpha = 0.18f))
+                        .clickable(onClick = onClose),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    CnDocCloseIcon(size = 18.dp, color = Color.White, strokeWidth = 2.6f)
+                }
+            }
         }
     }
 }
@@ -471,6 +731,8 @@ fun DocScanHistoryDialog(
     onClose: () -> Unit,
     onDeleteEntry: (String) -> Unit,
     onDeleteDate: (String) -> Unit,
+    onImportEntry: ((DocScanHistoryEntry) -> Unit)? = null,
+    prefs: SharedPreferences? = null,
 ) {
     if (!open) return
 
@@ -478,6 +740,8 @@ fun DocScanHistoryDialog(
     val isDark = useTheme().theme == AppThemeMode.Dark
     val dangerBg = if (isDark) Color(0x29FF5A47) else Color(0xFFFFE6E2)
     val dangerFg = if (isDark) Color(0xFFFF7A6A) else Color(0xFFD13F20)
+    val okBg = if (isDark) Color(0x2922C55E) else Color(0xFFE7F7EE)
+    val okFg = if (isDark) Color(0xFF4ADE80) else Color(0xFF15803D)
 
     var selectedDate by remember(open) { mutableStateOf<String?>(null) }
     var selectedEntryId by remember(open) { mutableStateOf<String?>(null) }
@@ -667,7 +931,12 @@ fun DocScanHistoryDialog(
                     when {
                         // ── Level 3: Detail View (Full Image + AI Result) ──
                         selectedEntry != null -> {
-                            ScanEntryDetailView(entry = selectedEntry)
+                            ScanEntryDetailView(
+                                entry = selectedEntry,
+                                prefs = prefs,
+                                okBg = okBg,
+                                okFg = okFg,
+                            )
                         }
 
                         // ── Level 2: Scans on Selected Date ──
@@ -721,6 +990,21 @@ fun DocScanHistoryDialog(
                                                     fontFamily = CN.fontRounded,
                                                     style = androidx.compose.material3.LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
                                                 )
+                                                Box(
+                                                    modifier = Modifier
+                                                        .clip(CircleShape)
+                                                        .background(if (entry.imported) okBg else CN.accentSoft)
+                                                        .padding(horizontal = 6.dp, vertical = 2.dp),
+                                                ) {
+                                                    Text(
+                                                        text = if (entry.imported) t("scan_hist_status_imported") else t("scan_hist_status_pending"),
+                                                        color = if (entry.imported) okFg else CN.accent,
+                                                        fontSize = 9.5.sp,
+                                                        fontWeight = FontWeight.ExtraBold,
+                                                        fontFamily = CN.fontRounded,
+                                                        maxLines = 1,
+                                                    )
+                                                }
                                             }
                                             Text(
                                                 text = entry.workerName.ifBlank { t("scan_hist_unknown_worker") },
@@ -826,6 +1110,34 @@ fun DocScanHistoryDialog(
                         }
                     }
                 }
+
+                // Pinned bottom Import button when viewing a scanned entry
+                if (selectedEntry != null && onImportEntry != null) {
+                    Spacer(modifier = Modifier.height(12.dp))
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(48.dp)
+                            .clip(CircleShape)
+                            .background(if (selectedEntry.imported) CN.ink else CN.accent)
+                            .clickable { onImportEntry(selectedEntry) },
+                        horizontalArrangement = Arrangement.Center,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        CnDocImportIcon(
+                            size = 18.dp,
+                            color = if (selectedEntry.imported) CN.inkInverse else Color.White,
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = if (selectedEntry.imported) t("scan_hist_reimport_btn") else t("scan_hist_import_btn"),
+                            color = if (selectedEntry.imported) CN.inkInverse else Color.White,
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            fontFamily = CN.fontRounded,
+                        )
+                    }
+                }
             }
         }
     }
@@ -891,9 +1203,15 @@ private fun ScanHistoryEmptyBox(text: String) {
 }
 
 @Composable
-private fun ScanEntryDetailView(entry: DocScanHistoryEntry) {
+private fun ScanEntryDetailView(
+    entry: DocScanHistoryEntry,
+    prefs: SharedPreferences? = null,
+    okBg: Color = Color(0xFFE7F7EE),
+    okFg: Color = Color(0xFF15803D),
+) {
     val t = useT()
     var fullBmp by remember(entry.imagePath) { mutableStateOf<Bitmap?>(null) }
+    var showFullImage by remember(entry.imagePath) { mutableStateOf(false) }
 
     LaunchedEffect(entry.imagePath) {
         fullBmp = withContext(Dispatchers.IO) {
@@ -902,20 +1220,23 @@ private fun ScanEntryDetailView(entry: DocScanHistoryEntry) {
     }
 
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        // Scanned Image Preview
+        // Scanned Image Preview (tap to zoom full screen)
         Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = 160.dp, max = 300.dp)
                 .clip(RoundedCornerShape(24.dp))
-                .background(Color(0xFF15171C)),
+                .background(Color(0xFF15171C))
+                .then(
+                    if (fullBmp != null) Modifier.clickable { showFullImage = true } else Modifier,
+                ),
             contentAlignment = Alignment.Center,
         ) {
             val loaded = fullBmp
             if (loaded != null) {
                 Image(
                     bitmap = loaded.asImageBitmap(),
-                    contentDescription = null,
+                    contentDescription = t("scan_preview_image_title"),
                     contentScale = ContentScale.Fit,
                     modifier = Modifier
                         .fillMaxWidth()
@@ -924,13 +1245,32 @@ private fun ScanEntryDetailView(entry: DocScanHistoryEntry) {
                                 .coerceIn(0.65f, 1.85f),
                         ),
                 )
+                Row(
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .padding(10.dp)
+                        .clip(CircleShape)
+                        .background(Color(0xB815171C))
+                        .padding(horizontal = 10.dp, vertical = 5.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(5.dp),
+                ) {
+                    CnDocExpandIcon(size = 13.dp, color = Color.White)
+                    Text(
+                        text = t("scan_hist_tap_zoom_hint"),
+                        color = Color.White,
+                        fontSize = 10.5.sp,
+                        fontWeight = FontWeight.Bold,
+                        fontFamily = CN.fontRounded,
+                    )
+                }
             } else {
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(6.dp),
                     modifier = Modifier.padding(24.dp),
                 ) {
-                    CnDocSheetIcon(size = 30.dp, color = Color.White.copy(alpha = 0.65f))
+                    CnDocImageIcon(size = 30.dp, color = Color.White.copy(alpha = 0.65f))
                     Text(
                         text = t("scan_hist_no_image"),
                         color = Color.White.copy(alpha = 0.72f),
@@ -955,27 +1295,65 @@ private fun ScanEntryDetailView(entry: DocScanHistoryEntry) {
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(
-                    text = t("scan_hist_ai_result"),
-                    color = CN.ink,
-                    fontSize = 13.5.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    fontFamily = CN.fontRounded,
-                )
-                Box(
-                    modifier = Modifier
-                        .clip(CircleShape)
-                        .background(CN.accentSoft)
-                        .padding(horizontal = 10.dp, vertical = 4.dp),
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    modifier = Modifier.weight(1f),
                 ) {
+                    CnDocSparkleIcon(size = 15.dp, color = CN.accent)
                     Text(
-                        text = "${formatKgClean(entry.totalKg)} kg",
-                        color = CN.accent,
-                        fontSize = 12.sp,
+                        text = t("scan_hist_ai_result"),
+                        color = CN.ink,
+                        fontSize = 13.5.sp,
                         fontWeight = FontWeight.ExtraBold,
                         fontFamily = CN.fontRounded,
-                        style = androidx.compose.material3.LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                     )
+                }
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .clip(CircleShape)
+                            .background(if (entry.imported) okBg else CN.well)
+                            .padding(horizontal = 8.dp, vertical = 4.dp),
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        ) {
+                            if (entry.imported) {
+                                CnDocCheckIcon(size = 11.dp, color = okFg, strokeWidth = 2.8f)
+                            } else {
+                                CnDocClockBadgeIcon(size = 11.dp, color = CN.secondary)
+                            }
+                            Text(
+                                text = if (entry.imported) t("scan_hist_status_imported") else t("scan_hist_status_pending"),
+                                color = if (entry.imported) okFg else CN.secondary,
+                                fontSize = 10.5.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                fontFamily = CN.fontRounded,
+                            )
+                        }
+                    }
+                    Box(
+                        modifier = Modifier
+                            .clip(CircleShape)
+                            .background(CN.accentSoft)
+                            .padding(horizontal = 10.dp, vertical = 4.dp),
+                    ) {
+                        Text(
+                            text = "${formatKgClean(entry.totalKg)} kg",
+                            color = CN.accent,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            fontFamily = CN.fontRounded,
+                            style = androidx.compose.material3.LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
+                        )
+                    }
                 }
             }
 
@@ -986,11 +1364,41 @@ private fun ScanEntryDetailView(entry: DocScanHistoryEntry) {
                 ScanMetaChip(
                     label = t("worker_label"),
                     value = entry.workerName.ifBlank { t("scan_hist_unknown_worker") },
+                    leadingIcon = {
+                        if (prefs != null && entry.workerId != null) {
+                            WorkerAvatarIcon(prefs = prefs, size = 26.dp, workerId = entry.workerId)
+                        } else {
+                            Box(
+                                modifier = Modifier
+                                    .size(26.dp)
+                                    .clip(CircleShape)
+                                    .background(CN.ink),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                WorkerSilhouetteSvg(size = 14.dp, color = CN.inkInverse)
+                            }
+                        }
+                    },
                     modifier = Modifier.weight(1f),
                 )
                 ScanMetaChip(
                     label = t("garden_label"),
                     value = entry.ownerName.ifBlank { "—" },
+                    leadingIcon = {
+                        if (prefs != null && entry.ownerId != null) {
+                            OwnerAvatarIcon(prefs = prefs, size = 26.dp, ownerId = entry.ownerId)
+                        } else {
+                            Box(
+                                modifier = Modifier
+                                    .size(26.dp)
+                                    .clip(CircleShape)
+                                    .background(CN.well),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                OwnerSilhouetteSvg(size = 14.dp, color = CN.ink, accentColor = CN.accent)
+                            }
+                        }
+                    },
                     modifier = Modifier.weight(1f),
                 )
             }
@@ -998,7 +1406,26 @@ private fun ScanEntryDetailView(entry: DocScanHistoryEntry) {
             ScanMetaChip(
                 label = t("sync_qr_doc_date_label"),
                 value = formatScanDateDisplay(entry.date),
+                leadingIcon = {
+                    Box(
+                        modifier = Modifier
+                            .size(26.dp)
+                            .clip(CircleShape)
+                            .background(CN.accentSoft),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        IconLich(size = 14.dp, tint = CN.accent)
+                    }
+                },
                 modifier = Modifier.fillMaxWidth(),
+            )
+        }
+
+        if (showFullImage) {
+            FullScreenScanImageDialog(
+                bitmap = fullBmp,
+                title = t("scan_preview_image_title"),
+                onClose = { showFullImage = false },
             )
         }
 
@@ -1125,32 +1552,40 @@ private fun ScanMetaChip(
     label: String,
     value: String,
     modifier: Modifier = Modifier,
+    leadingIcon: (@Composable () -> Unit)? = null,
 ) {
-    Column(
+    Row(
         modifier = modifier
             .clip(RoundedCornerShape(16.dp))
             .background(CN.surface)
-            .padding(horizontal = 12.dp, vertical = 9.dp),
-        verticalArrangement = Arrangement.spacedBy(2.dp),
+            .padding(horizontal = 10.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Text(
-            text = label,
-            color = CN.tertiary,
-            fontSize = 10.5.sp,
-            fontWeight = FontWeight.Bold,
-            fontFamily = CN.fontRounded,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-        Text(
-            text = value,
-            color = CN.ink,
-            fontSize = 13.5.sp,
-            fontWeight = FontWeight.ExtraBold,
-            fontFamily = CN.fontRounded,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
+        if (leadingIcon != null) leadingIcon()
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(1.dp),
+        ) {
+            Text(
+                text = label,
+                color = CN.tertiary,
+                fontSize = 10.5.sp,
+                fontWeight = FontWeight.Bold,
+                fontFamily = CN.fontRounded,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                text = value,
+                color = CN.ink,
+                fontSize = 13.5.sp,
+                fontWeight = FontWeight.ExtraBold,
+                fontFamily = CN.fontRounded,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
     }
 }
 
@@ -1170,6 +1605,7 @@ fun DocPersonPickerDialog(
     onSelect: (id: Int, name: String) -> Unit,
     onCreateNew: (name: String) -> Unit,
     onClose: () -> Unit,
+    prefs: SharedPreferences? = null,
 ) {
     if (!open) return
 
@@ -1220,17 +1656,25 @@ fun DocPersonPickerDialog(
                         verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier.weight(1f),
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .size(36.dp)
-                                .clip(CircleShape)
-                                .background(CN.accentSoft),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            if (isOwner) {
-                                IconThemChu(size = 19.dp, tint = CN.accent)
-                            } else {
-                                IconNguoi(size = 19.dp, tint = CN.accent)
+                        if (isOwner) {
+                            Box(
+                                modifier = Modifier
+                                    .size(36.dp)
+                                    .clip(CircleShape)
+                                    .background(CN.well),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                OwnerSilhouetteSvg(size = 20.dp, color = CN.ink, accentColor = CN.accent)
+                            }
+                        } else {
+                            Box(
+                                modifier = Modifier
+                                    .size(36.dp)
+                                    .clip(CircleShape)
+                                    .background(CN.ink),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                WorkerSilhouetteSvg(size = 20.dp, color = CN.inkInverse)
                             }
                         }
                         Text(
@@ -1297,17 +1741,50 @@ fun DocPersonPickerDialog(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                             ) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(28.dp)
-                                        .clip(CircleShape)
-                                        .background(if (isSelected) Color.White.copy(alpha = 0.16f) else CN.well),
-                                    contentAlignment = Alignment.Center,
-                                ) {
-                                    if (isOwner) {
-                                        IconThemChu(size = 15.dp, tint = if (isSelected) CN.inkInverse else CN.secondary)
+                                if (isOwner) {
+                                    if (prefs != null) {
+                                        OwnerAvatarIcon(
+                                            prefs = prefs,
+                                            size = 28.dp,
+                                            onWell = isSelected,
+                                            ownerId = id,
+                                        )
                                     } else {
-                                        IconNguoi(size = 15.dp, tint = if (isSelected) CN.inkInverse else CN.secondary)
+                                        Box(
+                                            modifier = Modifier
+                                                .size(28.dp)
+                                                .clip(CircleShape)
+                                                .background(if (isSelected) CN.surface else CN.well),
+                                            contentAlignment = Alignment.Center,
+                                        ) {
+                                            OwnerSilhouetteSvg(
+                                                size = 15.dp,
+                                                color = CN.ink,
+                                                accentColor = CN.accent,
+                                            )
+                                        }
+                                    }
+                                } else {
+                                    if (prefs != null) {
+                                        WorkerAvatarIcon(
+                                            prefs = prefs,
+                                            size = 28.dp,
+                                            inverted = isSelected,
+                                            workerId = id,
+                                        )
+                                    } else {
+                                        Box(
+                                            modifier = Modifier
+                                                .size(28.dp)
+                                                .clip(CircleShape)
+                                                .background(if (isSelected) CN.surface else CN.ink),
+                                            contentAlignment = Alignment.Center,
+                                        ) {
+                                            WorkerSilhouetteSvg(
+                                                size = 15.dp,
+                                                color = if (isSelected) CN.ink else CN.inkInverse,
+                                            )
+                                        }
                                     }
                                 }
                                 Text(
@@ -1357,11 +1834,7 @@ fun DocPersonPickerDialog(
                                     .background(CN.accent),
                                 contentAlignment = Alignment.Center,
                             ) {
-                                if (isOwner) {
-                                    CnDocPlusIcon(size = 15.dp, color = Color.White, strokeWidth = 2.6f)
-                                } else {
-                                    IconThemNguoi(size = 15.dp, tint = Color.White)
-                                }
+                                CnDocPlusIcon(size = 15.dp, color = Color.White, strokeWidth = 2.6f)
                             }
                             Text(
                                 text = addNewLabel,
