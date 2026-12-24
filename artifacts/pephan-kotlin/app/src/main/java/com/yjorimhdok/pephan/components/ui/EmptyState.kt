@@ -99,18 +99,20 @@ fun EmptyState(
                 textAlign = TextAlign.Center,
             )
 
-            Spacer(Modifier.height(4.dp))
+            if (description.isNotBlank()) {
+                Spacer(Modifier.height(4.dp))
 
-            Text(
-                text = description,
-                color = CN.secondary,
-                fontFamily = CN.fontBody,
-                fontWeight = FontWeight.Medium,
-                fontSize = 13.5.sp,
-                lineHeight = 18.sp,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.widthIn(max = 260.dp),
-            )
+                Text(
+                    text = description,
+                    color = CN.secondary,
+                    fontFamily = CN.fontBody,
+                    fontWeight = FontWeight.Medium,
+                    fontSize = 13.5.sp,
+                    lineHeight = 18.sp,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.widthIn(max = 260.dp),
+                )
+            }
 
             if (action != null) {
                 Spacer(Modifier.height(20.dp))

@@ -1754,7 +1754,7 @@ private fun LamCongHistory(prefs: SharedPreferences) {
     }
 
     if (entries.isEmpty() && lamCong.periods.isEmpty()) {
-        EmptyState(variant = "records", title = t("no_data"), description = t("attendance_start_hint"))
+        EmptyState(variant = "records", title = t("no_data"), description = "")
         return
     }
 
@@ -2415,19 +2415,11 @@ private fun HistoryNoWorkerCard(isCustomJob: Boolean, t: (String) -> String) {
             Box(Modifier.size(64.dp).clip(CircleShape).background(CN.well), contentAlignment = Alignment.Center) {
                 IcoInbox(size = 32.dp, tint = CN.secondary)
             }
-            Spacer(Modifier.height(16.dp))
+            Spacer(Modifier.height(14.dp))
             Text(
-                if (isCustomJob) t("no_worker_title_khoan") else t("no_worker_title"),
+                t("no_data"),
                 fontFamily = CornerNookFonts.Rounded,
-                fontWeight = FontWeight.Black,
-                fontSize = 20.sp,
-                color = CN.ink,
-                textAlign = TextAlign.Center,
-            )
-            Spacer(Modifier.height(8.dp))
-            Text(
-                if (isCustomJob) t("no_worker_body_khoan") else t("no_worker_body"),
-                fontFamily = CornerNookFonts.Body,
+                fontWeight = FontWeight.SemiBold,
                 fontSize = 14.sp,
                 color = CN.secondary,
                 textAlign = TextAlign.Center,

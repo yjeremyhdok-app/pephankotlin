@@ -1254,54 +1254,55 @@ private fun HaiKhoanPage(
                     .background(CN.surface),
             ) {
                 // Card header row
-                val hdrLabelBandH = 22.dp
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                        .padding(horizontal = 12.dp, vertical = 12.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.Bottom,
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Row(
-                        verticalAlignment = Alignment.Bottom,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp),
-                        modifier = Modifier.weight(1f),
-                    ) {
-                        val badgeLabel = when {
-                            isCustomJob && calcType == "ho" -> t("calc_type_label_ho")
-                            isCustomJob && calcType == "bao" -> t("calc_type_label_bao")
-                            isCustomJob && calcType == "san_luong_kg" -> t("calc_type_label_sl_kg")
-                            isCustomJob && calcType == "sao_hecta" -> t("calc_type_label_sao")
-                            isCustomJob && calcType == "kg" -> t("calc_type_label_kg")
-                            else -> null
+                    // Left title / calc-type badge
+                    val badgeLabel = when {
+                        isCustomJob && calcType == "ho" -> t("calc_type_label_ho")
+                        isCustomJob && calcType == "bao" -> t("calc_type_label_bao")
+                        isCustomJob && calcType == "san_luong_kg" -> t("calc_type_label_sl_kg")
+                        isCustomJob && calcType == "sao_hecta" -> t("calc_type_label_sao")
+                        isCustomJob && calcType == "kg" -> t("calc_type_label_kg")
+                        else -> null
+                    }
+                    if (badgeLabel != null) {
+                        Box(
+                            modifier = Modifier
+                                .height(28.dp)
+                                .clip(CircleShape)
+                                .background(CN.well)
+                                .padding(horizontal = 8.dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(badgeLabel, color = CN.ink, fontSize = 11.5.sp, fontWeight = FontWeight.Bold, fontFamily = CN.fontRounded, maxLines = 1)
                         }
-                        if (badgeLabel != null) {
-                            Box(
-                                modifier = Modifier
-                                    .height(28.dp)
-                                    .clip(CircleShape)
-                                    .background(CN.well)
-                                    .padding(horizontal = 8.dp),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                Text(badgeLabel, color = CN.ink, fontSize = 11.5.sp, fontWeight = FontWeight.Bold, fontFamily = CN.fontRounded, maxLines = 1)
-                            }
-                        } else {
-                            Box(
-                                modifier = Modifier.height(28.dp),
-                                contentAlignment = Alignment.CenterStart,
-                            ) {
-                                Text(
-                                    text = t(if (isCustomJob) "kg_total_label_khoan" else "kg_total_label"),
-                                    color = CN.ink,
-                                    fontSize = 14.5.sp,
-                                    fontWeight = FontWeight.ExtraBold,
-                                    fontFamily = CN.fontRounded,
-                                    maxLines = 1,
-                                )
-                            }
+                    } else {
+                        Box(
+                            modifier = Modifier.height(28.dp),
+                            contentAlignment = Alignment.CenterStart,
+                        ) {
+                            Text(
+                                text = t(if (isCustomJob) "kg_total_label_khoan" else "kg_total_label"),
+                                color = CN.ink,
+                                fontSize = 14.5.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                fontFamily = CN.fontRounded,
+                                maxLines = 1,
+                            )
                         }
-                        if (!isCustomJob || calcType == "kg") {
+                    }
+
+                    // Middle audio & bag cluster
+                    if (!isCustomJob || calcType == "kg") {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(5.dp),
+                        ) {
                             Box(
                                 modifier = Modifier
                                     .height(28.dp)
@@ -1369,57 +1370,36 @@ private fun HaiKhoanPage(
                                     }
                                 }
                             }
-                            // Audio settings gear
-                            Column(
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.spacedBy(2.dp),
-                            ) {
+                            // Audio settings button (pulled close to read button, no top label)
+                            Box(modifier = Modifier.size(28.dp)) {
                                 Box(
                                     modifier = Modifier
-                                        .height(hdrLabelBandH)
-                                        .widthIn(max = 52.dp),
-                                    contentAlignment = Alignment.BottomCenter,
+                                        .fillMaxSize()
+                                        .clip(CircleShape)
+                                        .background(if (showTodayAudioSettings) CN.ink else CN.well)
+                                        .clickable { showTodayAudioSettings = !showTodayAudioSettings },
+                                    contentAlignment = Alignment.Center,
                                 ) {
-                                    Text(
-                                        text = t("hint_audio_settings"),
-                                        color = CN.secondary,
-                                        fontSize = 8.sp,
-                                        lineHeight = 9.sp,
-                                        fontWeight = FontWeight.Medium,
-                                        fontFamily = CN.fontBody,
-                                        textAlign = TextAlign.Center,
-                                        maxLines = 2,
-                                    )
+                                    IcoSliders(size = 14.dp, tint = if (showTodayAudioSettings) CN.inkInverse else CN.ink)
                                 }
-                                Box(modifier = Modifier.size(28.dp)) {
+                                if (!showTodayAudioSettings && abs(todaySpeechRate - SPEECH_RATE_DEFAULT) > 0.01) {
                                     Box(
                                         modifier = Modifier
-                                            .fillMaxSize()
+                                            .align(Alignment.TopEnd)
+                                            .size(8.dp)
                                             .clip(CircleShape)
-                                            .background(if (showTodayAudioSettings) CN.ink else CN.well)
-                                            .clickable { showTodayAudioSettings = !showTodayAudioSettings },
-                                        contentAlignment = Alignment.Center,
-                                    ) {
-                                        IcoSliders(size = 14.dp, tint = if (showTodayAudioSettings) CN.inkInverse else CN.ink)
-                                    }
-                                    if (!showTodayAudioSettings && abs(todaySpeechRate - SPEECH_RATE_DEFAULT) > 0.01) {
-                                        Box(
-                                            modifier = Modifier
-                                                .align(Alignment.TopEnd)
-                                                .size(8.dp)
-                                                .clip(CircleShape)
-                                                .background(CN.accent)
-                                                .border(1.5.dp, CN.surface, CircleShape),
-                                        )
-                                    }
+                                            .background(CN.accent)
+                                            .border(1.5.dp, CN.surface, CircleShape),
+                                    )
                                 }
                             }
                         }
                     }
 
+                    // Right columns badge + gear menu button (no top label)
                     Row(
-                        verticalAlignment = Alignment.Bottom,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(5.dp),
                     ) {
                         if (isCustomJob && calcType == null) {
                             Row(
@@ -1441,7 +1421,7 @@ private fun HaiKhoanPage(
                                     .height(28.dp)
                                     .clip(CircleShape)
                                     .background(CN.well)
-                                    .padding(horizontal = 6.dp),
+                                    .padding(horizontal = 7.dp),
                                 contentAlignment = Alignment.Center,
                             ) {
                                 Text(
@@ -1455,38 +1435,17 @@ private fun HaiKhoanPage(
                                 )
                             }
                         }
-                        Column(
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(2.dp),
-                        ) {
+                        Box {
                             Box(
                                 modifier = Modifier
-                                    .height(hdrLabelBandH)
-                                    .widthIn(max = 46.dp),
-                                contentAlignment = Alignment.BottomCenter,
+                                    .size(28.dp)
+                                    .clip(CircleShape)
+                                    .background(CN.well)
+                                    .clickable { showAdvMenu = true },
+                                contentAlignment = Alignment.Center,
                             ) {
-                                Text(
-                                    text = t("hint_reset"),
-                                    color = CN.secondary,
-                                    fontSize = 8.sp,
-                                    lineHeight = 9.sp,
-                                    fontWeight = FontWeight.Medium,
-                                    fontFamily = CN.fontBody,
-                                    textAlign = TextAlign.Center,
-                                    maxLines = 2,
-                                )
+                                IcoGear(size = 14.dp, tint = CN.ink)
                             }
-                            Box {
-                                Box(
-                                    modifier = Modifier
-                                        .size(28.dp)
-                                        .clip(CircleShape)
-                                        .background(CN.well)
-                                        .clickable { showAdvMenu = true },
-                                    contentAlignment = Alignment.Center,
-                                ) {
-                                    IcoGear(size = 14.dp, tint = CN.ink)
-                                }
                             DropdownMenu(
                                 expanded = showAdvMenu,
                                 onDismissRequest = { showAdvMenu = false },
@@ -1545,7 +1504,6 @@ private fun HaiKhoanPage(
                                     Text(t("erase_nums"), color = CN.accent, fontSize = 13.sp, fontWeight = FontWeight.Bold, fontFamily = CN.fontRounded)
                                 }
                             }
-                        }
                         }
                     }
                 }

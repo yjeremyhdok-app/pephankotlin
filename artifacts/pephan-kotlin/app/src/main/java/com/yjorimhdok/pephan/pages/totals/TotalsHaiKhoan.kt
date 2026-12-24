@@ -953,7 +953,7 @@ internal fun HaiKhoanTotals(
                 }
                 Spacer(modifier = Modifier.height(14.dp))
                 Text(
-                    text = "${t("warn_need_worker_hai")} & ${t("warn_need_garden")}",
+                    text = t("no_data"),
                     color = CN.secondary,
                     fontSize = 14.sp,
                     fontWeight = FontWeight.SemiBold,

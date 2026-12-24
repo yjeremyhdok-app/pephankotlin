@@ -21,7 +21,7 @@ internal object TranslationsEde {
         m["not_selected"] = "Ka ruah ôh"
         m["lc_worker_fallback"] = "Pô mă bruă"
         m["lc_owner_fallback"] = "Pô bruă"
-        m["no_data_totals"] = "Ka mâo kbrang čiăng kơ yap jih"
+        m["no_data_totals"] = "Ka mâo kbrang"
         m["n_workers_unit"] = "ačô mă"
         m["n_workers_other"] = "ačô mă mkăn"
 

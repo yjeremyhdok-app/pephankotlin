@@ -144,72 +144,64 @@ object SpeechReader {
     private fun isVoiceInstalled(voice: Voice): Boolean =
         voice.features?.contains(TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED) != true
 
-    private fun findPreferredMaleVoice(viVoices: List<Voice>): Pair<Voice, Boolean>? {
-        viVoices.firstOrNull { hasExplicitMaleTag(it) }?.let { return it to true }
-        // Google TTS Vietnamese: vi-vn-x-vie (Tiếng Việt 3) & vi-vn-x-gft (Tiếng Việt 5) are male.
-        // vi-vn-x-vic / vid / vif are female (previously vic & vie were swapped).
-        viVoices.firstOrNull { it.name.lowercase(Locale.US).contains("vi-vn-x-vie") }?.let { return it to true }
-        viVoices.firstOrNull { it.name.lowercase(Locale.US).contains("vie") }?.let { return it to true }
-        viVoices.firstOrNull { it.name.lowercase(Locale.US).contains("vi-vn-x-gft") }?.let { return it to false }
-        viVoices.firstOrNull { it.name.lowercase(Locale.US).contains("gft") }?.let { return it to false }
-        return null
+    private fun isGoogleFemaleHint(name: String): Boolean {
+        val n = name.lowercase(Locale.US)
+        return n.contains("vic") || n.contains("vid") || n.contains("vif")
     }
 
-    private fun findPreferredFemaleVoice(viVoices: List<Voice>): Voice? {
-        viVoices.firstOrNull { hasExplicitFemaleTag(it) }?.let { return it }
-        viVoices.firstOrNull { it.name.lowercase(Locale.US).contains("vi-vn-x-vic") }?.let { return it }
-        viVoices.firstOrNull { it.name.lowercase(Locale.US).contains("vi-vn-x-vid") }?.let { return it }
-        viVoices.firstOrNull { it.name.lowercase(Locale.US).contains("vi-vn-x-vif") }?.let { return it }
-        viVoices.firstOrNull {
-            val n = it.name.lowercase(Locale.US)
-            n.contains("vic") || n.contains("vid") || n.contains("vif")
-        }?.let { return it }
-        return null
-    }
+    private fun sortedInstalledViVoices(engine: TextToSpeech): List<Voice> =
+        engine.voices
+            ?.filter { v ->
+                val lang = v.locale?.language?.lowercase(Locale.US) ?: ""
+                lang == "vi" && isVoiceInstalled(v)
+            }
+            .orEmpty()
+            .sortedWith(
+                compareBy<Voice> { if (it.isNetworkConnectionRequired) 1 else 0 }
+                    .thenByDescending { it.quality },
+            )
+
+    private fun pickBaseFemaleVoice(viVoices: List<Voice>): Voice? =
+        viVoices.firstOrNull { hasExplicitFemaleTag(it) }
+            ?: viVoices.firstOrNull { isGoogleFemaleHint(it.name) }
+            ?: viVoices.firstOrNull()
 
     private fun applyVoiceGender(engine: TextToSpeech?, gender: SpeechVoiceGender) {
         if (engine == null) return
-        val fallbackPitch = if (gender == SpeechVoiceGender.Male) 0.72f else 1.0f
+        // Google TTS Vietnamese voice codes (vic/vid/vie/vif/gft) vary in gender across APK releases
+        // and rarely expose explicit gender metadata. Only skip pitch shifting when the engine
+        // explicitly reports a male gender tag; otherwise shift the stable default/female voice to
+        // 0.62f so Male ALWAYS sounds clearly masculine on every device.
         try {
-            val allVoices = engine.voices
-            val viVoices = allVoices
-                ?.filter { v ->
-                    val lang = v.locale?.language?.lowercase(Locale.US) ?: ""
-                    lang == "vi" && isVoiceInstalled(v)
-                }
-                .orEmpty()
-                .sortedWith(
-                    compareBy<Voice> { if (it.isNetworkConnectionRequired) 1 else 0 }
-                        .thenByDescending { it.quality },
-                )
+            val viVoices = sortedInstalledViVoices(engine)
 
             if (gender == SpeechVoiceGender.Male) {
-                val matched = findPreferredMaleVoice(viVoices)
-                if (matched != null) {
-                    val (voice, confirmedMale) = matched
-                    if (engine.setVoice(voice) == TextToSpeech.SUCCESS) {
-                        // Use slight lower pitch for gft in case an older TTS pack uses it as default female
-                        engine.setPitch(if (confirmedMale) 1.0f else 0.82f)
-                        return
-                    }
+                val explicitMale = viVoices.firstOrNull { hasExplicitMaleTag(it) }
+                if (explicitMale != null && engine.setVoice(explicitMale) == TextToSpeech.SUCCESS) {
+                    engine.setPitch(1.0f)
+                    return
                 }
-                // Fallback when device only has female/single Vietnamese voice installed
-                viVoices.firstOrNull()?.let { engine.setVoice(it) }
-                engine.setPitch(fallbackPitch)
+                val baseVoice = pickBaseFemaleVoice(viVoices)
+                if (baseVoice != null) {
+                    try {
+                        engine.setVoice(baseVoice)
+                    } catch (_: Throwable) {}
+                }
+                engine.setPitch(0.62f)
                 return
             }
 
             // Female (default)
-            val matchedFemale = findPreferredFemaleVoice(viVoices)
-            if (matchedFemale != null && engine.setVoice(matchedFemale) == TextToSpeech.SUCCESS) {
-                engine.setPitch(1.0f)
-                return
+            val baseVoice = pickBaseFemaleVoice(viVoices)
+            if (baseVoice != null) {
+                try {
+                    engine.setVoice(baseVoice)
+                } catch (_: Throwable) {}
             }
-            viVoices.firstOrNull()?.let { engine.setVoice(it) }
             engine.setPitch(1.0f)
         } catch (_: Throwable) {
             try {
-                engine.setPitch(fallbackPitch)
+                engine.setPitch(if (gender == SpeechVoiceGender.Male) 0.62f else 1.0f)
             } catch (_: Throwable) {}
         }
     }

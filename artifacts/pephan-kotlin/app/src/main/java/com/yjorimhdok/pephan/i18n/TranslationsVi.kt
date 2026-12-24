@@ -21,7 +21,7 @@ internal object TranslationsVi {
         m["not_selected"] = "Chưa chọn"
         m["lc_worker_fallback"] = "Người làm"
         m["lc_owner_fallback"] = "Chủ"
-        m["no_data_totals"] = "Chưa có dữ liệu để tính tổng."
+        m["no_data_totals"] = "Chưa có dữ liệu"
         m["n_workers_unit"] = "người làm"
         m["n_workers_other"] = "người làm khác"
 
@@ -255,7 +255,7 @@ internal object TranslationsVi {
         m["history_title_hai"] = "Lịch sử hái"
         m["history_title_khoan"] = "Lịch sử"
         m["history_title_lc"] = "Lịch sử làm việc"
-        m["no_data"] = "Chưa có dữ liệu nào"
+        m["no_data"] = "Chưa có dữ liệu"
         m["no_worker_title"] = "Chưa chọn tốp hái"
         m["no_worker_title_khoan"] = "Chưa chọn người làm"
         m["no_worker_body"] = "Vui lòng chọn tốp hái để xem lịch sử."
