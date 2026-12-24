@@ -98,6 +98,7 @@ import com.yjorimhdok.pephan.lib.getDayName
 import com.yjorimhdok.pephan.lib.getRecordCoopCount
 import com.yjorimhdok.pephan.lib.getRecordPrice
 import com.yjorimhdok.pephan.lib.getRecordTotalBags
+import com.yjorimhdok.pephan.lib.normalizeBagValue
 import com.yjorimhdok.pephan.lib.getSecondaryJob
 import com.yjorimhdok.pephan.theme.CN
 import kotlinx.coroutines.delay
@@ -189,6 +190,7 @@ internal fun HaiKhoanTotals(
         }
     }
     var readingRecordId by remember { mutableStateOf<Int?>(null) }
+    var isReadingAll by remember { mutableStateOf(false) }
     var activeSpeechToken by remember { mutableStateOf<String?>(null) }
     var stopSeqFn by remember { mutableStateOf<(() -> Unit)?>(null) }
 
@@ -206,6 +208,7 @@ internal fun HaiKhoanTotals(
             SpeechReader.stopSpeaking()
         }
         readingRecordId = null
+        isReadingAll = false
         activeSpeechToken = null
     }
 
@@ -248,50 +251,75 @@ internal fun HaiKhoanTotals(
         SpeechReader.speakSingle(context, prefs, phrase, speechRate, voiceGender)
     }
 
+    fun formatDateForSpeech(ymd: String): String {
+        val parts = ymd.take(10).split("-")
+        if (parts.size == 3) {
+            val y = parts[0].toIntOrNull()
+            val m = parts[1].toIntOrNull()
+            val d = parts[2].toIntOrNull()
+            if (y != null && m != null && d != null) {
+                return "Ngày $d tháng $m năm $y"
+            }
+        }
+        return "Ngày $ymd"
+    }
+
+    fun buildReconcileDaySpeechItems(r: LocalRecord, mode: String): List<SpeechSequenceItem> {
+        val viSpeech = AppTranslations.vi
+        val colWord = viSpeech["read_col_word"] ?: "Cột"
+        val totalWord = viSpeech["read_total_word"] ?: "Tổng"
+        val equalsWord = viSpeech["read_equals_word"] ?: "bằng"
+        val baoUnit = viSpeech["bao_unit"] ?: "bao"
+
+        val items = mutableListOf<SpeechSequenceItem>()
+        val recBags = getRecordTotalBags(r)
+        val dayKg = r.totalKg
+
+        // Always read the full date first
+        items.add(SpeechSequenceItem(formatDateForSpeech(r.date), "${r.id}-date", 280L))
+
+        if (mode == "kg") {
+            val colSums = r.columns.map { col -> col.sum() }
+            if (colSums.size > 1) {
+                colSums.forEachIndexed { i, s ->
+                    items.add(SpeechSequenceItem("$colWord ${i + 1}: ${formatNumberForSpeech(s)} kg", "${r.id}-kg-c$i", 220L))
+                }
+            }
+            items.add(SpeechSequenceItem("$totalWord ${formatNumberForSpeech(dayKg)} kg", "${r.id}-kg-total", 220L))
+            if (recBags > 0.0) {
+                items.add(SpeechSequenceItem("${formatNumberForSpeech(recBags)} $baoUnit", "${r.id}-bags", 160L))
+            }
+        } else {
+            r.columns.forEachIndexed { colIdx, col ->
+                val cells = col.filter { it != 0.0 }
+                if (cells.isEmpty()) return@forEachIndexed
+                val colSum = cells.sum()
+                val colBag = normalizeBagValue(r.colBags?.getOrNull(colIdx))
+                items.add(SpeechSequenceItem("$colWord ${colIdx + 1}", "${r.id}-c$colIdx-lbl", 180L))
+                cells.forEachIndexed { vi, v ->
+                    items.add(SpeechSequenceItem(formatNumberForSpeech(v), "${r.id}-c$colIdx-v$vi", 160L))
+                }
+                items.add(SpeechSequenceItem("$equalsWord ${formatNumberForSpeech(colSum)}", "${r.id}-c$colIdx-sum", 240L))
+                if (colBag > 0.0) {
+                    items.add(SpeechSequenceItem("${formatNumberForSpeech(colBag)} $baoUnit", "${r.id}-c$colIdx-bag", 180L))
+                }
+            }
+            items.add(SpeechSequenceItem("$totalWord ${formatNumberForSpeech(dayKg)} kg", "${r.id}-day-total", 220L))
+            if (recBags > 0.0) {
+                items.add(SpeechSequenceItem("${formatNumberForSpeech(recBags)} $baoUnit", "${r.id}-bags", 160L))
+            }
+        }
+        return items
+    }
+
     val handleToggleReadDay: (LocalRecord, String) -> Unit = { r, mode ->
-        if (readingRecordId == r.id) {
+        if (!isReadingAll && readingRecordId == r.id) {
             stopReconcileReading()
         } else {
             stopReconcileReading()
-            val viSpeech = AppTranslations.vi
-            val colWord = viSpeech["read_col_word"] ?: "Cột"
-            val totalWord = viSpeech["read_total_word"] ?: "Tổng"
-            val equalsWord = viSpeech["read_equals_word"] ?: "bằng"
-            val baoUnit = viSpeech["bao_unit"] ?: "bao"
-
-            val items = mutableListOf<SpeechSequenceItem>()
-            val recBags = getRecordTotalBags(r)
-            val dayKg = r.totalKg
-
-            if (mode == "kg") {
-                val colSums = r.columns.map { col -> col.sum() }
-                if (colSums.size > 1) {
-                    colSums.forEachIndexed { i, s ->
-                        items.add(SpeechSequenceItem("$colWord ${i + 1}: ${formatNumberForSpeech(s)} kg", "${r.id}-kg-c$i", 220L))
-                    }
-                }
-                items.add(SpeechSequenceItem("$totalWord ${formatNumberForSpeech(dayKg)} kg", "${r.id}-kg-total", 220L))
-                if (recBags > 0.0) {
-                    items.add(SpeechSequenceItem("${formatNumberForSpeech(recBags)} $baoUnit", "${r.id}-bags", 120L))
-                }
-            } else {
-                r.columns.forEachIndexed { colIdx, col ->
-                    val cells = col.filter { it != 0.0 }
-                    if (cells.isEmpty()) return@forEachIndexed
-                    val colSum = cells.sum()
-                    items.add(SpeechSequenceItem("$colWord ${colIdx + 1}", "${r.id}-c$colIdx-lbl", 180L))
-                    cells.forEachIndexed { vi, v ->
-                        items.add(SpeechSequenceItem(formatNumberForSpeech(v), "${r.id}-c$colIdx-v$vi", 160L))
-                    }
-                    items.add(SpeechSequenceItem("$equalsWord ${formatNumberForSpeech(colSum)}", "${r.id}-c$colIdx-sum", 260L))
-                }
-                items.add(SpeechSequenceItem("$totalWord ${formatNumberForSpeech(dayKg)} kg", "${r.id}-day-total", 220L))
-                if (recBags > 0.0) {
-                    items.add(SpeechSequenceItem("${formatNumberForSpeech(recBags)} $baoUnit", "${r.id}-bags", 120L))
-                }
-            }
-
+            val items = buildReconcileDaySpeechItems(r, mode)
             readingRecordId = r.id
+            isReadingAll = false
             stopSeqFn = SpeechReader.speakSequence(
                 context = context,
                 prefs = prefs,
@@ -302,6 +330,53 @@ internal fun HaiKhoanTotals(
                 onDone = {
                     stopSeqFn = null
                     readingRecordId = null
+                    isReadingAll = false
+                    activeSpeechToken = null
+                },
+            )
+        }
+    }
+
+    val handleToggleReadAll: (List<LocalRecord>, String) -> Unit = { list, mode ->
+        if (isReadingAll) {
+            stopReconcileReading()
+        } else if (list.isNotEmpty()) {
+            stopReconcileReading()
+            val viSpeech = AppTranslations.vi
+            val grandTotalWord = "Tổng cộng"
+            val baoUnit = viSpeech["bao_unit"] ?: "bao"
+
+            val items = mutableListOf<SpeechSequenceItem>()
+            list.forEach { r ->
+                items.addAll(buildReconcileDaySpeechItems(r, mode))
+            }
+            val allKg = list.sumOf { it.totalKg }
+            val allBags = list.sumOf { getRecordTotalBags(it) }
+            items.add(SpeechSequenceItem("$grandTotalWord ${formatNumberForSpeech(allKg)} kg", "grand-total", 260L))
+            if (allBags > 0.0) {
+                items.add(SpeechSequenceItem("${formatNumberForSpeech(allBags)} $baoUnit", "grand-total-bags", 160L))
+            }
+
+            isReadingAll = true
+            readingRecordId = list.first().id
+            stopSeqFn = SpeechReader.speakSequence(
+                context = context,
+                prefs = prefs,
+                items = items,
+                rate = speechRate,
+                gender = voiceGender,
+                onItem = { key, _ ->
+                    activeSpeechToken = key
+                    readingRecordId = if (key.startsWith("grand-total")) {
+                        null
+                    } else {
+                        key.substringBefore("-").toIntOrNull()
+                    }
+                },
+                onDone = {
+                    stopSeqFn = null
+                    readingRecordId = null
+                    isReadingAll = false
                     activeSpeechToken = null
                 },
             )
@@ -1749,8 +1824,10 @@ internal fun HaiKhoanTotals(
         onChangeVoiceGender = handleChangeVoiceGender,
         onTestSpeechRate = handleTestSpeechRate,
         readingRecordId = readingRecordId,
+        isReadingAll = isReadingAll,
         activeSpeechToken = activeSpeechToken,
         onToggleReadDay = handleToggleReadDay,
+        onToggleReadAll = handleToggleReadAll,
         onOpenQrScan = {
             stopReconcileReading()
             showAudioSettings = false

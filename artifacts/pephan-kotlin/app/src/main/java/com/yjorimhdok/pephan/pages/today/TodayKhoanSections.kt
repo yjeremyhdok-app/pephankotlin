@@ -1174,6 +1174,7 @@ fun TodayKgGridSection(
     onFocusedCellChange: (Pair<Int, Int>) -> Unit,
     onToggleIncome: () -> Unit,
     onDivideByChange: (Int?) -> Unit,
+    onSpeakDailyTotal: (() -> Unit)? = null,
     t: (String) -> String,
 ) {
     val computedColBags = remember(columns, colCellBags) { computeColBagsFromCells(columns, colCellBags) }
@@ -1583,19 +1584,55 @@ fun TodayKgGridSection(
     }
 
     // Daily Total Ink Summary Card
-    Column(
+    val isGrandTotalSpeaking = speakingCellKey == "grand-total"
+    Box(
         modifier = Modifier
             .fillMaxWidth()
             .padding(start = 16.dp, end = 16.dp, bottom = 12.dp)
             .then(
-                if (speakingCellKey == "grand-total") Modifier.border(2.5.dp, CN.accent, RoundedCornerShape(26.dp))
+                if (isGrandTotalSpeaking) Modifier.border(2.5.dp, CN.accent, RoundedCornerShape(26.dp))
                 else Modifier,
             )
             .clip(RoundedCornerShape(26.dp))
-            .background(CN.cardInkBg)
-            .padding(horizontal = 20.dp, vertical = 20.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
+            .background(CN.cardInkBg),
     ) {
+        if (onSpeakDailyTotal != null) {
+            val canSpeakTotal = dailyTotal > 0.0
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(top = 12.dp, end = 12.dp)
+                    .size(36.dp)
+                    .clip(CircleShape)
+                    .background(
+                        when {
+                            isGrandTotalSpeaking -> CN.accent
+                            canSpeakTotal -> Color.White.copy(alpha = 0.14f)
+                            else -> Color.White.copy(alpha = 0.06f)
+                        },
+                    )
+                    .then(
+                        if (canSpeakTotal) Modifier.clickable { onSpeakDailyTotal() } else Modifier,
+                    ),
+                contentAlignment = Alignment.Center,
+            ) {
+                IcoVolumeOn(
+                    size = 18.dp,
+                    tint = when {
+                        isGrandTotalSpeaking -> Color.White
+                        canSpeakTotal -> CN.cardInkFg
+                        else -> CN.cardInkMuted.copy(alpha = 0.45f)
+                    },
+                )
+            }
+        }
+
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp, vertical = 20.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
         Row(
             horizontalArrangement = Arrangement.spacedBy(16.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -1682,6 +1719,7 @@ fun TodayKgGridSection(
                     fontFamily = CN.fontRounded,
                 )
             }
+        }
         }
     }
 

@@ -1739,6 +1739,11 @@ private fun HaiKhoanPage(
                                 else showIncome = !showIncome
                             },
                             onDivideByChange = { divideBy = it },
+                            onSpeakDailyTotal = {
+                                if (dailyTotal > 0.0) {
+                                    speakValueNow("grand-total", dailyTotal)
+                                }
+                            },
                             t = t,
                         )
                     }

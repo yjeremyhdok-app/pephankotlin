@@ -102,8 +102,10 @@ internal fun TotalsHkReconcileSheet(
     onChangeVoiceGender: (SpeechVoiceGender) -> Unit = {},
     onTestSpeechRate: () -> Unit,
     readingRecordId: Int?,
+    isReadingAll: Boolean = false,
     activeSpeechToken: String?,
     onToggleReadDay: (LocalRecord, String) -> Unit,
+    onToggleReadAll: ((List<LocalRecord>, String) -> Unit)? = null,
     onOpenQrScan: () -> Unit,
     onOpenQrCode: () -> Unit,
     t: (String) -> String,
@@ -244,6 +246,35 @@ internal fun TotalsHkReconcileSheet(
                                 contentAlignment = Alignment.Center,
                             ) {
                                 TotalsQrCodeIcon(size = 16.dp, color = CN.ink, strokeWidth = 2.2f)
+                            }
+                            // Read-All speaker button (both tabs)
+                            if (onToggleReadAll != null) {
+                                val canReadAll = reconcileData.isNotEmpty()
+                                Box(
+                                    modifier = Modifier
+                                        .size(32.dp)
+                                        .clip(CircleShape)
+                                        .background(
+                                            when {
+                                                isReadingAll -> CN.accent
+                                                canReadAll -> CN.well
+                                                else -> CN.well.copy(alpha = 0.45f)
+                                            },
+                                        )
+                                        .then(
+                                            if (canReadAll) Modifier.clickable { onToggleReadAll(reconcileData, reconcileMode) } else Modifier,
+                                        ),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    if (isReadingAll) {
+                                        IcoStopSquare(size = 12.dp, tint = Color.White)
+                                    } else {
+                                        IcoVolumeOn(
+                                            size = 16.dp,
+                                            tint = if (canReadAll) CN.ink else CN.tertiary,
+                                        )
+                                    }
+                                }
                             }
                         }
                         Spacer(modifier = Modifier.width(8.dp))
@@ -638,9 +669,10 @@ internal fun TotalsHkReconcileSheet(
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.SpaceBetween,
                                 ) {
+                                    val dateActiveKg = activeSpeechToken == "${r.id}-date"
                                     Text(
                                         text = totalsFormatDateDmy(r.date),
-                                        color = CN.ink,
+                                        color = if (dateActiveKg) CN.accent else CN.ink,
                                         fontFamily = CN.fontRounded,
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 13.5.sp,
@@ -735,7 +767,11 @@ internal fun TotalsHkReconcileSheet(
                                     }
                                 }
                             }
-                            ReconcileTotalFooter(reconcileData = reconcileData, t = t)
+                            ReconcileTotalFooter(
+                                reconcileData = reconcileData,
+                                activeSpeechToken = activeSpeechToken,
+                                t = t,
+                            )
                         } else {
                             reconcileData.forEach { r ->
                                 val dayKg = r.totalKg
@@ -760,9 +796,10 @@ internal fun TotalsHkReconcileSheet(
                                         verticalAlignment = Alignment.CenterVertically,
                                         horizontalArrangement = Arrangement.SpaceBetween,
                                     ) {
+                                        val dateActiveCol = activeSpeechToken == "${r.id}-date"
                                         Text(
                                             text = totalsFormatDateDmy(r.date),
-                                            color = CN.ink,
+                                            color = if (dateActiveCol) CN.accent else CN.ink,
                                             fontFamily = CN.fontRounded,
                                             fontWeight = FontWeight.ExtraBold,
                                             fontSize = 13.5.sp,
@@ -898,16 +935,17 @@ internal fun TotalsHkReconcileSheet(
                                                         Text(text = "—", color = CN.tertiary, fontSize = 13.5.sp)
                                                     }
                                                     if (colBag > 0) {
+                                                        val colBagActive = activeSpeechToken == "${r.id}-c$colIdx-bag"
                                                         Box(
                                                             modifier = Modifier
                                                                 .padding(start = 4.dp)
                                                                 .clip(CircleShape)
-                                                                .background(CN.accentSoft)
+                                                                .background(if (colBagActive) CN.accent else CN.accentSoft)
                                                                 .padding(horizontal = 6.dp, vertical = 2.dp),
                                                         ) {
                                                             Text(
                                                                 text = "${formatBagCount(colBag)} ${t("bao_unit")}",
-                                                                color = CN.accent,
+                                                                color = if (colBagActive) Color.White else CN.accent,
                                                                 fontFamily = CN.fontRounded,
                                                                 fontWeight = FontWeight.ExtraBold,
                                                                 fontSize = 10.sp,
@@ -946,7 +984,11 @@ internal fun TotalsHkReconcileSheet(
                                 }
                             }
                             if (reconcileData.isNotEmpty()) {
-                                ReconcileTotalFooter(reconcileData = reconcileData, t = t)
+                                ReconcileTotalFooter(
+                                    reconcileData = reconcileData,
+                                    activeSpeechToken = activeSpeechToken,
+                                    t = t,
+                                )
                             }
                         }
                     }
@@ -991,15 +1033,23 @@ private fun ReconcileEmptyBox(message: String) {
 @Composable
 private fun ReconcileTotalFooter(
     reconcileData: List<LocalRecord>,
+    activeSpeechToken: String? = null,
     t: (String) -> String,
 ) {
     val totalKg = reconcileData.sumOf { it.totalKg }
     val totalBags = reconcileData.sumOf { getRecordTotalBags(it) }
+    val isTotalKgActive = activeSpeechToken == "grand-total"
+    val isTotalBagsActive = activeSpeechToken == "grand-total-bags"
+    val isAnyActive = isTotalKgActive || isTotalBagsActive
     val tabularStyle = androidx.compose.ui.text.TextStyle(fontFeatureSettings = "tnum")
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .padding(top = 4.dp)
+            .then(
+                if (isAnyActive) Modifier.border(2.dp, CN.accent, RoundedCornerShape(22.dp))
+                else Modifier,
+            )
             .clip(RoundedCornerShape(22.dp))
             .background(CN.cardInkBg)
             .padding(horizontal = 16.dp, vertical = 14.dp),
@@ -1008,7 +1058,7 @@ private fun ReconcileTotalFooter(
     ) {
         Text(
             text = t("reconcile_total"),
-            color = CN.cardInkMuted,
+            color = if (isTotalKgActive) CN.accent else CN.cardInkMuted,
             fontFamily = CN.fontRounded,
             fontWeight = FontWeight.SemiBold,
             fontSize = 13.5.sp,
@@ -1016,7 +1066,7 @@ private fun ReconcileTotalFooter(
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
                 text = "${totalsFormatNumCompact(totalKg)} kg",
-                color = CN.cardInkFg,
+                color = if (isTotalKgActive) CN.accent else CN.cardInkFg,
                 fontFamily = CN.fontRounded,
                 fontWeight = FontWeight.ExtraBold,
                 fontSize = 16.5.sp,
@@ -1025,7 +1075,7 @@ private fun ReconcileTotalFooter(
             if (totalBags > 0) {
                 Text(
                     text = " · ${formatBagCount(totalBags)} ${t("bao_unit")}",
-                    color = CN.accent,
+                    color = if (isTotalBagsActive) Color.White else CN.accent,
                     fontFamily = CN.fontRounded,
                     fontWeight = FontWeight.ExtraBold,
                     fontSize = 16.5.sp,
