@@ -159,18 +159,21 @@ fun SplashScreen(onDone: () -> Unit) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(CN.canvas)
-                .padding(horizontal = 24.dp), // px-6
+                .background(CN.canvas),
             contentAlignment = Alignment.Center,
         ) {
+            SeasonalOverlay(isSplash = true)
+
             // Logo block
             Column(
-                modifier = Modifier.graphicsLayer {
-                    alpha = blockAlpha.value
-                    scaleX = blockScale.value
-                    scaleY = blockScale.value
-                    translationY = blockOffsetY.value.dp.toPx()
-                },
+                modifier = Modifier
+                    .padding(horizontal = 24.dp)
+                    .graphicsLayer {
+                        alpha = blockAlpha.value
+                        scaleX = blockScale.value
+                        scaleY = blockScale.value
+                        translationY = blockOffsetY.value.dp.toPx()
+                    },
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(20.dp), // gap-5
             ) {

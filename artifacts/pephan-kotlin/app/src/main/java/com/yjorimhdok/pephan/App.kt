@@ -38,6 +38,7 @@ import com.yjorimhdok.pephan.components.CameraQrScannerPreview
 import com.yjorimhdok.pephan.components.DrivePromptDialog
 import com.yjorimhdok.pephan.components.IntroScreen
 import com.yjorimhdok.pephan.components.QrDataSyncModal
+import com.yjorimhdok.pephan.components.SeasonalOverlay
 import com.yjorimhdok.pephan.components.SplashScreen
 import com.yjorimhdok.pephan.components.generateQrBitmap
 import com.yjorimhdok.pephan.components.rememberDocImagePicker
@@ -116,25 +117,28 @@ fun PephanApp(
                 if (!splashDone) {
                     SplashScreen(onDone = { splashDone = true })
                 } else {
-                    PephanRouter(
-                        prefs = prefs,
-                        sound = sound,
-                        driveSyncManager = driveSyncManager,
-                        autoFileBackupManager = autoFileBackupManager,
-                        onCreateAutoBackupFile = onCreateAutoBackupFile,
-                        onLinkExistingAutoBackupFile = onLinkExistingAutoBackupFile,
-                        onPickProfileAvatar = onPickProfileAvatar,
-                        onPickWorkerAvatar = onPickWorkerAvatar,
-                        onPickOwnerAvatar = onPickOwnerAvatar,
-                        onPickBackupFile = onPickBackupFile,
-                        onPickScanImage = onPickScanImage,
-                        onScanWithAi = onScanWithAi,
-                        onCheckOnline = onCheckOnline,
-                        onToast = onToast,
-                        onSignInWithGoogle = onSignInWithGoogle,
-                        onEnterGuestMode = onEnterGuestMode,
-                        onLaunchDriveRecovery = onLaunchDriveRecovery,
-                    )
+                    Box(modifier = Modifier.fillMaxSize()) {
+                        PephanRouter(
+                            prefs = prefs,
+                            sound = sound,
+                            driveSyncManager = driveSyncManager,
+                            autoFileBackupManager = autoFileBackupManager,
+                            onCreateAutoBackupFile = onCreateAutoBackupFile,
+                            onLinkExistingAutoBackupFile = onLinkExistingAutoBackupFile,
+                            onPickProfileAvatar = onPickProfileAvatar,
+                            onPickWorkerAvatar = onPickWorkerAvatar,
+                            onPickOwnerAvatar = onPickOwnerAvatar,
+                            onPickBackupFile = onPickBackupFile,
+                            onPickScanImage = onPickScanImage,
+                            onScanWithAi = onScanWithAi,
+                            onCheckOnline = onCheckOnline,
+                            onToast = onToast,
+                            onSignInWithGoogle = onSignInWithGoogle,
+                            onEnterGuestMode = onEnterGuestMode,
+                            onLaunchDriveRecovery = onLaunchDriveRecovery,
+                        )
+                        SeasonalOverlay(isSplash = false)
+                    }
                 }
             }
             PrintPreviewHost()

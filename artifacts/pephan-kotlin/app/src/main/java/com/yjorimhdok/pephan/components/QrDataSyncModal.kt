@@ -1962,6 +1962,28 @@ fun QrDataSyncModal(
             }
         },
         onImportEntry = { entry -> handleImportFromHistory(entry) },
+        onUpdateEntry = { updatedEntry ->
+            scanHistoryEntries = scanHistoryEntries.map { if (it.id == updatedEntry.id) updatedEntry else it }
+            scope.launch {
+                val persisted = withContext(Dispatchers.IO) {
+                    DocScanHistoryStore.updateEntry(
+                        context = context,
+                        entryId = updatedEntry.id,
+                        date = updatedEntry.date,
+                        workerName = updatedEntry.workerName,
+                        ownerName = updatedEntry.ownerName,
+                        columns = updatedEntry.columns,
+                        totalKg = updatedEntry.totalKg,
+                        workerId = updatedEntry.workerId,
+                        ownerId = updatedEntry.ownerId,
+                        imported = updatedEntry.imported,
+                        jobType = updatedEntry.jobType,
+                        calcType = updatedEntry.calcType,
+                    )
+                }
+                scanHistoryEntries = persisted
+            }
+        },
         prefs = prefs,
     )
 

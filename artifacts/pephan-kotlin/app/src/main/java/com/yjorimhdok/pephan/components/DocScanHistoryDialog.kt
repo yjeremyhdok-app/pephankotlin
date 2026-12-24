@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -31,6 +32,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -59,6 +61,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -77,6 +80,7 @@ import com.yjorimhdok.pephan.lib.DocScanHistoryStore
 import com.yjorimhdok.pephan.lib.roundKg
 import com.yjorimhdok.pephan.theme.CN
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -732,6 +736,7 @@ fun DocScanHistoryDialog(
     onDeleteEntry: (String) -> Unit,
     onDeleteDate: (String) -> Unit,
     onImportEntry: ((DocScanHistoryEntry) -> Unit)? = null,
+    onUpdateEntry: ((DocScanHistoryEntry) -> Unit)? = null,
     prefs: SharedPreferences? = null,
 ) {
     if (!open) return
@@ -758,6 +763,44 @@ fun DocScanHistoryDialog(
         selectedEntryId?.let { id -> entries.find { it.id == id } }
     }
 
+    // Editable columns buffer for the currently opened entry
+    var editedColumns by remember(selectedEntryId) {
+        mutableStateOf(
+            selectedEntry?.columns
+                ?.takeIf { it.isNotEmpty() }
+                ?: listOf(List(DOC_ROWS_PER_COL) { "" }),
+        )
+    }
+    LaunchedEffect(selectedEntry?.id, selectedEntry?.columns) {
+        val e = selectedEntry ?: return@LaunchedEffect
+        val incoming = e.columns.takeIf { it.isNotEmpty() } ?: listOf(List(DOC_ROWS_PER_COL) { "" })
+        if (editedColumns.isEmpty()) {
+            editedColumns = incoming
+        }
+    }
+    val editedTotalKg = remember(editedColumns) {
+        roundKg(
+            editedColumns.sumOf { col ->
+                col.sumOf { cell ->
+                    val n = cell.replace(",", ".").toDoubleOrNull()
+                    if (n != null && n.isFinite() && n > 0.0) n else 0.0
+                }
+            },
+        )
+    }
+    val effectiveSelectedEntry = remember(selectedEntry, editedColumns, editedTotalKg) {
+        selectedEntry?.copy(columns = editedColumns, totalKg = editedTotalKg)
+    }
+
+    // Debounced auto-save whenever user edits any cell in the detail view
+    LaunchedEffect(selectedEntryId, editedColumns, editedTotalKg) {
+        val base = selectedEntry ?: return@LaunchedEffect
+        if (onUpdateEntry == null) return@LaunchedEffect
+        if (base.columns == editedColumns && base.totalKg == editedTotalKg) return@LaunchedEffect
+        delay(300)
+        onUpdateEntry(base.copy(columns = editedColumns, totalKg = editedTotalKg))
+    }
+
     val dateEntries = remember(entries, selectedDate) {
         val d = selectedDate ?: return@remember emptyList()
         entries.filter { it.date == d }.sortedByDescending { it.createdAtMs }
@@ -773,8 +816,21 @@ fun DocScanHistoryDialog(
         }
     }
 
+    val flushPendingEdit: () -> Unit = {
+        val base = selectedEntry
+        val latest = effectiveSelectedEntry
+        if (base != null && latest != null && onUpdateEntry != null) {
+            if (base.columns != latest.columns || base.totalKg != latest.totalKg) {
+                onUpdateEntry(latest)
+            }
+        }
+    }
+
     Dialog(
-        onDismissRequest = onClose,
+        onDismissRequest = {
+            flushPendingEdit()
+            onClose()
+        },
         properties = DialogProperties(usePlatformDefaultWidth = false),
     ) {
         BoxWithConstraints(
@@ -784,7 +840,10 @@ fun DocScanHistoryDialog(
                 .clickable(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null,
-                    onClick = onClose,
+                    onClick = {
+                        flushPendingEdit()
+                        onClose()
+                    },
                 ),
             contentAlignment = Alignment.BottomCenter,
         ) {
@@ -803,6 +862,7 @@ fun DocScanHistoryDialog(
                         onClick = {},
                     )
                     .navigationBarsPadding()
+                    .imePadding()
                     .padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 20.dp),
             ) {
                 // Drag handle
@@ -841,6 +901,7 @@ fun DocScanHistoryDialog(
                                     .background(CN.well)
                                     .clickable {
                                         if (selectedEntry != null) {
+                                            flushPendingEdit()
                                             selectedEntryId = null
                                         } else {
                                             selectedDate = null
@@ -912,7 +973,10 @@ fun DocScanHistoryDialog(
                                 .size(36.dp)
                                 .clip(CircleShape)
                                 .background(CN.well)
-                                .clickable(onClick = onClose),
+                                .clickable {
+                                    flushPendingEdit()
+                                    onClose()
+                                },
                             contentAlignment = Alignment.Center,
                         ) {
                             CnDocCloseIcon(size = 16.dp, color = CN.ink)
@@ -932,7 +996,10 @@ fun DocScanHistoryDialog(
                         // ── Level 3: Detail View (Full Image + AI Result) ──
                         selectedEntry != null -> {
                             ScanEntryDetailView(
-                                entry = selectedEntry,
+                                entry = effectiveSelectedEntry ?: selectedEntry,
+                                columns = editedColumns,
+                                totalKg = editedTotalKg,
+                                onColumnsChange = { nextCols -> editedColumns = nextCols },
                                 prefs = prefs,
                                 okBg = okBg,
                                 okFg = okFg,
@@ -1120,7 +1187,11 @@ fun DocScanHistoryDialog(
                             .height(48.dp)
                             .clip(CircleShape)
                             .background(if (selectedEntry.imported) CN.ink else CN.accent)
-                            .clickable { onImportEntry(selectedEntry) },
+                            .clickable {
+                                val latest = effectiveSelectedEntry ?: selectedEntry
+                                onUpdateEntry?.invoke(latest)
+                                onImportEntry(latest)
+                            },
                         horizontalArrangement = Arrangement.Center,
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
@@ -1205,6 +1276,9 @@ private fun ScanHistoryEmptyBox(text: String) {
 @Composable
 private fun ScanEntryDetailView(
     entry: DocScanHistoryEntry,
+    columns: List<List<String>>,
+    totalKg: Double,
+    onColumnsChange: (List<List<String>>) -> Unit,
     prefs: SharedPreferences? = null,
     okBg: Color = Color(0xFFE7F7EE),
     okFg: Color = Color(0xFF15803D),
@@ -1285,7 +1359,7 @@ private fun ScanEntryDetailView(
                             .padding(horizontal = 10.dp, vertical = 4.dp),
                     ) {
                         Text(
-                            text = "${formatKgClean(entry.totalKg)} kg",
+                            text = "${formatKgClean(totalKg)} kg",
                             color = CN.accent,
                             fontSize = 12.sp,
                             fontWeight = FontWeight.ExtraBold,
@@ -1429,15 +1503,19 @@ private fun ScanEntryDetailView(
             }
         }
 
-        // Columns Grid Breakdown
-        if (entry.columns.isNotEmpty()) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(22.dp))
-                    .background(CN.canvas)
-                    .padding(14.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+        // Editable Columns Grid Breakdown
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(22.dp))
+                .background(CN.canvas)
+                .padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
                     text = t("sync_qr_doc_grid_title"),
@@ -1448,24 +1526,53 @@ private fun ScanEntryDetailView(
                 )
                 Row(
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        .height(28.dp)
+                        .clip(RoundedCornerShape(999.dp))
+                        .background(CN.surface)
+                        .clickable {
+                            onColumnsChange(columns + listOf(List(DOC_ROWS_PER_COL) { "" }))
+                        }
+                        .padding(horizontal = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
-                    entry.columns.forEachIndexed { ci, col ->
-                        val colSum = roundKg(
-                            col.sumOf { cell ->
-                                val n = cell.replace(",", ".").toDoubleOrNull()
-                                if (n != null && n.isFinite() && n > 0.0) n else 0.0
-                            },
-                        )
-                        Column(
+                    CnDocPlusIcon(size = 12.dp, color = CN.ink)
+                    Text(
+                        text = t("sync_qr_doc_add_col"),
+                        color = CN.ink,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        fontFamily = CN.fontRounded,
+                    )
+                }
+            }
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                columns.forEachIndexed { ci, col ->
+                    val colSum = roundKg(
+                        col.sumOf { cell ->
+                            val n = cell.replace(",", ".").toDoubleOrNull()
+                            if (n != null && n.isFinite() && n > 0.0) n else 0.0
+                        },
+                    )
+                    Column(
+                        modifier = Modifier
+                            .width(84.dp)
+                            .clip(RoundedCornerShape(18.dp))
+                            .background(CN.well)
+                            .padding(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(5.dp),
+                    ) {
+                        Row(
                             modifier = Modifier
-                                .width(76.dp)
-                                .clip(RoundedCornerShape(18.dp))
-                                .background(CN.well)
-                                .padding(8.dp),
-                            verticalArrangement = Arrangement.spacedBy(5.dp),
+                                .fillMaxWidth()
+                                .padding(horizontal = 2.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Text(
                                 text = "C${ci + 1}",
@@ -1473,40 +1580,82 @@ private fun ScanEntryDetailView(
                                 fontSize = 10.5.sp,
                                 fontWeight = FontWeight.ExtraBold,
                                 fontFamily = CN.fontRounded,
-                                textAlign = TextAlign.Center,
-                                modifier = Modifier.fillMaxWidth(),
                             )
-                            for (ri in 0 until DOC_ROWS_PER_COL) {
-                                val v = col.getOrNull(ri).orEmpty()
+                            if (columns.size > 1) {
                                 Box(
                                     modifier = Modifier
-                                        .fillMaxWidth()
-                                        .height(30.dp)
-                                        .clip(RoundedCornerShape(10.dp))
-                                        .background(CN.surface),
+                                        .size(18.dp)
+                                        .clip(CircleShape)
+                                        .clickable {
+                                            onColumnsChange(columns.filterIndexed { i, _ -> i != ci })
+                                        },
                                     contentAlignment = Alignment.Center,
                                 ) {
-                                    Text(
-                                        text = v.ifEmpty { "—" },
-                                        color = if (v.isNotEmpty()) CN.ink else CN.tertiary,
-                                        fontSize = 13.sp,
-                                        fontWeight = FontWeight.ExtraBold,
-                                        fontFamily = CN.fontRounded,
-                                        style = androidx.compose.material3.LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
-                                    )
+                                    CnDocTrashIcon(size = 12.dp, color = CN.secondary)
                                 }
                             }
-                            Text(
-                                text = "${formatKgClean(colSum)} kg",
-                                color = CN.ink,
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.Black,
-                                fontFamily = CN.fontRounded,
-                                textAlign = TextAlign.Center,
-                                style = androidx.compose.material3.LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
-                                modifier = Modifier.fillMaxWidth(),
-                            )
                         }
+                        for (ri in 0 until DOC_ROWS_PER_COL) {
+                            val cellVal = col.getOrNull(ri).orEmpty()
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(34.dp)
+                                    .clip(RoundedCornerShape(11.dp))
+                                    .background(CN.surface),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                BasicTextField(
+                                    value = cellVal,
+                                    onValueChange = { raw ->
+                                        val sanitized = raw.replace(Regex("[^0-9.,]"), "")
+                                        onColumnsChange(
+                                            columns.mapIndexed { idx, c ->
+                                                if (idx == ci) {
+                                                    val padded = if (c.size >= DOC_ROWS_PER_COL) c else c + List(DOC_ROWS_PER_COL - c.size) { "" }
+                                                    padded.mapIndexed { rIdx, v -> if (rIdx == ri) sanitized else v }
+                                                } else c
+                                            },
+                                        )
+                                    },
+                                    singleLine = true,
+                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                                    textStyle = TextStyle(
+                                        color = CN.ink,
+                                        fontSize = 14.sp,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        fontFamily = CN.fontRounded,
+                                        textAlign = TextAlign.Center,
+                                        fontFeatureSettings = "tnum",
+                                    ),
+                                    cursorBrush = SolidColor(CN.accent),
+                                    modifier = Modifier.fillMaxWidth(),
+                                    decorationBox = { inner ->
+                                        Box(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            contentAlignment = Alignment.Center,
+                                        ) {
+                                            if (cellVal.isEmpty()) {
+                                                Text("—", color = CN.tertiary, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                                            }
+                                            inner()
+                                        }
+                                    },
+                                )
+                            }
+                        }
+                        Text(
+                            text = "${formatKgClean(colSum)} kg",
+                            color = CN.ink,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Black,
+                            fontFamily = CN.fontRounded,
+                            textAlign = TextAlign.Center,
+                            style = androidx.compose.material3.LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(top = 1.dp),
+                        )
                     }
                 }
             }
