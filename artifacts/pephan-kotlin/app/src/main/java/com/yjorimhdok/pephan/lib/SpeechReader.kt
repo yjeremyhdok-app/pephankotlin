@@ -80,6 +80,7 @@ object SpeechReader {
     private val mainHandler = Handler(Looper.getMainLooper())
     private var tts: TextToSpeech? = null
     private var ttsReady = false
+    private var defaultViVoice: Voice? = null
     private var activeRunId = 0
     private var pendingRunnable: Runnable? = null
     private var uttCounter = 0
@@ -144,11 +145,6 @@ object SpeechReader {
     private fun isVoiceInstalled(voice: Voice): Boolean =
         voice.features?.contains(TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED) != true
 
-    private fun isGoogleFemaleHint(name: String): Boolean {
-        val n = name.lowercase(Locale.US)
-        return n.contains("vic") || n.contains("vid") || n.contains("vif")
-    }
-
     private fun sortedInstalledViVoices(engine: TextToSpeech): List<Voice> =
         engine.voices
             ?.filter { v ->
@@ -161,17 +157,13 @@ object SpeechReader {
                     .thenByDescending { it.quality },
             )
 
-    private fun pickBaseFemaleVoice(viVoices: List<Voice>): Voice? =
-        viVoices.firstOrNull { hasExplicitFemaleTag(it) }
-            ?: viVoices.firstOrNull { isGoogleFemaleHint(it.name) }
-            ?: viVoices.firstOrNull()
-
     private fun applyVoiceGender(engine: TextToSpeech?, gender: SpeechVoiceGender) {
         if (engine == null) return
-        // Google TTS Vietnamese voice codes (vic/vid/vie/vif/gft) vary in gender across APK releases
-        // and rarely expose explicit gender metadata. Only skip pitch shifting when the engine
-        // explicitly reports a male gender tag; otherwise shift the stable default/female voice to
-        // 0.62f so Male ALWAYS sounds clearly masculine on every device.
+        // Do not guess opaque Google TTS codes (vic/vid/vie/vif/gft), since their gender mapping
+        // changes across Android/Google TTS releases. Always anchor on the device's untouched
+        // default Vietnamese voice unless the engine provides an explicit gender tag.
+        val malePitch = 0.65f
+        val femalePitch = 1.0f
         try {
             val viVoices = sortedInstalledViVoices(engine)
 
@@ -181,27 +173,30 @@ object SpeechReader {
                     engine.setPitch(1.0f)
                     return
                 }
-                val baseVoice = pickBaseFemaleVoice(viVoices)
-                if (baseVoice != null) {
+                defaultViVoice?.let { v ->
                     try {
-                        engine.setVoice(baseVoice)
+                        engine.setVoice(v)
                     } catch (_: Throwable) {}
                 }
-                engine.setPitch(0.62f)
+                engine.setPitch(malePitch)
                 return
             }
 
-            // Female (default)
-            val baseVoice = pickBaseFemaleVoice(viVoices)
-            if (baseVoice != null) {
+            // Female (default): use explicit female tag if provided, else restore system default voice
+            val explicitFemale = viVoices.firstOrNull { hasExplicitFemaleTag(it) }
+            if (explicitFemale != null && engine.setVoice(explicitFemale) == TextToSpeech.SUCCESS) {
+                engine.setPitch(femalePitch)
+                return
+            }
+            defaultViVoice?.let { v ->
                 try {
-                    engine.setVoice(baseVoice)
+                    engine.setVoice(v)
                 } catch (_: Throwable) {}
             }
-            engine.setPitch(1.0f)
+            engine.setPitch(femalePitch)
         } catch (_: Throwable) {
             try {
-                engine.setPitch(if (gender == SpeechVoiceGender.Male) 0.62f else 1.0f)
+                engine.setPitch(if (gender == SpeechVoiceGender.Male) malePitch else femalePitch)
             } catch (_: Throwable) {}
         }
     }
@@ -219,6 +214,11 @@ object SpeechReader {
                     val res = tts?.setLanguage(vi)
                     if (res == TextToSpeech.LANG_MISSING_DATA || res == TextToSpeech.LANG_NOT_SUPPORTED) {
                         tts?.language = Locale.getDefault()
+                    }
+                    defaultViVoice = try {
+                        tts?.voice ?: tts?.defaultVoice
+                    } catch (_: Throwable) {
+                        null
                     }
                     tts?.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
                         override fun onStart(utteranceId: String?) {}
