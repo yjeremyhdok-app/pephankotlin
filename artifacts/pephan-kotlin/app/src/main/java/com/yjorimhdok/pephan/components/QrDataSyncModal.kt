@@ -2763,69 +2763,6 @@ private fun DocReviewSection(
             }
         }
 
-        // Scanned Document Image Preview (tap to zoom full screen)
-        docPreviewBitmap?.let { bmp ->
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 140.dp, max = 230.dp)
-                    .clip(RoundedCornerShape(24.dp))
-                    .background(Color(0xFF15171C))
-                    .clickable { onShowFullImageChange(true) },
-                contentAlignment = Alignment.Center,
-            ) {
-                Image(
-                    bitmap = bmp.asImageBitmap(),
-                    contentDescription = t("scan_preview_image_title"),
-                    contentScale = ContentScale.Fit,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .aspectRatio(
-                            (bmp.width.toFloat() / bmp.height.toFloat().coerceAtLeast(1f))
-                                .coerceIn(0.75f, 1.9f),
-                        ),
-                )
-                Row(
-                    modifier = Modifier
-                        .align(Alignment.TopStart)
-                        .padding(10.dp)
-                        .clip(CircleShape)
-                        .background(Color(0xB815171C))
-                        .padding(horizontal = 10.dp, vertical = 5.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(5.dp),
-                ) {
-                    CnDocImageIcon(size = 13.dp, color = Color.White)
-                    Text(
-                        text = t("scan_preview_image_title"),
-                        color = Color.White,
-                        fontSize = 10.5.sp,
-                        fontWeight = FontWeight.Bold,
-                        fontFamily = CN.fontRounded,
-                    )
-                }
-                Row(
-                    modifier = Modifier
-                        .align(Alignment.BottomEnd)
-                        .padding(10.dp)
-                        .clip(CircleShape)
-                        .background(Color(0xB815171C))
-                        .padding(horizontal = 10.dp, vertical = 5.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(5.dp),
-                ) {
-                    CnDocExpandIcon(size = 13.dp, color = Color.White)
-                    Text(
-                        text = t("scan_hist_tap_zoom_hint"),
-                        color = Color.White,
-                        fontSize = 10.5.sp,
-                        fontWeight = FontWeight.Bold,
-                        fontFamily = CN.fontRounded,
-                    )
-                }
-            }
-        }
-
         // Worker + Date + Owner card
         Column(
             modifier = Modifier
@@ -3119,6 +3056,69 @@ private fun DocReviewSection(
                             CnDocChevronDownIcon(size = 14.dp, color = CN.secondary)
                         }
                     }
+                }
+            }
+        }
+
+        // Scanned Document Image Preview (tap to zoom full screen) — right above scanned data for easy comparison
+        docPreviewBitmap?.let { bmp ->
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 140.dp, max = 230.dp)
+                    .clip(RoundedCornerShape(24.dp))
+                    .background(Color(0xFF15171C))
+                    .clickable { onShowFullImageChange(true) },
+                contentAlignment = Alignment.Center,
+            ) {
+                Image(
+                    bitmap = bmp.asImageBitmap(),
+                    contentDescription = t("scan_preview_image_title"),
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .aspectRatio(
+                            (bmp.width.toFloat() / bmp.height.toFloat().coerceAtLeast(1f))
+                                .coerceIn(0.75f, 1.9f),
+                        ),
+                )
+                Row(
+                    modifier = Modifier
+                        .align(Alignment.TopStart)
+                        .padding(10.dp)
+                        .clip(CircleShape)
+                        .background(Color(0xB815171C))
+                        .padding(horizontal = 10.dp, vertical = 5.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(5.dp),
+                ) {
+                    CnDocImageIcon(size = 13.dp, color = Color.White)
+                    Text(
+                        text = t("scan_preview_image_title"),
+                        color = Color.White,
+                        fontSize = 10.5.sp,
+                        fontWeight = FontWeight.Bold,
+                        fontFamily = CN.fontRounded,
+                    )
+                }
+                Row(
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .padding(10.dp)
+                        .clip(CircleShape)
+                        .background(Color(0xB815171C))
+                        .padding(horizontal = 10.dp, vertical = 5.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(5.dp),
+                ) {
+                    CnDocExpandIcon(size = 13.dp, color = Color.White)
+                    Text(
+                        text = t("scan_hist_tap_zoom_hint"),
+                        color = Color.White,
+                        fontSize = 10.5.sp,
+                        fontWeight = FontWeight.Bold,
+                        fontFamily = CN.fontRounded,
+                    )
                 }
             }
         }

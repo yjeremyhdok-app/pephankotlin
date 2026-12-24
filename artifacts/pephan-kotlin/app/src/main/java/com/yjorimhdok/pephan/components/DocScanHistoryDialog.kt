@@ -1220,67 +1220,6 @@ private fun ScanEntryDetailView(
     }
 
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        // Scanned Image Preview (tap to zoom full screen)
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = 160.dp, max = 300.dp)
-                .clip(RoundedCornerShape(24.dp))
-                .background(Color(0xFF15171C))
-                .then(
-                    if (fullBmp != null) Modifier.clickable { showFullImage = true } else Modifier,
-                ),
-            contentAlignment = Alignment.Center,
-        ) {
-            val loaded = fullBmp
-            if (loaded != null) {
-                Image(
-                    bitmap = loaded.asImageBitmap(),
-                    contentDescription = t("scan_preview_image_title"),
-                    contentScale = ContentScale.Fit,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .aspectRatio(
-                            (loaded.width.toFloat() / loaded.height.toFloat().coerceAtLeast(1f))
-                                .coerceIn(0.65f, 1.85f),
-                        ),
-                )
-                Row(
-                    modifier = Modifier
-                        .align(Alignment.BottomEnd)
-                        .padding(10.dp)
-                        .clip(CircleShape)
-                        .background(Color(0xB815171C))
-                        .padding(horizontal = 10.dp, vertical = 5.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(5.dp),
-                ) {
-                    CnDocExpandIcon(size = 13.dp, color = Color.White)
-                    Text(
-                        text = t("scan_hist_tap_zoom_hint"),
-                        color = Color.White,
-                        fontSize = 10.5.sp,
-                        fontWeight = FontWeight.Bold,
-                        fontFamily = CN.fontRounded,
-                    )
-                }
-            } else {
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
-                    modifier = Modifier.padding(24.dp),
-                ) {
-                    CnDocImageIcon(size = 30.dp, color = Color.White.copy(alpha = 0.65f))
-                    Text(
-                        text = t("scan_hist_no_image"),
-                        color = Color.White.copy(alpha = 0.72f),
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.SemiBold,
-                    )
-                }
-            }
-        }
-
         // Metadata Card
         Column(
             modifier = Modifier
@@ -1427,6 +1366,67 @@ private fun ScanEntryDetailView(
                 title = t("scan_preview_image_title"),
                 onClose = { showFullImage = false },
             )
+        }
+
+        // Scanned Image Preview (tap to zoom full screen) — right above scanned columns for easy comparison before importing
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 160.dp, max = 300.dp)
+                .clip(RoundedCornerShape(24.dp))
+                .background(Color(0xFF15171C))
+                .then(
+                    if (fullBmp != null) Modifier.clickable { showFullImage = true } else Modifier,
+                ),
+            contentAlignment = Alignment.Center,
+        ) {
+            val loaded = fullBmp
+            if (loaded != null) {
+                Image(
+                    bitmap = loaded.asImageBitmap(),
+                    contentDescription = t("scan_preview_image_title"),
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .aspectRatio(
+                            (loaded.width.toFloat() / loaded.height.toFloat().coerceAtLeast(1f))
+                                .coerceIn(0.65f, 1.85f),
+                        ),
+                )
+                Row(
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .padding(10.dp)
+                        .clip(CircleShape)
+                        .background(Color(0xB815171C))
+                        .padding(horizontal = 10.dp, vertical = 5.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(5.dp),
+                ) {
+                    CnDocExpandIcon(size = 13.dp, color = Color.White)
+                    Text(
+                        text = t("scan_hist_tap_zoom_hint"),
+                        color = Color.White,
+                        fontSize = 10.5.sp,
+                        fontWeight = FontWeight.Bold,
+                        fontFamily = CN.fontRounded,
+                    )
+                }
+            } else {
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                    modifier = Modifier.padding(24.dp),
+                ) {
+                    CnDocImageIcon(size = 30.dp, color = Color.White.copy(alpha = 0.65f))
+                    Text(
+                        text = t("scan_hist_no_image"),
+                        color = Color.White.copy(alpha = 0.72f),
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                }
+            }
         }
 
         // Columns Grid Breakdown
