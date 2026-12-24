@@ -729,6 +729,7 @@ internal object TranslationsEde {
         m["sync_qr_tab_doc"] = "Dŏk-kmân"
         m["sync_qr_scan_desc"] = "Kañ kôd QR PEPHAN čiăng kơ PEPHAN čŏng bi mmŭt mthiăm hruê mă bruă adôk kƀah"
         m["sync_qr_cam_fallback_hint"] = "Ih ăt mơh dưi ruah rup QR mơ̆ng adŭ rup amâodah mƀlir kôd knei"
+        m["sync_qr_retry"] = "Lŏ lông wĭt"
         m["sync_qr_err_invalid"] = "Kôd anei amâo djŏ êgĭt amâodah amâo djŏ kôd kbrang PEPHAN ôh"
         m["sync_qr_err_reconcile_code"] = "Anei jing kôd bi mso. Kañ wĕ hlăm anôk Bi mso."
         m["sync_qr_err_not_khoan"] = "Êtur anei knŏng bi mdrap kơ kbrang pĕ phăn. "

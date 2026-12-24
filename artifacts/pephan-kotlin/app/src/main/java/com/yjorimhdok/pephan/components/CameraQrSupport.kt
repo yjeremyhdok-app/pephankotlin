@@ -470,7 +470,7 @@ fun CameraQrScannerPreview(
         CameraStatusOverlay(
             message = if (permissionDenied) t("reconcile_qr_camera_denied") else t("reconcile_qr_opening_cam"),
             hint = if (permissionDenied) t("sync_qr_cam_fallback_hint") else null,
-            retryLabel = if (permissionDenied) "Thử lại" else null,
+            retryLabel = if (permissionDenied) t("sync_qr_retry") else null,
             onRetry = if (permissionDenied) {
                 { permissionLauncher.launch(Manifest.permission.CAMERA) }
             } else {
@@ -623,7 +623,7 @@ fun CameraDocCapturePreview(
         CameraStatusOverlay(
             message = if (permissionDenied) t("reconcile_qr_camera_denied") else t("reconcile_qr_opening_cam"),
             hint = if (permissionDenied) t("sync_qr_doc_upload_hint") else null,
-            retryLabel = if (permissionDenied) "Thử lại" else null,
+            retryLabel = if (permissionDenied) t("sync_qr_retry") else null,
             onRetry = if (permissionDenied) {
                 { permissionLauncher.launch(Manifest.permission.CAMERA) }
             } else {

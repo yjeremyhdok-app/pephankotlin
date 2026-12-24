@@ -301,7 +301,7 @@ val TRANSLATION_SECTIONS: List<TranslationSection> = listOf(
             "reconcile_qr_mismatch", "reconcile_qr_match_short", "reconcile_qr_mismatch_short",
             "reconcile_qr_mismatch_cells", "reconcile_qr_verdict_match", "sync_qr_title",
             "sync_qr_khoan_only_hint", "sync_qr_tab_scan", "sync_qr_tab_generate", "sync_qr_tab_doc",
-            "sync_qr_scan_desc", "sync_qr_cam_fallback_hint", "sync_qr_err_invalid",
+            "sync_qr_scan_desc", "sync_qr_cam_fallback_hint", "sync_qr_retry", "sync_qr_err_invalid",
             "sync_qr_err_reconcile_code", "sync_qr_err_not_khoan", "sync_qr_imported_toast",
             "sync_qr_updated_toast", "sync_qr_already_up_to_date", "sync_qr_has_conflicts",
             "sync_qr_stat_added", "sync_qr_stat_synced", "sync_qr_stat_diff", "sync_qr_conflict_note",

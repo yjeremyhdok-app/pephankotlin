@@ -729,6 +729,7 @@ internal object TranslationsVi {
         m["sync_qr_tab_doc"] = "Tài liệu"
         m["sync_qr_scan_desc"] = "Quét mã QR dữ liệu PEPHAN để tự nhập ngày làm còn thiếu"
         m["sync_qr_cam_fallback_hint"] = "Bạn có thể chọn ảnh QR từ thư viện hoặc dán mã."
+        m["sync_qr_retry"] = "Thử lại"
         m["sync_qr_err_invalid"] = "Mã không hợp lệ hoặc không phải mã dữ liệu PEPHAN"
         m["sync_qr_err_reconcile_code"] = "Đây là mã đối chiếu. Hãy quét trong mục Đối chiếu."
         m["sync_qr_err_not_khoan"] = "Tính năng này chỉ áp dụng cho dữ liệu hái khoán."
