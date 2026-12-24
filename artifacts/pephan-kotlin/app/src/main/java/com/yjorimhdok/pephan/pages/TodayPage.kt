@@ -312,6 +312,7 @@ private fun HaiKhoanPage(
             prefs = prefs,
             text = formatNumberForSpeech(value),
             rate = todaySpeechRate,
+            gender = todayVoiceGender,
             onEnd = { if (speakingCellKey == key) speakingCellKey = null },
         )
     }
@@ -342,6 +343,7 @@ private fun HaiKhoanPage(
             prefs = prefs,
             items = items,
             rate = todaySpeechRate,
+            gender = todayVoiceGender,
             onItem = { key, _ -> speakingCellKey = key },
             onDone = {
                 stopSeqFn = null

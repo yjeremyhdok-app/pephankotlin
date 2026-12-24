@@ -297,6 +297,7 @@ internal fun HaiKhoanTotals(
                 prefs = prefs,
                 items = items,
                 rate = speechRate,
+                gender = voiceGender,
                 onItem = { key, _ -> activeSpeechToken = key },
                 onDone = {
                     stopSeqFn = null
