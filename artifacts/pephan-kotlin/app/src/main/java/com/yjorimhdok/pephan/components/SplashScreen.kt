@@ -1,5 +1,6 @@
 package com.yjorimhdok.pephan.components
 
+import android.content.SharedPreferences
 import android.content.res.Configuration
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
@@ -57,7 +58,10 @@ import kotlinx.coroutines.launch
  * Port 1:1 từ: artifacts/pephan/src/components/SplashScreen.tsx
  */
 @Composable
-fun SplashScreen(onDone: () -> Unit) {
+fun SplashScreen(
+    prefs: SharedPreferences? = null,
+    onDone: () -> Unit,
+) {
     var phase by remember { mutableStateOf("in") }
     val t = useT()
     val configuration = LocalConfiguration.current
@@ -162,7 +166,7 @@ fun SplashScreen(onDone: () -> Unit) {
                 .background(CN.canvas),
             contentAlignment = Alignment.Center,
         ) {
-            SeasonalOverlay(isSplash = true)
+            SeasonalOverlay(isSplash = true, prefs = prefs)
 
             // Logo block
             Column(

@@ -63,6 +63,7 @@ import com.yjorimhdok.pephan.components.DriveSignOutConfirmDialog
 import com.yjorimhdok.pephan.components.GoogleLogoCanvas
 import com.yjorimhdok.pephan.components.PinDialog
 import com.yjorimhdok.pephan.components.PinDialogFlow
+import com.yjorimhdok.pephan.components.SeasonalSettingsCard
 import com.yjorimhdok.pephan.components.SignOutDoorIcon
 import com.yjorimhdok.pephan.components.formatBackupTimestamp
 import com.yjorimhdok.pephan.components.icons.IcoAlertCircle
@@ -74,7 +75,6 @@ import com.yjorimhdok.pephan.components.icons.IcoKhoa
 import com.yjorimhdok.pephan.components.icons.IcoMatTrang
 import com.yjorimhdok.pephan.components.icons.IcoMatTroi
 import com.yjorimhdok.pephan.components.icons.IcoNhapDuLieu
-import com.yjorimhdok.pephan.components.icons.IcoTinhKg
 import com.yjorimhdok.pephan.components.icons.IcoTrophy
 import com.yjorimhdok.pephan.components.icons.IcoXuatDuLieu
 import com.yjorimhdok.pephan.notifications.PephanNotificationScheduler
@@ -243,9 +243,6 @@ fun AppSettingsPage(
     }
     var notifAutoAbsentEnabled by remember(prefs) {
         mutableStateOf(PephanNotificationScheduler.isAutoAbsentEnabled(prefs))
-    }
-    var notifHarvestEnabled by remember(prefs) {
-        mutableStateOf(PephanNotificationScheduler.isHarvestUpdatesEnabled(prefs))
     }
     var notifPermWarning by remember { mutableStateOf(false) }
 
@@ -808,6 +805,9 @@ fun AppSettingsPage(
                 }
             }
 
+            // ── SEASONAL DECORATIONS (default OFF) ──
+            SeasonalSettingsCard(prefs = prefs)
+
             // ── LANGUAGE SELECTION ──
             Column(
                 modifier = Modifier
@@ -1074,18 +1074,6 @@ fun AppSettingsPage(
                         ensureNotifPermissionIfEnabling(enabled)
                     },
                     icon = { IcoDockClock(size = 20.dp, tint = if (notifAutoAbsentEnabled) CN.ink else CN.secondary) },
-                )
-
-                NotifToggleRow(
-                    title = t("notif_opt_harvest_title"),
-                    subtitle = t("notif_opt_harvest_sub"),
-                    checked = notifHarvestEnabled,
-                    onCheckedChange = { enabled ->
-                        notifHarvestEnabled = enabled
-                        PephanNotificationScheduler.setHarvestUpdatesEnabled(prefs, enabled)
-                        ensureNotifPermissionIfEnabling(enabled)
-                    },
-                    icon = { IcoTinhKg(size = 20.dp, tint = if (notifHarvestEnabled) CN.ink else CN.secondary) },
                 )
 
                 if (notifPermWarning) {

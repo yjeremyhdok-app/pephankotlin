@@ -342,8 +342,7 @@ object PephanNotificationScheduler {
     fun isRankingEnabled(prefs: SharedPreferences): Boolean =
         prefs.getBoolean(notifKeys.rankingEnabled, false)
 
-    fun isHarvestUpdatesEnabled(prefs: SharedPreferences): Boolean =
-        prefs.getBoolean(notifKeys.harvestUpdatesEnabled, false)
+    fun isHarvestUpdatesEnabled(prefs: SharedPreferences): Boolean = false
 
     fun setLamCongEnabled(context: Context, enabled: Boolean) {
         val appCtx = context.applicationContext

@@ -155,16 +155,7 @@ fun HarvestNotificationsEffect(
     val context = LocalContext.current
 
     LaunchedEffect(isActive) {
-        if (!isActive) return@LaunchedEffect
-        while (true) {
-            delay(getRandomIntervalMs())
-            if (!prefs.getBoolean(notifKeys.harvestUpdatesEnabled, false)) continue
-            val stats = getTodayStats(prefs)
-            val message = buildMessage(prefs, stats) ?: continue
-            onShowDynamicIsland(message, 5500L)
-            val isVi = getLang(prefs) == "vi"
-            val title = if (isVi) "PEPHAN – Cập nhật hôm nay" else "PEPHAN – Rêñ hruê anei"
-            fireNativeNotif(context, title, message)
-        }
+        // Removed from Settings per user request — keep disabled even if pref was previously enabled.
+        return@LaunchedEffect
     }
 }

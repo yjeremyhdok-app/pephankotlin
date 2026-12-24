@@ -115,7 +115,7 @@ fun PephanApp(
         ) {
             AuroraBackground {
                 if (!splashDone) {
-                    SplashScreen(onDone = { splashDone = true })
+                    SplashScreen(prefs = prefs, onDone = { splashDone = true })
                 } else {
                     Box(modifier = Modifier.fillMaxSize()) {
                         PephanRouter(
@@ -137,7 +137,7 @@ fun PephanApp(
                             onEnterGuestMode = onEnterGuestMode,
                             onLaunchDriveRecovery = onLaunchDriveRecovery,
                         )
-                        SeasonalOverlay(isSplash = false)
+                        SeasonalOverlay(isSplash = false, prefs = prefs)
                     }
                 }
             }

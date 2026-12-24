@@ -1,5 +1,6 @@
 package com.yjorimhdok.pephan.components
 
+import android.content.SharedPreferences
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
@@ -7,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
@@ -28,18 +30,26 @@ import androidx.compose.ui.unit.dp
 import com.yjorimhdok.pephan.hooks.AppThemeMode
 import com.yjorimhdok.pephan.hooks.useTheme
 import java.util.Calendar
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.random.Random
 
 /**
- * Seasonal ambient effects based on calendar month:
- * - Dec (12): Christmas — falling snow, snow drifts in corners, twinkling top string lights & holly accents
- * - Oct–Nov (10–11): Winter snow — falling snow & subtle snow drifts in corners
- * - Jul–Sep (7–9): Autumn — falling dry leaves & resting leaves in corners
- * - Apr–Jun (4–6): None — clean canvas, zero overhead
- * - Jan–Mar (1–3): Spring — falling blossoms/flowers & delicate corner flowers
+ * Seasonal ambient effects (default OFF — enabled by user in App Settings):
+ * - Mode "month":
+ *     - Dec (12): Christmas — falling snow, snow drifts in corners, twinkling top string lights & holly accents
+ *     - Oct–Nov (10–11): Winter snow — falling snow & subtle snow drifts in corners
+ *     - Jul–Sep (7–9): Autumn — falling dry leaves & resting leaves in corners
+ *     - Apr–Jun (4–6): None — clean canvas, zero overhead
+ *     - Jan–Mar (1–3): Spring — falling blossoms/flowers & delicate corner flowers
+ *   Each month group can be individually enabled or disabled.
+ * - Mode "custom":
+ *     - User picks any combination of effects regardless of calendar month:
+ *       falling snow (+ corner drifts), Christmas string lights (+ holly), dry leaves, spring flowers.
  */
 enum class AppSeason {
     SpringFlowers,
@@ -47,6 +57,87 @@ enum class AppSeason {
     AutumnLeaves,
     Snow,
     Christmas,
+}
+
+object SeasonalMode {
+    const val BY_MONTH = "month"
+    const val CUSTOM = "custom"
+}
+
+data class SeasonalConfig(
+    val enabled: Boolean = false,
+    val mode: String = SeasonalMode.BY_MONTH,
+    val enableSpring: Boolean = true,      // T1–T3 (Hoa rơi)
+    val enableAutumn: Boolean = true,      // T7–T9 (Lá khô)
+    val enableSnowMonths: Boolean = true,  // T10–T11 (Tuyết rơi)
+    val enableChristmas: Boolean = true,   // T12 (Giáng sinh)
+    val customSnow: Boolean = true,
+    val customLights: Boolean = true,
+    val customLeaves: Boolean = false,
+    val customFlowers: Boolean = false,
+)
+
+data class ActiveSeasonalEffects(
+    val snow: Boolean = false,
+    val drifts: Boolean = false,
+    val lightsAndHolly: Boolean = false,
+    val leaves: Boolean = false,
+    val flowers: Boolean = false,
+) {
+    val hasAny: Boolean get() = snow || drifts || lightsAndHolly || leaves || flowers
+}
+
+object SeasonalPrefs {
+    private const val KEY_ENABLED = "pephan_seasonal_enabled"
+    private const val KEY_MODE = "pephan_seasonal_mode"
+    private const val KEY_MONTH_SPRING = "pephan_seasonal_month_spring"
+    private const val KEY_MONTH_AUTUMN = "pephan_seasonal_month_autumn"
+    private const val KEY_MONTH_SNOW = "pephan_seasonal_month_snow"
+    private const val KEY_MONTH_CHRISTMAS = "pephan_seasonal_month_christmas"
+    private const val KEY_CUSTOM_SNOW = "pephan_seasonal_custom_snow"
+    private const val KEY_CUSTOM_LIGHTS = "pephan_seasonal_custom_lights"
+    private const val KEY_CUSTOM_LEAVES = "pephan_seasonal_custom_leaves"
+    private const val KEY_CUSTOM_FLOWERS = "pephan_seasonal_custom_flowers"
+
+    private val _state = MutableStateFlow<SeasonalConfig?>(null)
+    val updates: StateFlow<SeasonalConfig?> = _state.asStateFlow()
+
+    fun load(prefs: SharedPreferences): SeasonalConfig {
+        val rawMode = prefs.getString(KEY_MODE, SeasonalMode.BY_MONTH)
+        val mode = if (rawMode == SeasonalMode.CUSTOM) SeasonalMode.CUSTOM else SeasonalMode.BY_MONTH
+        val config = SeasonalConfig(
+            enabled = prefs.getBoolean(KEY_ENABLED, false),
+            mode = mode,
+            enableSpring = prefs.getBoolean(KEY_MONTH_SPRING, true),
+            enableAutumn = prefs.getBoolean(KEY_MONTH_AUTUMN, true),
+            enableSnowMonths = prefs.getBoolean(KEY_MONTH_SNOW, true),
+            enableChristmas = prefs.getBoolean(KEY_MONTH_CHRISTMAS, true),
+            customSnow = prefs.getBoolean(KEY_CUSTOM_SNOW, true),
+            customLights = prefs.getBoolean(KEY_CUSTOM_LIGHTS, true),
+            customLeaves = prefs.getBoolean(KEY_CUSTOM_LEAVES, false),
+            customFlowers = prefs.getBoolean(KEY_CUSTOM_FLOWERS, false),
+        )
+        if (_state.value == null) {
+            _state.value = config
+        }
+        return config
+    }
+
+    fun save(prefs: SharedPreferences, config: SeasonalConfig) {
+        prefs.edit()
+            .putBoolean(KEY_ENABLED, config.enabled)
+            .putString(KEY_MODE, config.mode)
+            .putBoolean(KEY_MONTH_SPRING, config.enableSpring)
+            .putBoolean(KEY_MONTH_AUTUMN, config.enableAutumn)
+            .putBoolean(KEY_MONTH_SNOW, config.enableSnowMonths)
+            .putBoolean(KEY_MONTH_CHRISTMAS, config.enableChristmas)
+            .putBoolean(KEY_CUSTOM_SNOW, config.customSnow)
+            .putBoolean(KEY_CUSTOM_LIGHTS, config.customLights)
+            .putBoolean(KEY_CUSTOM_LEAVES, config.customLeaves)
+            .putBoolean(KEY_CUSTOM_FLOWERS, config.customFlowers)
+            .apply()
+        _state.value = config
+    }
 }
 
 fun getCurrentAppSeason(): AppSeason {
@@ -60,6 +151,59 @@ fun getSeasonForMonth(month: Int): AppSeason = when (month) {
     7, 8, 9 -> AppSeason.AutumnLeaves
     1, 2, 3 -> AppSeason.SpringFlowers
     else -> AppSeason.None // 4, 5, 6
+}
+
+fun resolveActiveEffects(
+    config: SeasonalConfig,
+    month: Int = Calendar.getInstance().get(Calendar.MONTH) + 1,
+): ActiveSeasonalEffects {
+    if (!config.enabled) return ActiveSeasonalEffects()
+
+    if (config.mode == SeasonalMode.CUSTOM) {
+        return ActiveSeasonalEffects(
+            snow = config.customSnow,
+            drifts = config.customSnow,
+            lightsAndHolly = config.customLights,
+            leaves = config.customLeaves,
+            flowers = config.customFlowers,
+        )
+    }
+
+    return when (month) {
+        12 -> if (config.enableChristmas) {
+            ActiveSeasonalEffects(snow = true, drifts = true, lightsAndHolly = true)
+        } else {
+            ActiveSeasonalEffects()
+        }
+
+        10, 11 -> if (config.enableSnowMonths) {
+            ActiveSeasonalEffects(snow = true, drifts = true)
+        } else {
+            ActiveSeasonalEffects()
+        }
+
+        7, 8, 9 -> if (config.enableAutumn) {
+            ActiveSeasonalEffects(leaves = true)
+        } else {
+            ActiveSeasonalEffects()
+        }
+
+        1, 2, 3 -> if (config.enableSpring) {
+            ActiveSeasonalEffects(flowers = true)
+        } else {
+            ActiveSeasonalEffects()
+        }
+
+        else -> ActiveSeasonalEffects() // 4, 5, 6
+    }
+}
+
+private fun seasonToActiveEffects(season: AppSeason): ActiveSeasonalEffects = when (season) {
+    AppSeason.Christmas -> ActiveSeasonalEffects(snow = true, drifts = true, lightsAndHolly = true)
+    AppSeason.Snow -> ActiveSeasonalEffects(snow = true, drifts = true)
+    AppSeason.AutumnLeaves -> ActiveSeasonalEffects(leaves = true)
+    AppSeason.SpringFlowers -> ActiveSeasonalEffects(flowers = true)
+    AppSeason.None -> ActiveSeasonalEffects()
 }
 
 private data class SeasonalParticle(
@@ -79,10 +223,19 @@ private data class SeasonalParticle(
 fun SeasonalOverlay(
     modifier: Modifier = Modifier,
     isSplash: Boolean = false,
+    prefs: SharedPreferences? = null,
     seasonOverride: AppSeason? = null,
 ) {
-    val season = remember(seasonOverride) { seasonOverride ?: getCurrentAppSeason() }
-    if (season == AppSeason.None) return
+    val liveConfig by SeasonalPrefs.updates.collectAsState()
+    val storedConfig = remember(prefs) { prefs?.let { SeasonalPrefs.load(it) } }
+    val active = remember(seasonOverride, liveConfig, storedConfig) {
+        if (seasonOverride != null) {
+            seasonToActiveEffects(seasonOverride)
+        } else {
+            resolveActiveEffects(liveConfig ?: storedConfig ?: SeasonalConfig())
+        }
+    }
+    if (!active.hasAny) return
 
     val isDark = useTheme().theme == AppThemeMode.Dark
     val density = LocalDensity.current
@@ -90,69 +243,75 @@ fun SeasonalOverlay(
         WindowInsets.statusBars.asPaddingValues().calculateTopPadding().toPx()
     }
 
-    val particleCount = when (season) {
-        AppSeason.Christmas -> if (isSplash) 34 else 22
-        AppSeason.Snow -> if (isSplash) 30 else 20
-        AppSeason.AutumnLeaves -> if (isSplash) 20 else 13
-        AppSeason.SpringFlowers -> if (isSplash) 22 else 14
-        AppSeason.None -> 0
+    val snowCount = if (!active.snow) 0 else if (isSplash) {
+        if (active.lightsAndHolly) 34 else 30
+    } else {
+        if (active.lightsAndHolly) 22 else 20
     }
+    val leafCount = if (!active.leaves) 0 else if (isSplash) 18 else 12
+    val flowerCount = if (!active.flowers) 0 else if (isSplash) 20 else 13
 
-    val particles = remember(season, particleCount) {
-        val rng = Random(season.ordinal * 7919 + 42)
-        List(particleCount) { idx ->
-            when (season) {
-                AppSeason.Christmas, AppSeason.Snow -> SeasonalParticle(
-                    xFrac = rng.nextFloat(),
-                    yStart = rng.nextFloat(),
-                    speed = 0.045f + rng.nextFloat() * 0.055f,
-                    sizeDp = if (idx % 4 == 0) 4.4f + rng.nextFloat() * 2.4f else 2.2f + rng.nextFloat() * 2.5f,
-                    swayAmpDp = 8f + rng.nextFloat() * 14f,
-                    swayFreq = 0.7f + rng.nextFloat() * 0.9f,
-                    phase = rng.nextFloat() * (2f * PI.toFloat()),
-                    rotSpeed = (if (rng.nextBoolean()) 1f else -1f) * (16f + rng.nextFloat() * 26f),
-                    variant = if (idx % 4 == 0) 1 else 0, // 1 = detailed snowflake, 0 = soft round flake
-                    alpha = 0.55f + rng.nextFloat() * 0.35f,
-                )
-
-                AppSeason.AutumnLeaves -> SeasonalParticle(
-                    xFrac = rng.nextFloat(),
-                    yStart = rng.nextFloat(),
-                    speed = 0.042f + rng.nextFloat() * 0.042f,
-                    sizeDp = 7.5f + rng.nextFloat() * 5.0f,
-                    swayAmpDp = 16f + rng.nextFloat() * 20f,
-                    swayFreq = 0.9f + rng.nextFloat() * 0.8f,
-                    phase = rng.nextFloat() * (2f * PI.toFloat()),
-                    rotSpeed = (if (rng.nextBoolean()) 1f else -1f) * (28f + rng.nextFloat() * 38f),
-                    variant = idx % 4,
-                    alpha = 0.65f + rng.nextFloat() * 0.28f,
-                )
-
-                AppSeason.SpringFlowers -> SeasonalParticle(
-                    xFrac = rng.nextFloat(),
-                    yStart = rng.nextFloat(),
-                    speed = 0.036f + rng.nextFloat() * 0.038f,
-                    sizeDp = if (idx % 3 == 0) 7.5f + rng.nextFloat() * 3.5f else 5.0f + rng.nextFloat() * 2.8f,
-                    swayAmpDp = 12f + rng.nextFloat() * 18f,
-                    swayFreq = 0.8f + rng.nextFloat() * 0.7f,
-                    phase = rng.nextFloat() * (2f * PI.toFloat()),
-                    rotSpeed = (if (rng.nextBoolean()) 1f else -1f) * (20f + rng.nextFloat() * 28f),
-                    variant = idx % 4,
-                    alpha = 0.68f + rng.nextFloat() * 0.25f,
-                )
-
-                AppSeason.None -> SeasonalParticle(0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0, 0f)
-            }
+    val snowParticles = remember(snowCount) {
+        val rng = Random(1207 + 42)
+        List(snowCount) { idx ->
+            SeasonalParticle(
+                xFrac = rng.nextFloat(),
+                yStart = rng.nextFloat(),
+                speed = 0.045f + rng.nextFloat() * 0.055f,
+                sizeDp = if (idx % 4 == 0) 4.4f + rng.nextFloat() * 2.4f else 2.2f + rng.nextFloat() * 2.5f,
+                swayAmpDp = 8f + rng.nextFloat() * 14f,
+                swayFreq = 0.7f + rng.nextFloat() * 0.9f,
+                phase = rng.nextFloat() * (2f * PI.toFloat()),
+                rotSpeed = (if (rng.nextBoolean()) 1f else -1f) * (16f + rng.nextFloat() * 26f),
+                variant = if (idx % 4 == 0) 1 else 0,
+                alpha = 0.55f + rng.nextFloat() * 0.35f,
+            )
         }
     }
 
-    // Smooth continuous clock driving both falling particles and twinkling lights
+    val leafParticles = remember(leafCount) {
+        val rng = Random(809 + 77)
+        List(leafCount) { idx ->
+            SeasonalParticle(
+                xFrac = rng.nextFloat(),
+                yStart = rng.nextFloat(),
+                speed = 0.042f + rng.nextFloat() * 0.042f,
+                sizeDp = 7.5f + rng.nextFloat() * 5.0f,
+                swayAmpDp = 16f + rng.nextFloat() * 20f,
+                swayFreq = 0.9f + rng.nextFloat() * 0.8f,
+                phase = rng.nextFloat() * (2f * PI.toFloat()),
+                rotSpeed = (if (rng.nextBoolean()) 1f else -1f) * (28f + rng.nextFloat() * 38f),
+                variant = idx % 4,
+                alpha = 0.65f + rng.nextFloat() * 0.28f,
+            )
+        }
+    }
+
+    val flowerParticles = remember(flowerCount) {
+        val rng = Random(303 + 19)
+        List(flowerCount) { idx ->
+            SeasonalParticle(
+                xFrac = rng.nextFloat(),
+                yStart = rng.nextFloat(),
+                speed = 0.036f + rng.nextFloat() * 0.038f,
+                sizeDp = if (idx % 3 == 0) 7.5f + rng.nextFloat() * 3.5f else 5.0f + rng.nextFloat() * 2.8f,
+                swayAmpDp = 12f + rng.nextFloat() * 18f,
+                swayFreq = 0.8f + rng.nextFloat() * 0.7f,
+                phase = rng.nextFloat() * (2f * PI.toFloat()),
+                rotSpeed = (if (rng.nextBoolean()) 1f else -1f) * (20f + rng.nextFloat() * 28f),
+                variant = idx % 4,
+                alpha = 0.68f + rng.nextFloat() * 0.25f,
+            )
+        }
+    }
+
+    // Smooth continuous clock driving falling particles and twinkling lights
     var elapsedSec by remember { mutableLongStateOf(0L) }
-    LaunchedEffect(season) {
+    LaunchedEffect(active) {
         val start = withFrameNanos { it }
         while (true) {
             withFrameNanos { now ->
-                elapsedSec = (now - start) / 1_000_000L // ms for crisp smooth float conversion
+                elapsedSec = (now - start) / 1_000_000L
             }
         }
     }
@@ -179,10 +338,10 @@ fun SeasonalOverlay(
     val autumnLeafPalette = remember(isDark) {
         if (isDark) {
             listOf(
-                Color(0xFFE07A38), // warm tangerine rust
-                Color(0xFFC85A32), // terracotta
-                Color(0xFFD99A3B), // dry ochre gold
-                Color(0xFFA84C2E), // deep autumn sienna
+                Color(0xFFE07A38),
+                Color(0xFFC85A32),
+                Color(0xFFD99A3B),
+                Color(0xFFA84C2E),
             )
         } else {
             listOf(
@@ -197,10 +356,10 @@ fun SeasonalOverlay(
     val springBlossomPalette = remember(isDark) {
         if (isDark) {
             listOf(
-                Color(0xFFFFB7C5), // sakura blush
-                Color(0xFFFFD1B3), // soft peach
-                Color(0xFFFFEEF2), // cream petal
-                Color(0xFFFFC6D9), // rose mist
+                Color(0xFFFFB7C5),
+                Color(0xFFFFD1B3),
+                Color(0xFFFFEEF2),
+                Color(0xFFFFC6D9),
             )
         } else {
             listOf(
@@ -219,68 +378,69 @@ fun SeasonalOverlay(
         val h = size.height
         val globalAlphaScale = if (isSplash) 1.0f else 0.72f
 
-        // 1. Subtle corner seasonal ground accents
-        when (season) {
-            AppSeason.Christmas -> {
-                drawCornerSnowDrifts(
-                    w = w,
-                    h = h,
-                    topColor = snowDriftTop.copy(alpha = if (isDark) 0.34f else 0.88f),
-                    shadeColor = snowDriftShade.copy(alpha = if (isDark) 0.22f else 0.55f),
-                    accentAlpha = globalAlphaScale,
-                )
-                drawChristmasCornerHolly(
-                    w = w,
-                    topY = statusBarTopPx + 10.dp.toPx(),
-                    leafDark = hollyGreen,
-                    leafLight = hollyGreenLight,
-                    berry = berryRed,
-                    alpha = if (isSplash) 0.96f else 0.82f,
-                )
-                drawChristmasStringLights(
-                    w = w,
-                    topY = statusBarTopPx + 8.dp.toPx(),
-                    t = t,
-                    wireColor = wireColor.copy(alpha = if (isDark) 0.65f else 0.52f),
-                    bulbColors = christmasBulbColors,
-                    alphaScale = if (isSplash) 1f else 0.82f,
-                )
-            }
-
-            AppSeason.Snow -> {
-                drawCornerSnowDrifts(
-                    w = w,
-                    h = h,
-                    topColor = snowDriftTop.copy(alpha = if (isDark) 0.28f else 0.82f),
-                    shadeColor = snowDriftShade.copy(alpha = if (isDark) 0.18f else 0.48f),
-                    accentAlpha = globalAlphaScale,
-                )
-            }
-
-            AppSeason.AutumnLeaves -> {
-                drawCornerAutumnLeaves(
-                    w = w,
-                    h = h,
-                    palette = autumnLeafPalette,
-                    alphaScale = globalAlphaScale * 0.88f,
-                )
-            }
-
-            AppSeason.SpringFlowers -> {
-                drawCornerSpringBlossoms(
-                    w = w,
-                    h = h,
-                    palette = springBlossomPalette,
-                    centerColor = flowerCenter,
-                    alphaScale = globalAlphaScale * 0.88f,
-                )
-            }
-
-            AppSeason.None -> Unit
+        // 1. Subtle corner seasonal ground accents & top lights
+        if (active.drifts) {
+            drawCornerSnowDrifts(
+                w = w,
+                h = h,
+                topColor = snowDriftTop.copy(
+                    alpha = if (active.lightsAndHolly) {
+                        if (isDark) 0.34f else 0.88f
+                    } else {
+                        if (isDark) 0.28f else 0.82f
+                    },
+                ),
+                shadeColor = snowDriftShade.copy(
+                    alpha = if (active.lightsAndHolly) {
+                        if (isDark) 0.22f else 0.55f
+                    } else {
+                        if (isDark) 0.18f else 0.48f
+                    },
+                ),
+                accentAlpha = globalAlphaScale,
+            )
         }
 
-        // 2. Continuously drifting particles
-        for (p in particles) {
+        if (active.leaves) {
+            drawCornerAutumnLeaves(
+                w = w,
+                h = h,
+                palette = autumnLeafPalette,
+                alphaScale = globalAlphaScale * 0.88f,
+            )
+        }
+
+        if (active.flowers) {
+            drawCornerSpringBlossoms(
+                w = w,
+                h = h,
+                palette = springBlossomPalette,
+                centerColor = flowerCenter,
+                alphaScale = globalAlphaScale * 0.88f,
+            )
+        }
+
+        if (active.lightsAndHolly) {
+            drawChristmasCornerHolly(
+                w = w,
+                topY = statusBarTopPx + 10.dp.toPx(),
+                leafDark = hollyGreen,
+                leafLight = hollyGreenLight,
+                berry = berryRed,
+                alpha = if (isSplash) 0.96f else 0.82f,
+            )
+            drawChristmasStringLights(
+                w = w,
+                topY = statusBarTopPx + 8.dp.toPx(),
+                t = t,
+                wireColor = wireColor.copy(alpha = if (isDark) 0.65f else 0.52f),
+                bulbColors = christmasBulbColors,
+                alphaScale = if (isSplash) 1f else 0.82f,
+            )
+        }
+
+        // 2. Continuously drifting snow particles
+        for (p in snowParticles) {
             val yFrac = (p.yStart + t * p.speed) % 1.12f - 0.06f
             val y = yFrac * h
             val swayPx = sin(t * p.swayFreq + p.phase) * p.swayAmpDp.dp.toPx()
@@ -295,62 +455,85 @@ fun SeasonalOverlay(
             if (a <= 0.01f) continue
 
             val sizePx = p.sizeDp.dp.toPx()
-            when (season) {
-                AppSeason.Christmas, AppSeason.Snow -> {
-                    if (p.variant == 1) {
-                        drawTinySnowflake(
-                            center = Offset(x, y),
-                            radius = sizePx,
-                            rotDeg = rotDeg,
-                            core = snowCore.copy(alpha = a),
-                            edge = snowEdge.copy(alpha = a * 0.72f),
-                        )
-                    } else {
-                        drawCircle(
-                            color = snowEdge.copy(alpha = a * (if (isDark) 0.25f else 0.36f)),
-                            radius = sizePx * 1.45f,
-                            center = Offset(x, y),
-                        )
-                        drawCircle(
-                            color = snowCore.copy(alpha = a * (if (isDark) 0.85f else 0.95f)),
-                            radius = sizePx * 0.78f,
-                            center = Offset(x, y),
-                        )
-                    }
-                }
+            if (p.variant == 1) {
+                drawTinySnowflake(
+                    center = Offset(x, y),
+                    radius = sizePx,
+                    rotDeg = rotDeg,
+                    core = snowCore.copy(alpha = a),
+                    edge = snowEdge.copy(alpha = a * 0.72f),
+                )
+            } else {
+                drawCircle(
+                    color = snowEdge.copy(alpha = a * (if (isDark) 0.25f else 0.36f)),
+                    radius = sizePx * 1.45f,
+                    center = Offset(x, y),
+                )
+                drawCircle(
+                    color = snowCore.copy(alpha = a * (if (isDark) 0.85f else 0.95f)),
+                    radius = sizePx * 0.78f,
+                    center = Offset(x, y),
+                )
+            }
+        }
 
-                AppSeason.AutumnLeaves -> {
-                    val col = autumnLeafPalette[p.variant % autumnLeafPalette.size]
-                    drawDryLeaf(
-                        center = Offset(x, y),
-                        sizePx = sizePx,
-                        rotDeg = rotDeg,
-                        fillColor = col.copy(alpha = a),
-                        veinColor = Color(0xFF4E2312).copy(alpha = a * 0.48f),
-                    )
-                }
+        // 3. Continuously drifting dry autumn leaves
+        for (p in leafParticles) {
+            val yFrac = (p.yStart + t * p.speed) % 1.12f - 0.06f
+            val y = yFrac * h
+            val swayPx = sin(t * p.swayFreq + p.phase) * p.swayAmpDp.dp.toPx()
+            val x = p.xFrac * w + swayPx
+            val rotDeg = (t * p.rotSpeed + p.phase * 57.3f) % 360f
+            val edgeFade = when {
+                yFrac < 0.02f -> ((yFrac + 0.06f) / 0.08f).coerceIn(0f, 1f)
+                yFrac > 0.96f -> ((1.06f - yFrac) / 0.10f).coerceIn(0f, 1f)
+                else -> 1f
+            }
+            val a = (p.alpha * edgeFade * globalAlphaScale).coerceIn(0f, 1f)
+            if (a <= 0.01f) continue
 
-                AppSeason.SpringFlowers -> {
-                    val col = springBlossomPalette[p.variant % springBlossomPalette.size]
-                    if (p.variant == 2) {
-                        drawSinglePetal(
-                            center = Offset(x, y),
-                            sizePx = sizePx,
-                            rotDeg = rotDeg,
-                            color = col.copy(alpha = a),
-                        )
-                    } else {
-                        drawBlossomFlower(
-                            center = Offset(x, y),
-                            radius = sizePx,
-                            rotDeg = rotDeg,
-                            petalColor = col.copy(alpha = a),
-                            centerColor = flowerCenter.copy(alpha = a * 0.92f),
-                        )
-                    }
-                }
+            val col = autumnLeafPalette[p.variant % autumnLeafPalette.size]
+            drawDryLeaf(
+                center = Offset(x, y),
+                sizePx = p.sizeDp.dp.toPx(),
+                rotDeg = rotDeg,
+                fillColor = col.copy(alpha = a),
+                veinColor = Color(0xFF4E2312).copy(alpha = a * 0.48f),
+            )
+        }
 
-                AppSeason.None -> Unit
+        // 4. Continuously drifting spring blossoms & petals
+        for (p in flowerParticles) {
+            val yFrac = (p.yStart + t * p.speed) % 1.12f - 0.06f
+            val y = yFrac * h
+            val swayPx = sin(t * p.swayFreq + p.phase) * p.swayAmpDp.dp.toPx()
+            val x = p.xFrac * w + swayPx
+            val rotDeg = (t * p.rotSpeed + p.phase * 57.3f) % 360f
+            val edgeFade = when {
+                yFrac < 0.02f -> ((yFrac + 0.06f) / 0.08f).coerceIn(0f, 1f)
+                yFrac > 0.96f -> ((1.06f - yFrac) / 0.10f).coerceIn(0f, 1f)
+                else -> 1f
+            }
+            val a = (p.alpha * edgeFade * globalAlphaScale).coerceIn(0f, 1f)
+            if (a <= 0.01f) continue
+
+            val col = springBlossomPalette[p.variant % springBlossomPalette.size]
+            val sizePx = p.sizeDp.dp.toPx()
+            if (p.variant == 2) {
+                drawSinglePetal(
+                    center = Offset(x, y),
+                    sizePx = sizePx,
+                    rotDeg = rotDeg,
+                    color = col.copy(alpha = a),
+                )
+            } else {
+                drawBlossomFlower(
+                    center = Offset(x, y),
+                    radius = sizePx,
+                    rotDeg = rotDeg,
+                    petalColor = col.copy(alpha = a),
+                    centerColor = flowerCenter.copy(alpha = a * 0.92f),
+                )
             }
         }
     }
