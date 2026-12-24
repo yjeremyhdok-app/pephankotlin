@@ -87,6 +87,8 @@ import androidx.compose.ui.window.DialogProperties
 import com.yjorimhdok.pephan.components.icons.IcoDocScan
 import com.yjorimhdok.pephan.components.icons.IcoQrGenerate
 import com.yjorimhdok.pephan.components.icons.IcoQrScan
+import com.yjorimhdok.pephan.components.icons.IconNguoi
+import com.yjorimhdok.pephan.components.icons.IconThemChu
 import com.yjorimhdok.pephan.components.ui.CornerNookDatePicker
 import com.yjorimhdok.pephan.components.ui.getLocalTodayYmd
 import com.yjorimhdok.pephan.hooks.AppThemeMode
@@ -95,6 +97,8 @@ import com.yjorimhdok.pephan.hooks.useT
 import com.yjorimhdok.pephan.hooks.useTheme
 import com.yjorimhdok.pephan.lib.DOC_ROWS_PER_COL
 import com.yjorimhdok.pephan.lib.DecodeSyncResult
+import com.yjorimhdok.pephan.lib.DocScanHistoryEntry
+import com.yjorimhdok.pephan.lib.DocScanHistoryStore
 import com.yjorimhdok.pephan.lib.RecordInput
 import com.yjorimhdok.pephan.lib.SYNC_QR_MAX_HARD_BYTES
 import com.yjorimhdok.pephan.lib.SYNC_QR_MAX_RECOMMENDED_BYTES
@@ -119,8 +123,10 @@ import com.yjorimhdok.pephan.lib.saveImageNative
 import com.yjorimhdok.pephan.lib.scanDocumentWithGemini
 import com.yjorimhdok.pephan.lib.stringColumnsToNumeric
 import com.yjorimhdok.pephan.theme.CN
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.ByteArrayOutputStream
 import java.text.SimpleDateFormat
 import java.util.Locale
@@ -509,9 +515,23 @@ fun QrDataSyncModal(
         mutableStateOf(defaultWorkerId?.let { id -> localData.workers.find { it.id == id }?.name }.orEmpty())
     }
     var docOwnerId by remember { mutableStateOf(defaultOwnerId ?: localData.gardenOwners.firstOrNull()?.id) }
+    var docOwnerName by remember {
+        mutableStateOf(
+            (defaultOwnerId ?: localData.gardenOwners.firstOrNull()?.id)
+                ?.let { id -> localData.gardenOwners.find { it.id == id }?.name }
+                .orEmpty(),
+        )
+    }
+    var hadWorkersBeforeScan by remember { mutableStateOf(localData.workers.isNotEmpty()) }
+    var docWorkerUnrecognized by remember { mutableStateOf(false) }
+    var docDateDetected by remember { mutableStateOf(false) }
     var docColumns by remember { mutableStateOf(listOf(List(DOC_ROWS_PER_COL) { "" })) }
     var docRawText by remember { mutableStateOf("") }
-    var showOwnerMenu by remember { mutableStateOf(false) }
+    var showWorkerPickerDialog by remember { mutableStateOf(false) }
+    var showOwnerPickerDialog by remember { mutableStateOf(false) }
+    var showScanHistoryDialog by remember { mutableStateOf(false) }
+    var scanHistoryEntries by remember { mutableStateOf<List<DocScanHistoryEntry>>(emptyList()) }
+    var currentScanHistoryId by remember { mutableStateOf<String?>(null) }
     var showRawText by remember { mutableStateOf(false) }
     var showApiSetupDialog by remember { mutableStateOf(false) }
     var apiKeyVersion by remember { mutableIntStateOf(0) }
@@ -538,12 +558,24 @@ fun QrDataSyncModal(
         docProgress = 0
         docPreviewBitmap = null
         docDate = getLocalTodayYmd()
+        docDateDetected = false
+        hadWorkersBeforeScan = localData.workers.isNotEmpty()
+        docWorkerUnrecognized = false
         docWorkerId = defaultWorkerId
         docWorkerName = defaultWorkerId?.let { id -> localData.workers.find { it.id == id }?.name }.orEmpty()
-        docOwnerId = defaultOwnerId ?: localData.gardenOwners.firstOrNull()?.id
+        val initOwnerId = defaultOwnerId ?: localData.gardenOwners.firstOrNull()?.id
+        docOwnerId = initOwnerId
+        docOwnerName = initOwnerId?.let { id -> localData.gardenOwners.find { it.id == id }?.name }.orEmpty()
         docColumns = listOf(List(DOC_ROWS_PER_COL) { "" })
         docRawText = ""
         showRawText = false
+        showWorkerPickerDialog = false
+        showOwnerPickerDialog = false
+        showScanHistoryDialog = false
+        currentScanHistoryId = null
+        scanHistoryEntries = withContext(Dispatchers.IO) {
+            DocScanHistoryStore.loadAll(context)
+        }
     }
 
     fun syncAppData() {
@@ -673,9 +705,14 @@ fun QrDataSyncModal(
 
     fun processDocBitmap(bitmap: Bitmap) {
         if (!ensureApiKeyOrWarn()) return
+        val hadWorkersNow = localData.workers.isNotEmpty()
+        hadWorkersBeforeScan = hadWorkersNow
         docError = null
         docProgress = 5
         docPreviewBitmap = bitmap
+        docWorkerUnrecognized = false
+        docDateDetected = false
+        currentScanHistoryId = null
         docStage = "processing"
         scope.launch {
             try {
@@ -688,16 +725,78 @@ fun QrDataSyncModal(
                     text = text,
                     workers = localData.workers,
                     gardenOwners = localData.gardenOwners,
-                    fallbackWorkerId = defaultWorkerId,
-                    fallbackOwnerId = defaultOwnerId,
-                    fallbackDate = getLocalTodayYmd(),
+                    fallbackWorkerId = null,
+                    fallbackOwnerId = if (hadWorkersNow) (defaultOwnerId ?: localData.gardenOwners.firstOrNull()?.id) else null,
+                    fallbackDate = "",
                 )
-                docRawText = parsed.rawText.ifEmpty { text }
-                docDate = parsed.date ?: getLocalTodayYmd()
-                docWorkerId = parsed.matchedWorkerId
-                docWorkerName = parsed.workerName
-                docOwnerId = parsed.matchedOwnerId ?: defaultOwnerId ?: localData.gardenOwners.firstOrNull()?.id
+                val detectedDate = parsed.date?.takeIf { it.isNotBlank() }
+                val finalDate = detectedDate ?: getLocalTodayYmd()
+                docDateDetected = detectedDate != null
+                docDate = finalDate
+
+                val rawWorker = parsed.workerName.trim()
+                val resolvedWorkerId: Int?
+                val resolvedWorkerName: String
+                val isWorkerUnrecognized: Boolean
+                if (hadWorkersNow) {
+                    if (parsed.matchedWorkerId != null) {
+                        resolvedWorkerId = parsed.matchedWorkerId
+                        resolvedWorkerName = localData.workers.find { it.id == parsed.matchedWorkerId }?.name ?: rawWorker
+                        isWorkerUnrecognized = false
+                    } else {
+                        resolvedWorkerId = null
+                        resolvedWorkerName = rawWorker
+                        isWorkerUnrecognized = true
+                    }
+                } else {
+                    resolvedWorkerId = null
+                    resolvedWorkerName = rawWorker
+                    isWorkerUnrecognized = rawWorker.isEmpty()
+                }
+                docWorkerId = resolvedWorkerId
+                docWorkerName = resolvedWorkerName
+                docWorkerUnrecognized = isWorkerUnrecognized
+
+                val resolvedOwnerId: Int?
+                val resolvedOwnerName: String
+                if (hadWorkersNow) {
+                    val chosenId = parsed.matchedOwnerId ?: defaultOwnerId ?: localData.gardenOwners.firstOrNull()?.id
+                    resolvedOwnerId = chosenId
+                    resolvedOwnerName = localData.gardenOwners.find { it.id == chosenId }?.name.orEmpty()
+                } else {
+                    resolvedOwnerId = parsed.matchedOwnerId ?: defaultOwnerId
+                    resolvedOwnerName = parsed.ownerName.trim().ifEmpty {
+                        resolvedOwnerId?.let { id -> localData.gardenOwners.find { it.id == id }?.name }.orEmpty()
+                    }
+                }
+                docOwnerId = resolvedOwnerId
+                docOwnerName = resolvedOwnerName
+
+                val resolvedRawText = parsed.rawText.ifEmpty { text }
+                docRawText = resolvedRawText
                 docColumns = parsed.columns
+
+                // Save every scan immediately into Scan History
+                val scannedTotalKg = computeColumnsTotalKg(stringColumnsToNumeric(parsed.columns))
+                val savedEntry = withContext(Dispatchers.IO) {
+                    DocScanHistoryStore.saveEntry(
+                        context = context,
+                        bitmap = bitmap,
+                        date = finalDate,
+                        workerName = resolvedWorkerName,
+                        ownerName = resolvedOwnerName,
+                        columns = parsed.columns,
+                        totalKg = scannedTotalKg,
+                        rawText = resolvedRawText,
+                        workerRecognized = !isWorkerUnrecognized,
+                    )
+                }
+                currentScanHistoryId = savedEntry.id
+                scanHistoryEntries = listOf(savedEntry) + scanHistoryEntries.filterNot { it.id == savedEntry.id }
+
+                if (isWorkerUnrecognized) {
+                    notifyToast(t("scan_worker_not_recognized"), false)
+                }
                 docStage = "review"
             } catch (err: Throwable) {
                 val rawMsg = err.message.orEmpty()
@@ -734,6 +833,11 @@ fun QrDataSyncModal(
         var finalWorkerId = docWorkerId
         val trimmedWorker = docWorkerName.trim()
         if (finalWorkerId == null) {
+            if (hadWorkersBeforeScan) {
+                notifyToast(t("scan_worker_pick_manual_toast"), true)
+                showWorkerPickerDialog = true
+                return
+            }
             if (trimmedWorker.isEmpty()) {
                 onToast?.invoke(t("sync_qr_doc_pick_worker"), true)
                 return
@@ -741,21 +845,32 @@ fun QrDataSyncModal(
             val existing = findBestLocalWorkerMatch(trimmedWorker, localData.db.getWorkers())
             finalWorkerId = existing?.id ?: localData.createWorker(trimmedWorker).id
         }
+        val finalWorkerNameDisplay = localData.db.getWorkers().find { it.id == finalWorkerId }?.name ?: trimmedWorker
+
         var finalOwnerId = docOwnerId
+        val trimmedOwner = docOwnerName.trim()
         if (finalOwnerId == null) {
             val ownersNow = localData.db.getGardenOwners()
-            finalOwnerId = if (ownersNow.isNotEmpty()) {
+            finalOwnerId = if (!hadWorkersBeforeScan && trimmedOwner.isNotEmpty()) {
+                val match = findBestLocalOwnerMatch(trimmedOwner, ownersNow)
+                match?.id ?: localData.createGardenOwner(trimmedOwner).id
+            } else if (ownersNow.isNotEmpty()) {
                 ownersNow.first().id
             } else {
-                val match = findBestLocalOwnerMatch(t("garden_label"), ownersNow)
-                match?.id ?: localData.createGardenOwner(t("garden_label")).id
+                val fallbackLabel = trimmedOwner.ifEmpty { t("garden_label") }
+                val match = findBestLocalOwnerMatch(fallbackLabel, ownersNow)
+                match?.id ?: localData.createGardenOwner(fallbackLabel).id
             }
         }
+        val finalOwnerNameDisplay = localData.db.getGardenOwners().find { it.id == finalOwnerId }?.name ?: trimmedOwner
+        val finalDateStr = docDate.ifEmpty { getLocalTodayYmd() }
+        val finalTotalKg = computeColumnsTotalKg(numericCols)
+
         localData.upsertRecord(
             RecordInput(
                 workerId = finalWorkerId,
                 gardenOwnerId = finalOwnerId,
-                date = docDate.ifEmpty { getLocalTodayYmd() },
+                date = finalDateStr,
                 columns = numericCols,
                 jobType = safeJobType,
                 hasJobType = true,
@@ -763,13 +878,36 @@ fun QrDataSyncModal(
                 hasCalcType = true,
             ),
         )
+
+        val histId = currentScanHistoryId
+        if (histId != null) {
+            val colsSnapshot = docColumns
+            scope.launch {
+                val updated = withContext(Dispatchers.IO) {
+                    DocScanHistoryStore.updateEntry(
+                        context = context,
+                        entryId = histId,
+                        date = finalDateStr,
+                        workerName = finalWorkerNameDisplay,
+                        ownerName = finalOwnerNameDisplay,
+                        columns = colsSnapshot,
+                        totalKg = finalTotalKg,
+                    )
+                }
+                scanHistoryEntries = updated
+            }
+        }
+
         sound.success()
         syncAppData()
-        onToast?.invoke("${t("sync_qr_doc_saved")} · ${computeColumnsTotalKg(numericCols)} kg", false)
+        onToast?.invoke("${t("sync_qr_doc_saved")} · $finalTotalKg kg", false)
         onClose()
     }
 
-    val selectedOwnerName = localData.gardenOwners.find { it.id == docOwnerId }?.name ?: t("reconcile_pick_owner")
+    val selectedOwnerName = localData.gardenOwners.find { it.id == docOwnerId }?.name
+        ?: docOwnerName.ifBlank { t("reconcile_pick_owner") }
+    val selectedWorkerLabel = localData.workers.find { it.id == docWorkerId }?.name
+        ?: t("reconcile_pick_worker")
 
     Dialog(
         onDismissRequest = onClose,
@@ -1824,9 +1962,13 @@ fun QrDataSyncModal(
                                 "capture" -> {
                                     Row(
                                         modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.End,
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
                                         verticalAlignment = Alignment.CenterVertically,
                                     ) {
+                                        DocScanHistoryButton(
+                                            count = scanHistoryEntries.size,
+                                            onClick = { showScanHistoryDialog = true },
+                                        )
                                         ApiSetupGearButton(
                                             hasApiKey = hasApiKey,
                                             onClick = { showApiSetupDialog = true },
@@ -2083,6 +2225,27 @@ fun QrDataSyncModal(
                                             .padding(14.dp),
                                         verticalArrangement = Arrangement.spacedBy(10.dp),
                                     ) {
+                                        if (docWorkerUnrecognized) {
+                                            Row(
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .clip(RoundedCornerShape(16.dp))
+                                                    .background(statusColors.warnBg)
+                                                    .padding(horizontal = 12.dp, vertical = 9.dp),
+                                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                                verticalAlignment = Alignment.CenterVertically,
+                                            ) {
+                                                CnDocWarningIcon(size = 16.dp, color = statusColors.warnFg)
+                                                Text(
+                                                    text = t("scan_worker_not_recognized"),
+                                                    color = statusColors.warnFg,
+                                                    fontSize = 12.sp,
+                                                    fontWeight = FontWeight.Bold,
+                                                    lineHeight = 16.sp,
+                                                )
+                                            }
+                                        }
+
                                         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                             Text(
                                                 text = t("worker_label"),
@@ -2091,67 +2254,89 @@ fun QrDataSyncModal(
                                                 fontWeight = FontWeight.ExtraBold,
                                                 fontFamily = CN.fontRounded,
                                             )
-                                            Box(
-                                                modifier = Modifier
-                                                    .fillMaxWidth()
-                                                    .height(40.dp)
-                                                    .clip(RoundedCornerShape(999.dp))
-                                                    .background(CN.surface)
-                                                    .padding(horizontal = 14.dp),
-                                                contentAlignment = Alignment.CenterStart,
-                                            ) {
-                                                BasicTextField(
-                                                    value = docWorkerName,
-                                                    onValueChange = { v ->
-                                                        docWorkerName = v
-                                                        docWorkerId = findBestLocalWorkerMatch(v, localData.workers)?.id
-                                                    },
-                                                    singleLine = true,
-                                                    textStyle = TextStyle(
-                                                        color = CN.ink,
-                                                        fontSize = 15.sp,
-                                                        fontWeight = FontWeight.Bold,
-                                                        fontFamily = CN.fontRounded,
-                                                    ),
-                                                    cursorBrush = SolidColor(CN.accent),
-                                                    modifier = Modifier.fillMaxWidth(),
-                                                    decorationBox = { inner ->
-                                                        if (docWorkerName.isEmpty()) {
-                                                            Text(t("sync_qr_doc_worker_ph"), color = CN.tertiary, fontSize = 15.sp, fontWeight = FontWeight.Bold)
-                                                        }
-                                                        inner()
-                                                    },
-                                                )
-                                            }
-                                            if (localData.workers.isNotEmpty()) {
-                                                FlowRow(
-                                                    horizontalArrangement = Arrangement.spacedBy(4.dp),
-                                                    verticalArrangement = Arrangement.spacedBy(4.dp),
-                                                    modifier = Modifier.padding(top = 2.dp),
+                                            if (!hadWorkersBeforeScan) {
+                                                // First-time app use: allow typing worker name (will be saved into the app)
+                                                Box(
+                                                    modifier = Modifier
+                                                        .fillMaxWidth()
+                                                        .height(42.dp)
+                                                        .clip(RoundedCornerShape(999.dp))
+                                                        .background(CN.surface)
+                                                        .padding(horizontal = 14.dp),
+                                                    contentAlignment = Alignment.CenterStart,
                                                 ) {
-                                                    localData.workers.take(8).forEach { w ->
-                                                        val active = docWorkerId == w.id
-                                                        Box(
-                                                            modifier = Modifier
-                                                                .height(28.dp)
-                                                                .clip(RoundedCornerShape(999.dp))
-                                                                .background(if (active) CN.ink else CN.surface)
-                                                                .clickable {
-                                                                    docWorkerId = w.id
-                                                                    docWorkerName = w.name
-                                                                }
-                                                                .padding(horizontal = 10.dp),
-                                                            contentAlignment = Alignment.Center,
-                                                        ) {
-                                                            Text(
-                                                                text = w.name,
-                                                                color = if (active) CN.inkInverse else CN.secondary,
-                                                                fontSize = 11.sp,
-                                                                fontWeight = FontWeight.ExtraBold,
-                                                                fontFamily = CN.fontRounded,
-                                                            )
-                                                        }
+                                                    BasicTextField(
+                                                        value = docWorkerName,
+                                                        onValueChange = { v ->
+                                                            docWorkerName = v
+                                                            docWorkerId = null
+                                                            if (v.trim().isNotEmpty()) {
+                                                                docWorkerUnrecognized = false
+                                                            }
+                                                        },
+                                                        singleLine = true,
+                                                        textStyle = TextStyle(
+                                                            color = CN.ink,
+                                                            fontSize = 14.5.sp,
+                                                            fontWeight = FontWeight.Bold,
+                                                            fontFamily = CN.fontRounded,
+                                                        ),
+                                                        cursorBrush = SolidColor(CN.accent),
+                                                        modifier = Modifier.fillMaxWidth(),
+                                                        decorationBox = { inner ->
+                                                            if (docWorkerName.isEmpty()) {
+                                                                Text(
+                                                                    text = t("sync_qr_doc_worker_ph"),
+                                                                    color = CN.tertiary,
+                                                                    fontSize = 14.sp,
+                                                                    fontWeight = FontWeight.Bold,
+                                                                )
+                                                            }
+                                                            inner()
+                                                        },
+                                                    )
+                                                }
+                                            } else {
+                                                // Existing workers in app: select from picker (+ Add new worker inside dialog)
+                                                Row(
+                                                    modifier = Modifier
+                                                        .fillMaxWidth()
+                                                        .height(42.dp)
+                                                        .clip(RoundedCornerShape(999.dp))
+                                                        .background(CN.surface)
+                                                        .then(
+                                                            if (docWorkerId == null) {
+                                                                Modifier.border(1.dp, statusColors.warnFg.copy(alpha = 0.5f), RoundedCornerShape(999.dp))
+                                                            } else Modifier,
+                                                        )
+                                                        .clickable { showWorkerPickerDialog = true }
+                                                        .padding(horizontal = 12.dp),
+                                                    verticalAlignment = Alignment.CenterVertically,
+                                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                                ) {
+                                                    Box(
+                                                        modifier = Modifier
+                                                            .size(26.dp)
+                                                            .clip(CircleShape)
+                                                            .background(if (docWorkerId != null) CN.accentSoft else CN.well),
+                                                        contentAlignment = Alignment.Center,
+                                                    ) {
+                                                        IconNguoi(
+                                                            size = 14.dp,
+                                                            tint = if (docWorkerId != null) CN.accent else CN.secondary,
+                                                        )
                                                     }
+                                                    Text(
+                                                        text = selectedWorkerLabel,
+                                                        color = if (docWorkerId != null) CN.ink else CN.tertiary,
+                                                        fontSize = 14.sp,
+                                                        fontWeight = FontWeight.ExtraBold,
+                                                        fontFamily = CN.fontRounded,
+                                                        maxLines = 1,
+                                                        overflow = TextOverflow.Ellipsis,
+                                                        modifier = Modifier.weight(1f),
+                                                    )
+                                                    CnDocChevronDownIcon(size = 15.dp, color = CN.secondary)
                                                 }
                                             }
                                         }
@@ -2164,17 +2349,38 @@ fun QrDataSyncModal(
                                                 modifier = Modifier.weight(1f),
                                                 verticalArrangement = Arrangement.spacedBy(4.dp),
                                             ) {
-                                                Text(
-                                                    text = t("sync_qr_doc_date_label"),
-                                                    color = CN.secondary,
-                                                    fontSize = 11.5.sp,
-                                                    fontWeight = FontWeight.ExtraBold,
-                                                    fontFamily = CN.fontRounded,
-                                                )
+                                                Row(
+                                                    verticalAlignment = Alignment.CenterVertically,
+                                                    horizontalArrangement = Arrangement.spacedBy(5.dp),
+                                                ) {
+                                                    Text(
+                                                        text = t("sync_qr_doc_date_label"),
+                                                        color = CN.secondary,
+                                                        fontSize = 11.5.sp,
+                                                        fontWeight = FontWeight.ExtraBold,
+                                                        fontFamily = CN.fontRounded,
+                                                    )
+                                                    if (docDateDetected) {
+                                                        Box(
+                                                            modifier = Modifier
+                                                                .clip(CircleShape)
+                                                                .background(statusColors.okBg)
+                                                                .padding(horizontal = 6.dp, vertical = 1.dp),
+                                                        ) {
+                                                            Text(
+                                                                text = t("scan_date_detected_badge"),
+                                                                color = statusColors.okFg,
+                                                                fontSize = 9.5.sp,
+                                                                fontWeight = FontWeight.ExtraBold,
+                                                                fontFamily = CN.fontRounded,
+                                                            )
+                                                        }
+                                                    }
+                                                }
                                                 Row(
                                                     modifier = Modifier
                                                         .fillMaxWidth()
-                                                        .height(40.dp)
+                                                        .height(42.dp)
                                                         .clip(RoundedCornerShape(999.dp))
                                                         .background(CN.surface)
                                                         .clickable { showDocDatePicker = true }
@@ -2207,40 +2413,75 @@ fun QrDataSyncModal(
                                                     fontWeight = FontWeight.ExtraBold,
                                                     fontFamily = CN.fontRounded,
                                                 )
-                                                Box {
+                                                if (!hadWorkersBeforeScan) {
+                                                    // First-time app use (no workers added yet): allow typing owner name
+                                                    Box(
+                                                        modifier = Modifier
+                                                            .fillMaxWidth()
+                                                            .height(42.dp)
+                                                            .clip(RoundedCornerShape(999.dp))
+                                                            .background(CN.surface)
+                                                            .padding(horizontal = 12.dp),
+                                                        contentAlignment = Alignment.CenterStart,
+                                                    ) {
+                                                        BasicTextField(
+                                                            value = docOwnerName,
+                                                            onValueChange = { v ->
+                                                                docOwnerName = v
+                                                                docOwnerId = null
+                                                            },
+                                                            singleLine = true,
+                                                            textStyle = TextStyle(
+                                                                color = CN.ink,
+                                                                fontSize = 13.sp,
+                                                                fontWeight = FontWeight.ExtraBold,
+                                                                fontFamily = CN.fontRounded,
+                                                            ),
+                                                            cursorBrush = SolidColor(CN.accent),
+                                                            modifier = Modifier.fillMaxWidth(),
+                                                            decorationBox = { inner ->
+                                                                if (docOwnerName.isEmpty()) {
+                                                                    Text(
+                                                                        text = t("scan_owner_input_ph"),
+                                                                        color = CN.tertiary,
+                                                                        fontSize = 12.5.sp,
+                                                                        fontWeight = FontWeight.Bold,
+                                                                        maxLines = 1,
+                                                                        overflow = TextOverflow.Ellipsis,
+                                                                    )
+                                                                }
+                                                                inner()
+                                                            },
+                                                        )
+                                                    }
+                                                } else {
+                                                    // Existing workers in app: NO editing owner text, picker only (+ Add new owner at the very end)
                                                     Row(
                                                         modifier = Modifier
                                                             .fillMaxWidth()
-                                                            .height(40.dp)
+                                                            .height(42.dp)
                                                             .clip(RoundedCornerShape(999.dp))
                                                             .background(CN.surface)
-                                                            .clickable { showOwnerMenu = true }
-                                                            .padding(horizontal = 12.dp),
+                                                            .clickable { showOwnerPickerDialog = true }
+                                                            .padding(horizontal = 10.dp),
                                                         verticalAlignment = Alignment.CenterVertically,
+                                                        horizontalArrangement = Arrangement.spacedBy(6.dp),
                                                     ) {
+                                                        IconThemChu(
+                                                            size = 14.dp,
+                                                            tint = if (docOwnerId != null) CN.accent else CN.secondary,
+                                                        )
                                                         Text(
                                                             text = selectedOwnerName,
-                                                            color = CN.ink,
-                                                            fontSize = 13.sp,
+                                                            color = if (docOwnerId != null) CN.ink else CN.tertiary,
+                                                            fontSize = 12.5.sp,
                                                             fontWeight = FontWeight.ExtraBold,
                                                             fontFamily = CN.fontRounded,
                                                             maxLines = 1,
                                                             overflow = TextOverflow.Ellipsis,
+                                                            modifier = Modifier.weight(1f),
                                                         )
-                                                    }
-                                                    DropdownMenu(
-                                                        expanded = showOwnerMenu,
-                                                        onDismissRequest = { showOwnerMenu = false },
-                                                    ) {
-                                                        localData.gardenOwners.forEach { g ->
-                                                            DropdownMenuItem(
-                                                                text = { Text(g.name) },
-                                                                onClick = {
-                                                                    docOwnerId = g.id
-                                                                    showOwnerMenu = false
-                                                                },
-                                                            )
-                                                        }
+                                                        CnDocChevronDownIcon(size = 14.dp, color = CN.secondary)
                                                     }
                                                 }
                                             }
@@ -2477,5 +2718,77 @@ fun QrDataSyncModal(
             }
         },
         onToast = { message, isError -> notifyToast(message, isError) },
+    )
+
+    DocScanHistoryDialog(
+        open = showScanHistoryDialog,
+        entries = scanHistoryEntries,
+        onClose = { showScanHistoryDialog = false },
+        onDeleteEntry = { entryId ->
+            scope.launch {
+                val updated = withContext(Dispatchers.IO) {
+                    DocScanHistoryStore.deleteEntry(context, entryId)
+                }
+                scanHistoryEntries = updated
+                if (currentScanHistoryId == entryId) {
+                    currentScanHistoryId = null
+                }
+                notifyToast(t("scan_hist_deleted"), false)
+            }
+        },
+        onDeleteDate = { date ->
+            scope.launch {
+                val updated = withContext(Dispatchers.IO) {
+                    DocScanHistoryStore.deleteDate(context, date)
+                }
+                scanHistoryEntries = updated
+                notifyToast(t("scan_hist_date_deleted"), false)
+            }
+        },
+    )
+
+    DocPersonPickerDialog(
+        open = showWorkerPickerDialog,
+        title = t("reconcile_pick_worker"),
+        items = localData.workers.map { it.id to it.name },
+        selectedId = docWorkerId,
+        isOwner = false,
+        addNewLabel = t("scan_add_new_worker"),
+        inputPlaceholder = t("worker_name_ph"),
+        initialNewName = if (docWorkerId == null) docWorkerName else "",
+        emptyText = t("no_workers_yet"),
+        onSelect = { id, name ->
+            docWorkerId = id
+            docWorkerName = name
+            docWorkerUnrecognized = false
+        },
+        onCreateNew = { newName ->
+            val created = localData.createWorker(newName)
+            docWorkerId = created.id
+            docWorkerName = created.name
+            docWorkerUnrecognized = false
+        },
+        onClose = { showWorkerPickerDialog = false },
+    )
+
+    DocPersonPickerDialog(
+        open = showOwnerPickerDialog,
+        title = t("reconcile_pick_owner"),
+        items = localData.gardenOwners.map { it.id to it.name },
+        selectedId = docOwnerId,
+        isOwner = true,
+        addNewLabel = t("scan_add_new_owner"),
+        inputPlaceholder = t("scan_owner_input_ph"),
+        emptyText = t("no_gardens_yet"),
+        onSelect = { id, name ->
+            docOwnerId = id
+            docOwnerName = name
+        },
+        onCreateNew = { newName ->
+            val created = localData.createGardenOwner(newName)
+            docOwnerId = created.id
+            docOwnerName = created.name
+        },
+        onClose = { showOwnerPickerDialog = false },
     )
 }

@@ -48,12 +48,18 @@ Quy tắc bắt buộc:
 - Chỉ lấy các số cân (kg) hợp lệ (có thể có số thập phân như 95.5 hoặc 12,5). Dùng dấu chấm cho số thập phân trong JSON.
 - Đọc theo từng cột từ trái sang phải, trong mỗi cột từ trên xuống dưới.
 - Không đưa dòng Tổng / Cộng / Thành tiền / Số bao / Giá tiền / Ngày tháng / SĐT vào mảng columns.
+- Nhận diện kỹ ngày viết tay hoặc in trên phiếu, kể cả viết tắt:
+  • Viết tắt ngày-tháng: ví dụ "24-12", "24/12", "ngày 24/12", "24-12" -> tự gắn năm hiện tại thành YYYY-MM-DD.
+  • Năm 2 chữ số: ví dụ "24-12-26", "24/12/26" -> hiểu là 2026-12-24.
+  • Đầy đủ: ví dụ "24-12-2026", "24/12/2026" -> "2026-12-24".
+  • Nếu không có ngày trên phiếu, để "date": "".
+- Về tên người làm/chủ vườn: nếu không thấy hoặc không đọc rõ tên trên phiếu, BẮT BUỘC để chuỗi rỗng "", KHÔNG tự bịa tên.
 - Nếu phiếu có 1 cột dài hơn 5 số, cứ tách đều theo đúng thứ tự mỗi cột tối đa 5 số (trừ khi ảnh đã chia cột rõ ràng).
 - Chỉ trả về JSON hợp lệ theo mẫu sau, không thêm văn bản ngoài JSON:
 {
-  "date": "YYYY-MM-DD hoặc chuỗi rỗng nếu không thấy ngày",
+  "date": "YYYY-MM-DD (hoặc chuỗi viết trên phiếu như 24/12, 24-12-2026; để trống nếu không thấy)",
   "workerName": "tên người làm / tốp hái hoặc chuỗi rỗng",
-  "ownerName": "tên chủ vườn hoặc chuỗi rỗng",
+  "ownerName": "tên chủ vườn / chủ làm hoặc chuỗi rỗng",
   "columns": [[95, 92, 96], [91, 97]],
   "rawText": "nội dung chữ và số đọc được trên phiếu"
 }"""
@@ -362,6 +368,90 @@ private fun padDocCol(items: List<String>): List<String> {
     return out
 }
 
+private fun isValidCalendarYmd(year: Int, month: Int, day: Int): Boolean {
+    if (year !in 2000..2100 || month !in 1..12 || day !in 1..31) return false
+    return try {
+        val cal = java.util.Calendar.getInstance().apply {
+            isLenient = false
+            set(year, month - 1, day)
+        }
+        cal.get(java.util.Calendar.YEAR) == year &&
+            cal.get(java.util.Calendar.MONTH) == month - 1 &&
+            cal.get(java.util.Calendar.DAY_OF_MONTH) == day
+    } catch (_: Throwable) {
+        false
+    }
+}
+
+private fun formatYmd(year: Int, month: Int, day: Int): String =
+    String.format(java.util.Locale.US, "%04d-%02d-%02d", year, month, day)
+
+/**
+ * Parses Vietnamese handwritten/printed scan dates:
+ * - Full ISO: 2026-12-24, 2026/12/24
+ * - Full DMY: 24-12-2026, 24/12/2026, 24.12.2026
+ * - Short year: 24-12-26, 24/12/26
+ * - Abbreviated DM: 24-12, 24/12, "ngày 24/12", "ngày 24-12", "24 tháng 12"
+ * When scanning free-form `rawText`, dot-separated pairs like "12.5" are ignored
+ * so decimal kg weights are never misinterpreted as dates.
+ */
+fun parseVietnameseScanDate(rawDate: String?, rawText: String = ""): String? {
+    val nowYear = java.util.Calendar.getInstance().get(java.util.Calendar.YEAR)
+
+    fun tryParseFrom(input: String, allowDotShort: Boolean): String? {
+        val cleaned = input
+            .trim()
+            .replace(Regex("\\bng[aàáảãạ]y\\s*", RegexOption.IGNORE_CASE), "ngày ")
+            .replace(Regex("[|!]"), "/")
+        if (cleaned.isEmpty()) return null
+
+        val patterns = mutableListOf(
+            Regex("\\b(\\d{4})[/\\-.](\\d{1,2})[/\\-.](\\d{1,2})\\b") to "ymd",
+            Regex("\\b(\\d{1,2})[/\\-.](\\d{1,2})[/\\-.](\\d{4})\\b") to "dmy",
+            Regex("\\b(\\d{1,2})[/\\-.](\\d{1,2})[/\\-.](\\d{2})\\b") to "dmy",
+            Regex("ngày\\s*(\\d{1,2})\\s*tháng\\s*(\\d{1,2})(?:[ \\t]*năm[ \\t]*(\\d{2,4}))?", RegexOption.IGNORE_CASE) to "dmy",
+            Regex("ngày[ \\t]*(\\d{1,2})[ \\t]*[/\\-.][ \\t]*(\\d{1,2})(?:[ \\t]*[/\\-.][ \\t]*(\\d{2,4}))?", RegexOption.IGNORE_CASE) to "dmy",
+            Regex("\\b(\\d{1,2})[/\\-](\\d{1,2})\\b") to "dmy",
+        )
+        if (allowDotShort) {
+            patterns.add(Regex("\\b(\\d{1,2})\\.(\\d{1,2})\\b") to "dmy")
+        }
+
+        for ((re, order) in patterns) {
+            for (m in re.findAll(cleaned)) {
+                val day: Int
+                val month: Int
+                var year = nowYear
+                if (order == "ymd") {
+                    year = m.groupValues[1].toIntOrNull() ?: continue
+                    month = m.groupValues[2].toIntOrNull() ?: continue
+                    day = m.groupValues[3].toIntOrNull() ?: continue
+                } else {
+                    day = m.groupValues[1].toIntOrNull() ?: continue
+                    month = m.groupValues[2].toIntOrNull() ?: continue
+                    val rawYear = m.groupValues.getOrNull(3).orEmpty()
+                    if (rawYear.isNotEmpty()) {
+                        val y = rawYear.toIntOrNull() ?: continue
+                        year = if (y < 100) 2000 + y else y
+                    }
+                }
+                if (isValidCalendarYmd(year, month, day)) {
+                    return formatYmd(year, month, day)
+                }
+            }
+        }
+        return null
+    }
+
+    if (!rawDate.isNullOrBlank()) {
+        tryParseFrom(rawDate, allowDotShort = true)?.let { return it }
+    }
+    if (rawText.isNotBlank()) {
+        tryParseFrom(rawText, allowDotShort = false)?.let { return it }
+    }
+    return null
+}
+
 fun parseAiDocumentOrOcrText(
     text: String,
     workers: List<LocalWorker>,
@@ -375,11 +465,9 @@ fun parseAiDocumentOrOcrText(
         try {
             val obj = JSONObject(jsonStr)
             val rawDate = obj.optString("date").trim()
-            val normalizedDate = when {
-                Regex("^\\d{4}-\\d{2}-\\d{2}$").matches(rawDate) -> rawDate
-                rawDate.isNotEmpty() -> extractDateFromOcrText(rawDate)
-                else -> null
-            } ?: fallbackDate.takeIf { it.isNotEmpty() }
+            val rawTextField = obj.optString("rawText").trim()
+            val normalizedDate = parseVietnameseScanDate(rawDate, rawTextField)
+                ?: fallbackDate.takeIf { it.isNotEmpty() }
 
             val rawWorkerName = obj.optString("workerName").trim()
             val rawOwnerName = obj.optString("ownerName").trim()
@@ -426,7 +514,7 @@ fun parseAiDocumentOrOcrText(
                 }
             }
 
-            val rawPreview = obj.optString("rawText").trim().ifEmpty {
+            val rawPreview = rawTextField.ifEmpty {
                 parsedColumns.mapIndexed { idx, col ->
                     "Cột ${idx + 1}: " + col.filter { it.isNotEmpty() }.joinToString("  ")
                 }.joinToString("\n")
@@ -459,12 +547,13 @@ fun parseAiDocumentOrOcrText(
         }
     }
 
+    val directDate = parseVietnameseScanDate(null, text) ?: fallbackDate
     return parseDocumentOcrText(
         text = text,
         workers = workers,
         gardenOwners = gardenOwners,
         fallbackWorkerId = fallbackWorkerId,
         fallbackOwnerId = fallbackOwnerId,
-        fallbackDate = fallbackDate,
+        fallbackDate = directDate,
     )
 }
