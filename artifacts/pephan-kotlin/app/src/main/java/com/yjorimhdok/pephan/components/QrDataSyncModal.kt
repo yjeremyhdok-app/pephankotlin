@@ -1353,402 +1353,29 @@ fun QrDataSyncModal(
                     ) {
                         // ── TAB 1: SCAN QR ──
                         if (activeTab == SyncTab.Scan) {
-                            val summary = importSummary
-                            if (summary != null) {
-                                Column(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .clip(RoundedCornerShape(26.dp))
-                                        .background(CN.canvas)
-                                        .padding(16.dp),
-                                    verticalArrangement = Arrangement.spacedBy(14.dp),
-                                ) {
-                                    Row(
-                                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                                        verticalAlignment = Alignment.Top,
-                                    ) {
-                                        val isChanged = summary.addedDays > 0 || summary.updatedDays > 0
-                                        Box(
-                                            modifier = Modifier
-                                                .size(44.dp)
-                                                .clip(CircleShape)
-                                                .background(if (isChanged) statusColors.okBg else CN.well),
-                                            contentAlignment = Alignment.Center,
-                                        ) {
-                                            QrCheckCircle2Icon(
-                                                size = 20.dp,
-                                                color = if (isChanged) statusColors.okFg else CN.ink,
-                                            )
-                                        }
-                                        Column(modifier = Modifier.weight(1f)) {
-                                            Text(
-                                                text = when {
-                                                    summary.addedDays > 0 -> "${t("sync_qr_imported_toast")} ${summary.addedDays} ${t("reconcile_qr_days_unit")}"
-                                                    summary.updatedDays > 0 -> "${t("sync_qr_updated_toast")} ${summary.updatedDays} ${t("reconcile_qr_days_unit")}"
-                                                    summary.conflictDays.isNotEmpty() -> t("sync_qr_has_conflicts")
-                                                    else -> t("sync_qr_already_up_to_date")
-                                                },
-                                                color = CN.ink,
-                                                fontSize = 15.5.sp,
-                                                fontWeight = FontWeight.ExtraBold,
-                                                fontFamily = CN.fontRounded,
-                                            )
-                                            Spacer(modifier = Modifier.height(4.dp))
-                                            Text(
-                                                text = "${summary.workerName} · ${summary.ownerName}",
-                                                color = CN.secondary,
-                                                fontSize = 12.5.sp,
-                                                fontWeight = FontWeight.SemiBold,
-                                            )
-                                        }
-                                    }
-
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                    ) {
-                                        listOf(
-                                            Triple(summary.addedDays.toString(), t("sync_qr_stat_added"), statusColors.okFg),
-                                            Triple((summary.unchangedDays + summary.updatedDays).toString(), t("sync_qr_stat_synced"), CN.ink),
-                                            Triple(summary.conflictDays.size.toString(), t("sync_qr_stat_diff"), if (summary.conflictDays.isNotEmpty()) CN.accent else CN.secondary),
-                                        ).forEach { (num, lbl, col) ->
-                                            Column(
-                                                modifier = Modifier
-                                                    .weight(1f)
-                                                    .clip(RoundedCornerShape(18.dp))
-                                                    .background(CN.surface)
-                                                    .padding(horizontal = 12.dp, vertical = 10.dp),
-                                                horizontalAlignment = Alignment.CenterHorizontally,
-                                            ) {
-                                                Text(
-                                                    text = num,
-                                                    color = col,
-                                                    fontSize = 18.sp,
-                                                    lineHeight = 18.sp,
-                                                    fontWeight = FontWeight.Black,
-                                                    fontFamily = CN.fontRounded,
-                                                    style = androidx.compose.material3.LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
-                                                )
-                                                Spacer(modifier = Modifier.height(4.dp))
-                                                Text(
-                                                    text = lbl,
-                                                    color = CN.secondary,
-                                                    fontSize = 10.5.sp,
-                                                    fontWeight = FontWeight.Bold,
-                                                    maxLines = 1,
-                                                )
-                                            }
-                                        }
-                                    }
-
-                                    if (summary.conflictDays.isNotEmpty()) {
-                                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                            Box(
-                                                modifier = Modifier
-                                                    .fillMaxWidth()
-                                                    .clip(RoundedCornerShape(18.dp))
-                                                    .background(statusColors.warnBg)
-                                                    .padding(horizontal = 14.dp, vertical = 10.dp),
-                                            ) {
-                                                Text(
-                                                    text = "${t("sync_qr_conflict_note")}: ${summary.conflictDays.joinToString(", ") { formatDateVi(it.d) }}",
-                                                    color = statusColors.warnFg,
-                                                    fontSize = 12.sp,
-                                                    fontWeight = FontWeight.SemiBold,
-                                                )
-                                            }
-                                            Box(
-                                                modifier = Modifier
-                                                    .fillMaxWidth()
-                                                    .height(44.dp)
-                                                    .clip(RoundedCornerShape(999.dp))
-                                                    .background(CN.accent)
-                                                    .clickable { handleOverwriteConflicts() },
-                                                contentAlignment = Alignment.Center,
-                                            ) {
-                                                Text(
-                                                    text = "${t("sync_qr_overwrite_btn")} (${summary.conflictDays.size})",
-                                                    color = Color.White,
-                                                    fontSize = 13.5.sp,
-                                                    fontWeight = FontWeight.ExtraBold,
-                                                    fontFamily = CN.fontRounded,
-                                                )
-                                            }
-                                        }
-                                    }
-
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                    ) {
-                                        Box(
-                                            modifier = Modifier
-                                                .weight(1f)
-                                                .height(44.dp)
-                                                .clip(RoundedCornerShape(999.dp))
-                                                .background(CN.well)
-                                                .clickable {
-                                                    importSummary = null
-                                                    lastScannedPayload = null
-                                                    scanError = null
-                                                },
-                                            contentAlignment = Alignment.Center,
-                                        ) {
-                                            Text(
-                                                text = t("sync_qr_scan_another"),
-                                                color = CN.ink,
-                                                fontSize = 13.sp,
-                                                fontWeight = FontWeight.ExtraBold,
-                                                fontFamily = CN.fontRounded,
-                                            )
-                                        }
-                                        Box(
-                                            modifier = Modifier
-                                                .weight(1f)
-                                                .height(44.dp)
-                                                .clip(RoundedCornerShape(999.dp))
-                                                .background(CN.ink)
-                                                .clickable { onClose() },
-                                            contentAlignment = Alignment.Center,
-                                        ) {
-                                            Text(
-                                                text = t("sync_qr_done_btn"),
-                                                color = CN.inkInverse,
-                                                fontSize = 13.sp,
-                                                fontWeight = FontWeight.ExtraBold,
-                                                fontFamily = CN.fontRounded,
-                                            )
-                                        }
-                                    }
-                                }
-                            } else if (pasteMode) {
-                                Column(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .clip(RoundedCornerShape(26.dp))
-                                        .background(CN.canvas)
-                                        .padding(16.dp),
-                                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                                ) {
-                                    Box(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .height(104.dp)
-                                            .clip(RoundedCornerShape(18.dp))
-                                            .background(CN.surface)
-                                            .padding(12.dp),
-                                    ) {
-                                        BasicTextField(
-                                            value = pasteText,
-                                            onValueChange = { pasteText = it },
-                                            textStyle = TextStyle(
-                                                color = CN.ink,
-                                                fontSize = 13.sp,
-                                                fontWeight = FontWeight.Medium,
-                                            ),
-                                            cursorBrush = SolidColor(CN.accent),
-                                            modifier = Modifier.fillMaxSize(),
-                                            decorationBox = { inner ->
-                                                if (pasteText.isEmpty()) {
-                                                    Text(
-                                                        text = "PEPHAN-SYNC1:...",
-                                                        color = CN.tertiary,
-                                                        fontSize = 13.sp,
-                                                    )
-                                                }
-                                                inner()
-                                            },
-                                        )
-                                    }
-
-                                    scanError?.let { err ->
-                                        Row(
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                        ) {
-                                            QrAlertCircleIcon(size = 16.dp, color = CN.accent)
-                                            Text(err, color = CN.accent, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                                        }
-                                    }
-
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                    ) {
-                                        Box(
-                                            modifier = Modifier
-                                                .height(44.dp)
-                                                .clip(RoundedCornerShape(999.dp))
-                                                .background(CN.well)
-                                                .clickable {
-                                                    pasteMode = false
-                                                    scanError = null
-                                                }
-                                                .padding(horizontal = 16.dp),
-                                            contentAlignment = Alignment.Center,
-                                        ) {
-                                            QrChevronLeftIcon(size = 16.dp, color = CN.ink)
-                                        }
-                                        Box(
-                                            modifier = Modifier
-                                                .weight(1f)
-                                                .height(44.dp)
-                                                .clip(RoundedCornerShape(999.dp))
-                                                .background(CN.accent)
-                                                .clickable { handleDecodedQrString(pasteText) },
-                                            contentAlignment = Alignment.Center,
-                                        ) {
-                                            Text(
-                                                text = t("sync_qr_import_now_btn"),
-                                                color = Color.White,
-                                                fontSize = 13.5.sp,
-                                                fontWeight = FontWeight.ExtraBold,
-                                                fontFamily = CN.fontRounded,
-                                            )
-                                        }
-                                    }
-                                }
-                            } else {
-                                // Camera preview box
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .aspectRatio(1f)
-                                        .heightIn(max = 300.dp)
-                                        .clip(RoundedCornerShape(26.dp))
-                                        .background(Color(0xFF15171C)),
-                                    contentAlignment = Alignment.Center,
-                                ) {
-                                    if (qrCameraPreviewContent != null && scanCamState == "active") {
-                                        qrCameraPreviewContent { decoded -> handleDecodedQrString(decoded) }
-                                        Box(
-                                            modifier = Modifier
-                                                .fillMaxWidth(0.64f)
-                                                .aspectRatio(1f)
-                                                .border(3.dp, Color.White.copy(alpha = 0.85f), RoundedCornerShape(24.dp)),
-                                        )
-                                    } else {
-                                        Column(
-                                            modifier = Modifier.padding(horizontal = 24.dp),
-                                            horizontalAlignment = Alignment.CenterHorizontally,
-                                            verticalArrangement = Arrangement.spacedBy(8.dp),
-                                        ) {
-                                            QrCameraOffIcon(size = 32.dp, color = Color.White.copy(alpha = 0.8f))
-                                            Text(
-                                                text = if (scanCamState == "denied") t("reconcile_qr_camera_denied") else t("reconcile_qr_camera_unavailable"),
-                                                color = Color.White,
-                                                fontSize = 14.sp,
-                                                fontWeight = FontWeight.ExtraBold,
-                                                fontFamily = CN.fontRounded,
-                                                textAlign = TextAlign.Center,
-                                            )
-                                            Text(
-                                                text = t("sync_qr_cam_fallback_hint"),
-                                                color = Color.White.copy(alpha = 0.75f),
-                                                fontSize = 12.sp,
-                                                textAlign = TextAlign.Center,
-                                            )
-                                        }
-                                    }
-                                }
-
-                                Text(
-                                    text = t("sync_qr_scan_desc"),
-                                    color = CN.secondary,
-                                    fontSize = 12.5.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    fontFamily = CN.fontRounded,
-                                    textAlign = TextAlign.Center,
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(horizontal = 8.dp),
-                                )
-
-                                scanError?.let { err ->
-                                    Row(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .clip(RoundedCornerShape(18.dp))
-                                            .background(statusColors.warnBg)
-                                            .padding(horizontal = 14.dp, vertical = 10.dp),
-                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                    ) {
-                                        QrAlertCircleIcon(size = 16.dp, color = statusColors.warnFg)
-                                        Text(err, color = statusColors.warnFg, fontSize = 12.5.sp, fontWeight = FontWeight.Bold)
-                                    }
-                                }
-
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                ) {
-                                    Row(
-                                        modifier = Modifier
-                                            .weight(1f)
-                                            .height(44.dp)
-                                            .clip(RoundedCornerShape(999.dp))
-                                            .background(CN.well)
-                                            .clickable {
-                                                val picker = onPickQrImage
-                                                if (picker == null) {
-                                                    val msg = "Không mở được thư viện ảnh"
-                                                    scanError = msg
-                                                    notifyToast(msg, true)
-                                                } else {
-                                                    picker { decoded ->
-                                                        if (!decoded.isNullOrEmpty()) {
-                                                            handleDecodedQrString(decoded)
-                                                        } else {
-                                                            val msg = t("reconcile_qr_not_found_img")
-                                                            scanError = msg
-                                                            notifyToast(msg, true)
-                                                        }
-                                                    }
-                                                }
-                                            },
-                                        horizontalArrangement = Arrangement.Center,
-                                        verticalAlignment = Alignment.CenterVertically,
-                                    ) {
-                                        QrImageUpIcon(size = 16.dp, color = CN.ink)
-                                        Spacer(modifier = Modifier.width(6.dp))
-                                        Text(
-                                            text = t("reconcile_qr_pick_image"),
-                                            color = CN.ink,
-                                            fontSize = 12.5.sp,
-                                            fontWeight = FontWeight.ExtraBold,
-                                            fontFamily = CN.fontRounded,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis,
-                                        )
-                                    }
-                                    Row(
-                                        modifier = Modifier
-                                            .weight(1f)
-                                            .height(44.dp)
-                                            .clip(RoundedCornerShape(999.dp))
-                                            .background(CN.well)
-                                            .clickable {
-                                                pasteMode = true
-                                                scanError = null
-                                            },
-                                        horizontalArrangement = Arrangement.Center,
-                                        verticalAlignment = Alignment.CenterVertically,
-                                    ) {
-                                        QrPasteIcon(size = 16.dp, color = CN.ink)
-                                        Spacer(modifier = Modifier.width(6.dp))
-                                        Text(
-                                            text = t("reconcile_qr_paste_btn"),
-                                            color = CN.ink,
-                                            fontSize = 12.5.sp,
-                                            fontWeight = FontWeight.ExtraBold,
-                                            fontFamily = CN.fontRounded,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis,
-                                        )
-                                    }
-                                }
-                            }
+                            QrScanTabSection(
+                                t = t,
+                                statusColors = statusColors,
+                                importSummary = importSummary,
+                                pasteMode = pasteMode,
+                                pasteText = pasteText,
+                                scanCamState = scanCamState,
+                                scanError = scanError,
+                                qrCameraPreviewContent = qrCameraPreviewContent,
+                                onPickQrImage = onPickQrImage,
+                                onDecodedQr = { handleDecodedQrString(it) },
+                                onOverwriteConflicts = { handleOverwriteConflicts() },
+                                onResetScan = {
+                                    importSummary = null
+                                    lastScannedPayload = null
+                                    scanError = null
+                                },
+                                onPasteModeChange = { pasteMode = it },
+                                onPasteTextChange = { pasteText = it },
+                                onScanErrorChange = { scanError = it },
+                                onNotifyToast = { msg, isErr -> notifyToast(msg, isErr) },
+                                onClose = onClose,
+                            )
                         }
 
                         // ── TAB 2: GENERATE QR ──
@@ -2223,872 +1850,69 @@ fun QrDataSyncModal(
                         if (activeTab == SyncTab.Doc) {
                             when (docStage) {
                                 "capture" -> {
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                    ) {
-                                        DocScanHistoryButton(
-                                            count = scanHistoryEntries.size,
-                                            onClick = { showScanHistoryDialog = true },
-                                        )
-                                        ApiSetupGearButton(
-                                            hasApiKey = hasApiKey,
-                                            onClick = { showApiSetupDialog = true },
-                                        )
-                                    }
-
-                                    Box(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .aspectRatio(4f / 3f)
-                                            .clip(RoundedCornerShape(26.dp))
-                                            .background(Color(0xFF15171C)),
-                                        contentAlignment = Alignment.Center,
-                                    ) {
-                                        if (docCameraPreviewContent != null) {
-                                            docCameraPreviewContent()
-                                            Canvas(
-                                                modifier = Modifier
-                                                    .fillMaxSize()
-                                                    .padding(16.dp),
-                                            ) {
-                                                drawRoundRect(
-                                                    color = Color.White.copy(alpha = 0.65f),
-                                                    cornerRadius = CornerRadius(20.dp.toPx(), 20.dp.toPx()),
-                                                    style = Stroke(
-                                                        width = 2.dp.toPx(),
-                                                        pathEffect = PathEffect.dashPathEffect(floatArrayOf(12f, 8f), 0f),
-                                                    ),
-                                                )
-                                            }
-                                        } else {
-                                            Column(
-                                                modifier = Modifier.padding(horizontal = 24.dp),
-                                                horizontalAlignment = Alignment.CenterHorizontally,
-                                                verticalArrangement = Arrangement.spacedBy(8.dp),
-                                            ) {
-                                                QrCameraOffIcon(size = 32.dp, color = Color.White.copy(alpha = 0.8f))
-                                                Text(
-                                                    text = t("reconcile_qr_camera_unavailable"),
-                                                    color = Color.White,
-                                                    fontSize = 14.sp,
-                                                    fontWeight = FontWeight.ExtraBold,
-                                                    fontFamily = CN.fontRounded,
-                                                    textAlign = TextAlign.Center,
-                                                )
-                                                Text(
-                                                    text = t("sync_qr_doc_upload_hint"),
-                                                    color = Color.White.copy(alpha = 0.75f),
-                                                    fontSize = 12.sp,
-                                                    textAlign = TextAlign.Center,
-                                                )
-                                            }
-                                        }
-                                    }
-
-                                    Text(
-                                        text = t("sync_qr_doc_desc"),
-                                        color = CN.secondary,
-                                        fontSize = 12.sp,
-                                        fontWeight = FontWeight.SemiBold,
-                                        textAlign = TextAlign.Center,
-                                        modifier = Modifier.fillMaxWidth(),
+                                    DocCaptureSection(
+                                        t = t,
+                                        statusColors = statusColors,
+                                        docCamState = docCamState,
+                                        docError = docError,
+                                        scanHistoryCount = scanHistoryEntries.size,
+                                        hasApiKey = hasApiKey,
+                                        cameraPreviewContent = docCameraPreviewContent,
+                                        onCaptureDocFrame = onCaptureDocFrame,
+                                        onPickDocImage = onPickDocImage,
+                                        ensureApiKeyOrWarn = { ensureApiKeyOrWarn() },
+                                        onProcessBitmap = { processDocBitmap(it) },
+                                        onOpenScanHistory = { showScanHistoryDialog = true },
+                                        onOpenApiSetup = { showApiSetupDialog = true },
                                     )
-
-                                    docError?.let { err ->
-                                        val isMissingApi = err == t("api_setup_required")
-                                        Row(
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .clip(RoundedCornerShape(18.dp))
-                                                .background(statusColors.warnBg)
-                                                .then(
-                                                    if (isMissingApi) {
-                                                        Modifier.clickable { showApiSetupDialog = true }
-                                                    } else {
-                                                        Modifier
-                                                    },
-                                                )
-                                                .padding(horizontal = 14.dp, vertical = 10.dp),
-                                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                            verticalAlignment = Alignment.CenterVertically,
-                                        ) {
-                                            QrAlertCircleIcon(size = 16.dp, color = statusColors.warnFg)
-                                            Text(err, color = statusColors.warnFg, fontSize = 12.5.sp, fontWeight = FontWeight.Bold)
-                                        }
-                                    }
-
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                    ) {
-                                        if (docCamState == "active" && onCaptureDocFrame != null) {
-                                            Row(
-                                                modifier = Modifier
-                                                    .weight(1f)
-                                                    .height(48.dp)
-                                                    .clip(RoundedCornerShape(999.dp))
-                                                    .background(CN.accent)
-                                                    .clickable {
-                                                        if (!ensureApiKeyOrWarn()) return@clickable
-                                                        onCaptureDocFrame { bmp ->
-                                                            if (bmp != null) processDocBitmap(bmp)
-                                                        }
-                                                    },
-                                                horizontalArrangement = Arrangement.Center,
-                                                verticalAlignment = Alignment.CenterVertically,
-                                            ) {
-                                                QrCameraIcon(size = 18.dp, color = Color.White)
-                                                Spacer(modifier = Modifier.width(8.dp))
-                                                Text(
-                                                    text = t("sync_qr_doc_capture_btn"),
-                                                    color = Color.White,
-                                                    fontSize = 14.sp,
-                                                    fontWeight = FontWeight.ExtraBold,
-                                                    fontFamily = CN.fontRounded,
-                                                )
-                                            }
-                                        }
-                                        Row(
-                                            modifier = Modifier
-                                                .then(if (docCamState == "active") Modifier else Modifier.weight(1f))
-                                                .height(48.dp)
-                                                .clip(RoundedCornerShape(999.dp))
-                                                .background(CN.well)
-                                                .clickable {
-                                                    if (!ensureApiKeyOrWarn()) return@clickable
-                                                    onPickDocImage?.invoke { bmp ->
-                                                        if (bmp != null) processDocBitmap(bmp)
-                                                    }
-                                                }
-                                                .padding(horizontal = 16.dp),
-                                            horizontalArrangement = Arrangement.Center,
-                                            verticalAlignment = Alignment.CenterVertically,
-                                        ) {
-                                            QrImageUpIcon(size = 16.dp, color = CN.ink)
-                                            Spacer(modifier = Modifier.width(6.dp))
-                                            Text(
-                                                text = t("sync_qr_doc_pick_photo"),
-                                                color = CN.ink,
-                                                fontSize = 13.sp,
-                                                fontWeight = FontWeight.ExtraBold,
-                                                fontFamily = CN.fontRounded,
-                                            )
-                                        }
-                                    }
                                 }
 
                                 "processing" -> {
-                                    Column(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .clip(RoundedCornerShape(26.dp))
-                                            .background(CN.canvas)
-                                            .padding(24.dp),
-                                        horizontalAlignment = Alignment.CenterHorizontally,
-                                        verticalArrangement = Arrangement.spacedBy(14.dp),
-                                    ) {
-                                        docPreviewBitmap?.let { bmp ->
-                                            Image(
-                                                bitmap = bmp.asImageBitmap(),
-                                                contentDescription = null,
-                                                contentScale = ContentScale.Crop,
-                                                modifier = Modifier
-                                                    .size(width = 128.dp, height = 96.dp)
-                                                    .clip(RoundedCornerShape(16.dp))
-                                                    .alpha(0.85f),
-                                            )
-                                        }
-                                        CircularProgressIndicator(
-                                            modifier = Modifier.size(28.dp),
-                                            color = CN.accent,
-                                            strokeWidth = 3.dp,
-                                        )
-                                        Column(
-                                            modifier = Modifier.fillMaxWidth(),
-                                            horizontalAlignment = Alignment.CenterHorizontally,
-                                            verticalArrangement = Arrangement.spacedBy(6.dp),
-                                        ) {
-                                            Text(
-                                                text = "${t("sync_qr_doc_scanning")} $docProgress%",
-                                                color = CN.ink,
-                                                fontSize = 14.5.sp,
-                                                fontWeight = FontWeight.ExtraBold,
-                                                fontFamily = CN.fontRounded,
-                                            )
-                                            Box(
-                                                modifier = Modifier
-                                                    .fillMaxWidth()
-                                                    .height(8.dp)
-                                                    .clip(RoundedCornerShape(999.dp))
-                                                    .background(CN.well),
-                                            ) {
-                                                Box(
-                                                    modifier = Modifier
-                                                        .fillMaxHeight()
-                                                        .fillMaxWidth((docProgress.coerceIn(0, 100) / 100f))
-                                                        .clip(RoundedCornerShape(999.dp))
-                                                        .background(CN.accent),
-                                                )
-                                            }
-                                        }
-                                    }
+                                    DocProcessingSection(
+                                        t = t,
+                                        docProgress = docProgress,
+                                        docPreviewBitmap = docPreviewBitmap,
+                                    )
                                 }
 
                                 else -> { // review
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.SpaceBetween,
-                                        verticalAlignment = Alignment.CenterVertically,
-                                    ) {
-                                        Row(
-                                            modifier = Modifier
-                                                .height(32.dp)
-                                                .clip(RoundedCornerShape(999.dp))
-                                                .background(CN.well)
-                                                .clickable { docStage = "capture" }
-                                                .padding(horizontal = 12.dp),
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.spacedBy(4.dp),
-                                        ) {
-                                            QrRefreshIcon(size = 14.dp, color = CN.ink)
-                                            Text(
-                                                text = t("sync_qr_doc_rescan"),
-                                                color = CN.ink,
-                                                fontSize = 12.sp,
-                                                fontWeight = FontWeight.ExtraBold,
-                                                fontFamily = CN.fontRounded,
-                                            )
-                                        }
-
-                                        Box(
-                                            modifier = Modifier
-                                                .clip(RoundedCornerShape(999.dp))
-                                                .background(CN.accentSoft)
-                                                .padding(horizontal = 12.dp, vertical = 4.dp),
-                                        ) {
-                                            Text(
-                                                text = "${t("totals_title")}: $docGrandTotal kg",
-                                                color = CN.accent,
-                                                fontSize = 12.sp,
-                                                fontWeight = FontWeight.ExtraBold,
-                                                fontFamily = CN.fontRounded,
-                                                style = androidx.compose.material3.LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
-                                            )
-                                        }
-                                    }
-
-                                    // Scanned Document Image Preview (tap to zoom full screen)
-                                    docPreviewBitmap?.let { bmp ->
-                                        Box(
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .heightIn(min = 140.dp, max = 230.dp)
-                                                .clip(RoundedCornerShape(24.dp))
-                                                .background(Color(0xFF15171C))
-                                                .clickable { showDocFullImage = true },
-                                            contentAlignment = Alignment.Center,
-                                        ) {
-                                            Image(
-                                                bitmap = bmp.asImageBitmap(),
-                                                contentDescription = t("scan_preview_image_title"),
-                                                contentScale = ContentScale.Fit,
-                                                modifier = Modifier
-                                                    .fillMaxWidth()
-                                                    .aspectRatio(
-                                                        (bmp.width.toFloat() / bmp.height.toFloat().coerceAtLeast(1f))
-                                                            .coerceIn(0.75f, 1.9f),
-                                                    ),
-                                            )
-                                            Row(
-                                                modifier = Modifier
-                                                    .align(Alignment.TopStart)
-                                                    .padding(10.dp)
-                                                    .clip(CircleShape)
-                                                    .background(Color(0xB815171C))
-                                                    .padding(horizontal = 10.dp, vertical = 5.dp),
-                                                verticalAlignment = Alignment.CenterVertically,
-                                                horizontalArrangement = Arrangement.spacedBy(5.dp),
-                                            ) {
-                                                CnDocImageIcon(size = 13.dp, color = Color.White)
-                                                Text(
-                                                    text = t("scan_preview_image_title"),
-                                                    color = Color.White,
-                                                    fontSize = 10.5.sp,
-                                                    fontWeight = FontWeight.Bold,
-                                                    fontFamily = CN.fontRounded,
-                                                )
-                                            }
-                                            Row(
-                                                modifier = Modifier
-                                                    .align(Alignment.BottomEnd)
-                                                    .padding(10.dp)
-                                                    .clip(CircleShape)
-                                                    .background(Color(0xB815171C))
-                                                    .padding(horizontal = 10.dp, vertical = 5.dp),
-                                                verticalAlignment = Alignment.CenterVertically,
-                                                horizontalArrangement = Arrangement.spacedBy(5.dp),
-                                            ) {
-                                                CnDocExpandIcon(size = 13.dp, color = Color.White)
-                                                Text(
-                                                    text = t("scan_hist_tap_zoom_hint"),
-                                                    color = Color.White,
-                                                    fontSize = 10.5.sp,
-                                                    fontWeight = FontWeight.Bold,
-                                                    fontFamily = CN.fontRounded,
-                                                )
-                                            }
-                                        }
-                                    }
-
-                                    // Worker + Date + Owner card
-                                    Column(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .clip(RoundedCornerShape(22.dp))
-                                            .background(CN.canvas)
-                                            .padding(14.dp),
-                                        verticalArrangement = Arrangement.spacedBy(10.dp),
-                                    ) {
-                                        if (docWorkerUnrecognized) {
-                                            Row(
-                                                modifier = Modifier
-                                                    .fillMaxWidth()
-                                                    .clip(RoundedCornerShape(16.dp))
-                                                    .background(statusColors.warnBg)
-                                                    .padding(horizontal = 12.dp, vertical = 9.dp),
-                                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                                verticalAlignment = Alignment.CenterVertically,
-                                            ) {
-                                                CnDocWarningIcon(size = 16.dp, color = statusColors.warnFg)
-                                                Text(
-                                                    text = t("scan_worker_not_recognized"),
-                                                    color = statusColors.warnFg,
-                                                    fontSize = 12.sp,
-                                                    fontWeight = FontWeight.Bold,
-                                                    lineHeight = 16.sp,
-                                                )
-                                            }
-                                        }
-
-                                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                            Text(
-                                                text = t("worker_label"),
-                                                color = CN.secondary,
-                                                fontSize = 11.5.sp,
-                                                fontWeight = FontWeight.ExtraBold,
-                                                fontFamily = CN.fontRounded,
-                                            )
-                                            if (!hadWorkersBeforeScan) {
-                                                // First-time app use: allow typing worker name (will be saved into the app)
-                                                Box(
-                                                    modifier = Modifier
-                                                        .fillMaxWidth()
-                                                        .height(42.dp)
-                                                        .clip(RoundedCornerShape(999.dp))
-                                                        .background(CN.surface)
-                                                        .padding(horizontal = 14.dp),
-                                                    contentAlignment = Alignment.CenterStart,
-                                                ) {
-                                                    BasicTextField(
-                                                        value = docWorkerName,
-                                                        onValueChange = { v ->
-                                                            docWorkerName = v
-                                                            docWorkerId = null
-                                                            if (v.trim().isNotEmpty()) {
-                                                                docWorkerUnrecognized = false
-                                                            }
-                                                        },
-                                                        singleLine = true,
-                                                        textStyle = TextStyle(
-                                                            color = CN.ink,
-                                                            fontSize = 14.5.sp,
-                                                            fontWeight = FontWeight.Bold,
-                                                            fontFamily = CN.fontRounded,
-                                                        ),
-                                                        cursorBrush = SolidColor(CN.accent),
-                                                        modifier = Modifier.fillMaxWidth(),
-                                                        decorationBox = { inner ->
-                                                            if (docWorkerName.isEmpty()) {
-                                                                Text(
-                                                                    text = t("sync_qr_doc_worker_ph"),
-                                                                    color = CN.tertiary,
-                                                                    fontSize = 14.sp,
-                                                                    fontWeight = FontWeight.Bold,
-                                                                )
-                                                            }
-                                                            inner()
-                                                        },
-                                                    )
-                                                }
-                                            } else {
-                                                // Existing workers in app: select from picker (+ Add new worker inside dialog)
-                                                Row(
-                                                    modifier = Modifier
-                                                        .fillMaxWidth()
-                                                        .height(42.dp)
-                                                        .clip(RoundedCornerShape(999.dp))
-                                                        .background(CN.surface)
-                                                        .then(
-                                                            if (docWorkerId == null) {
-                                                                Modifier.border(1.dp, statusColors.warnFg.copy(alpha = 0.5f), RoundedCornerShape(999.dp))
-                                                            } else Modifier,
-                                                        )
-                                                        .clickable { showWorkerPickerDialog = true }
-                                                        .padding(horizontal = 12.dp),
-                                                    verticalAlignment = Alignment.CenterVertically,
-                                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                                ) {
-                                                    if (docWorkerId != null) {
-                                                        WorkerAvatarIcon(
-                                                            prefs = prefs,
-                                                            size = 28.dp,
-                                                            workerId = docWorkerId,
-                                                        )
-                                                    } else {
-                                                        Box(
-                                                            modifier = Modifier
-                                                                .size(28.dp)
-                                                                .clip(CircleShape)
-                                                                .background(CN.well),
-                                                            contentAlignment = Alignment.Center,
-                                                        ) {
-                                                            WorkerSilhouetteSvg(
-                                                                size = 15.dp,
-                                                                color = CN.secondary,
-                                                            )
-                                                        }
-                                                    }
-                                                    Text(
-                                                        text = selectedWorkerLabel,
-                                                        color = if (docWorkerId != null) CN.ink else CN.tertiary,
-                                                        fontSize = 14.sp,
-                                                        fontWeight = FontWeight.ExtraBold,
-                                                        fontFamily = CN.fontRounded,
-                                                        maxLines = 1,
-                                                        overflow = TextOverflow.Ellipsis,
-                                                        modifier = Modifier.weight(1f),
-                                                    )
-                                                    CnDocChevronDownIcon(size = 15.dp, color = CN.secondary)
-                                                }
-                                            }
-                                        }
-
-                                        Row(
-                                            modifier = Modifier.fillMaxWidth(),
-                                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                        ) {
-                                            Column(
-                                                modifier = Modifier.weight(1f),
-                                                verticalArrangement = Arrangement.spacedBy(4.dp),
-                                            ) {
-                                                Row(
-                                                    verticalAlignment = Alignment.CenterVertically,
-                                                    horizontalArrangement = Arrangement.spacedBy(5.dp),
-                                                ) {
-                                                    Text(
-                                                        text = t("sync_qr_doc_date_label"),
-                                                        color = CN.secondary,
-                                                        fontSize = 11.5.sp,
-                                                        fontWeight = FontWeight.ExtraBold,
-                                                        fontFamily = CN.fontRounded,
-                                                    )
-                                                    if (docDateDetected) {
-                                                        Box(
-                                                            modifier = Modifier
-                                                                .clip(CircleShape)
-                                                                .background(statusColors.okBg)
-                                                                .padding(horizontal = 6.dp, vertical = 1.dp),
-                                                        ) {
-                                                            Text(
-                                                                text = t("scan_date_detected_badge"),
-                                                                color = statusColors.okFg,
-                                                                fontSize = 9.5.sp,
-                                                                fontWeight = FontWeight.ExtraBold,
-                                                                fontFamily = CN.fontRounded,
-                                                            )
-                                                        }
-                                                    }
-                                                }
-                                                Row(
-                                                    modifier = Modifier
-                                                        .fillMaxWidth()
-                                                        .height(42.dp)
-                                                        .clip(RoundedCornerShape(999.dp))
-                                                        .background(CN.surface)
-                                                        .clickable { showDocDatePicker = true }
-                                                        .padding(horizontal = 12.dp),
-                                                    verticalAlignment = Alignment.CenterVertically,
-                                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                                ) {
-                                                    QrCalendarIcon(size = 14.dp, color = CN.accent)
-                                                    Text(
-                                                        text = formatDateVi(docDate),
-                                                        color = CN.ink,
-                                                        fontSize = 13.sp,
-                                                        fontWeight = FontWeight.ExtraBold,
-                                                        fontFamily = CN.fontRounded,
-                                                        style = androidx.compose.material3.LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
-                                                        maxLines = 1,
-                                                        overflow = TextOverflow.Ellipsis,
-                                                    )
-                                                }
-                                            }
-
-                                            Column(
-                                                modifier = Modifier.weight(1f),
-                                                verticalArrangement = Arrangement.spacedBy(4.dp),
-                                            ) {
-                                                Text(
-                                                    text = t("garden_label"),
-                                                    color = CN.secondary,
-                                                    fontSize = 11.5.sp,
-                                                    fontWeight = FontWeight.ExtraBold,
-                                                    fontFamily = CN.fontRounded,
-                                                )
-                                                if (!hadWorkersBeforeScan) {
-                                                    // First-time app use (no workers added yet): allow typing owner name
-                                                    Box(
-                                                        modifier = Modifier
-                                                            .fillMaxWidth()
-                                                            .height(42.dp)
-                                                            .clip(RoundedCornerShape(999.dp))
-                                                            .background(CN.surface)
-                                                            .padding(horizontal = 12.dp),
-                                                        contentAlignment = Alignment.CenterStart,
-                                                    ) {
-                                                        BasicTextField(
-                                                            value = docOwnerName,
-                                                            onValueChange = { v ->
-                                                                docOwnerName = v
-                                                                docOwnerId = null
-                                                            },
-                                                            singleLine = true,
-                                                            textStyle = TextStyle(
-                                                                color = CN.ink,
-                                                                fontSize = 13.sp,
-                                                                fontWeight = FontWeight.ExtraBold,
-                                                                fontFamily = CN.fontRounded,
-                                                            ),
-                                                            cursorBrush = SolidColor(CN.accent),
-                                                            modifier = Modifier.fillMaxWidth(),
-                                                            decorationBox = { inner ->
-                                                                if (docOwnerName.isEmpty()) {
-                                                                    Text(
-                                                                        text = t("scan_owner_input_ph"),
-                                                                        color = CN.tertiary,
-                                                                        fontSize = 12.5.sp,
-                                                                        fontWeight = FontWeight.Bold,
-                                                                        maxLines = 1,
-                                                                        overflow = TextOverflow.Ellipsis,
-                                                                    )
-                                                                }
-                                                                inner()
-                                                            },
-                                                        )
-                                                    }
-                                                } else {
-                                                    // Existing workers in app: NO editing owner text, picker only (+ Add new owner at the very end)
-                                                    Row(
-                                                        modifier = Modifier
-                                                            .fillMaxWidth()
-                                                            .height(42.dp)
-                                                            .clip(RoundedCornerShape(999.dp))
-                                                            .background(CN.surface)
-                                                            .clickable { showOwnerPickerDialog = true }
-                                                            .padding(horizontal = 10.dp),
-                                                        verticalAlignment = Alignment.CenterVertically,
-                                                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                                    ) {
-                                                        if (docOwnerId != null) {
-                                                            OwnerAvatarIcon(
-                                                                prefs = prefs,
-                                                                size = 26.dp,
-                                                                ownerId = docOwnerId,
-                                                            )
-                                                        } else {
-                                                            Box(
-                                                                modifier = Modifier
-                                                                    .size(26.dp)
-                                                                    .clip(CircleShape)
-                                                                    .background(CN.well),
-                                                                contentAlignment = Alignment.Center,
-                                                            ) {
-                                                                OwnerSilhouetteSvg(
-                                                                    size = 14.dp,
-                                                                    color = CN.secondary,
-                                                                    accentColor = CN.accent,
-                                                                )
-                                                            }
-                                                        }
-                                                        Text(
-                                                            text = selectedOwnerName,
-                                                            color = if (docOwnerId != null) CN.ink else CN.tertiary,
-                                                            fontSize = 12.5.sp,
-                                                            fontWeight = FontWeight.ExtraBold,
-                                                            fontFamily = CN.fontRounded,
-                                                            maxLines = 1,
-                                                            overflow = TextOverflow.Ellipsis,
-                                                            modifier = Modifier.weight(1f),
-                                                        )
-                                                        CnDocChevronDownIcon(size = 14.dp, color = CN.secondary)
-                                                    }
-                                                }
-                                            }
-                                        }
-                                    }
-
-                                    // Scanned 5-row columns grid
-                                    Column(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .clip(RoundedCornerShape(22.dp))
-                                            .background(CN.canvas)
-                                            .padding(14.dp),
-                                        verticalArrangement = Arrangement.spacedBy(10.dp),
-                                    ) {
-                                        Row(
-                                            modifier = Modifier.fillMaxWidth(),
-                                            horizontalArrangement = Arrangement.SpaceBetween,
-                                            verticalAlignment = Alignment.CenterVertically,
-                                        ) {
-                                            Text(
-                                                text = t("sync_qr_doc_grid_title"),
-                                                color = CN.secondary,
-                                                fontSize = 12.sp,
-                                                fontWeight = FontWeight.ExtraBold,
-                                                fontFamily = CN.fontRounded,
-                                            )
-                                            Row(
-                                                modifier = Modifier
-                                                    .height(28.dp)
-                                                    .clip(RoundedCornerShape(999.dp))
-                                                    .background(CN.surface)
-                                                    .clickable {
-                                                        docColumns = docColumns + listOf(List(DOC_ROWS_PER_COL) { "" })
-                                                    }
-                                                    .padding(horizontal = 10.dp),
-                                                verticalAlignment = Alignment.CenterVertically,
-                                                horizontalArrangement = Arrangement.spacedBy(4.dp),
-                                            ) {
-                                                QrPlusIcon(size = 12.dp, color = CN.ink)
-                                                Text(
-                                                    text = t("sync_qr_doc_add_col"),
-                                                    color = CN.ink,
-                                                    fontSize = 11.sp,
-                                                    fontWeight = FontWeight.ExtraBold,
-                                                    fontFamily = CN.fontRounded,
-                                                )
-                                            }
-                                        }
-
-                                        Row(
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .horizontalScroll(rememberScrollState()),
-                                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                        ) {
-                                            docColumns.forEachIndexed { ci, col ->
-                                                Column(
-                                                    modifier = Modifier
-                                                        .width(86.dp)
-                                                        .clip(RoundedCornerShape(20.dp))
-                                                        .background(CN.well)
-                                                        .padding(8.dp),
-                                                    verticalArrangement = Arrangement.spacedBy(6.dp),
-                                                ) {
-                                                    Row(
-                                                        modifier = Modifier
-                                                            .fillMaxWidth()
-                                                            .padding(horizontal = 4.dp),
-                                                        horizontalArrangement = Arrangement.SpaceBetween,
-                                                        verticalAlignment = Alignment.CenterVertically,
-                                                    ) {
-                                                        Text(
-                                                            text = "C${ci + 1}",
-                                                            color = CN.secondary,
-                                                            fontSize = 10.5.sp,
-                                                            fontWeight = FontWeight.ExtraBold,
-                                                            fontFamily = CN.fontRounded,
-                                                        )
-                                                        if (docColumns.size > 1) {
-                                                            Box(
-                                                                modifier = Modifier
-                                                                    .size(18.dp)
-                                                                    .clip(CircleShape)
-                                                                    .clickable {
-                                                                        docColumns = docColumns.filterIndexed { i, _ -> i != ci }
-                                                                    },
-                                                                contentAlignment = Alignment.Center,
-                                                            ) {
-                                                                QrTrashIcon(size = 12.dp, color = CN.secondary)
-                                                            }
-                                                        }
-                                                    }
-
-                                                    for (ri in 0 until DOC_ROWS_PER_COL) {
-                                                        val cellVal = col.getOrNull(ri).orEmpty()
-                                                        Box(
-                                                            modifier = Modifier
-                                                                .fillMaxWidth()
-                                                                .height(36.dp)
-                                                                .clip(RoundedCornerShape(12.dp))
-                                                                .background(CN.surface),
-                                                            contentAlignment = Alignment.Center,
-                                                        ) {
-                                                            BasicTextField(
-                                                                value = cellVal,
-                                                                onValueChange = { raw ->
-                                                                    val sanitized = raw.replace(Regex("[^0-9.,]"), "")
-                                                                    docColumns = docColumns.mapIndexed { idx, c ->
-                                                                        if (idx == ci) {
-                                                                            c.mapIndexed { rIdx, v -> if (rIdx == ri) sanitized else v }
-                                                                        } else c
-                                                                    }
-                                                                },
-                                                                singleLine = true,
-                                                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                                                                textStyle = TextStyle(
-                                                                    color = CN.ink,
-                                                                    fontSize = 15.sp,
-                                                                    fontWeight = FontWeight.ExtraBold,
-                                                                    fontFamily = CN.fontRounded,
-                                                                    textAlign = TextAlign.Center,
-                                                                    fontFeatureSettings = "tnum",
-                                                                ),
-                                                                cursorBrush = SolidColor(CN.accent),
-                                                                modifier = Modifier.fillMaxWidth(),
-                                                                decorationBox = { inner ->
-                                                                    Box(
-                                                                        modifier = Modifier.fillMaxWidth(),
-                                                                        contentAlignment = Alignment.Center,
-                                                                    ) {
-                                                                        if (cellVal.isEmpty()) {
-                                                                            Text("—", color = CN.tertiary, fontSize = 15.sp, fontWeight = FontWeight.Bold)
-                                                                        }
-                                                                        inner()
-                                                                    }
-                                                                },
-                                                            )
-                                                        }
-                                                    }
-
-                                                    Text(
-                                                        text = "${docColSums.getOrNull(ci) ?: 0.0} kg",
-                                                        color = CN.ink,
-                                                        fontSize = 11.5.sp,
-                                                        fontWeight = FontWeight.Black,
-                                                        fontFamily = CN.fontRounded,
-                                                        style = androidx.compose.material3.LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
-                                                        textAlign = TextAlign.Center,
-                                                        modifier = Modifier
-                                                            .fillMaxWidth()
-                                                            .padding(top = 2.dp),
-                                                    )
-                                                }
-                                            }
-                                        }
-
-                                        if (docRawText.trim().isNotEmpty()) {
-                                            Column {
-                                                Text(
-                                                    text = t("sync_qr_doc_raw_text"),
-                                                    color = CN.secondary,
-                                                    fontSize = 11.sp,
-                                                    fontWeight = FontWeight.Bold,
-                                                    modifier = Modifier
-                                                        .clickable { showRawText = !showRawText }
-                                                        .padding(vertical = 2.dp),
-                                                )
-                                                if (showRawText) {
-                                                    Text(
-                                                        text = docRawText,
-                                                        color = CN.secondary,
-                                                        fontSize = 10.5.sp,
-                                                        modifier = Modifier
-                                                            .fillMaxWidth()
-                                                            .heightIn(max = 96.dp)
-                                                            .clip(RoundedCornerShape(12.dp))
-                                                            .background(CN.surface)
-                                                            .verticalScroll(rememberScrollState())
-                                                            .padding(8.dp),
-                                                    )
-                                                }
-                                            }
-                                        }
-                                    }
-
-                                    Column(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                                    ) {
-                                        Row(
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .height(48.dp)
-                                                .clip(RoundedCornerShape(999.dp))
-                                                .background(CN.accent)
-                                                .clickable { handleConfirmDocImport() },
-                                            horizontalArrangement = Arrangement.Center,
-                                            verticalAlignment = Alignment.CenterVertically,
-                                        ) {
-                                            QrCheckIcon(size = 18.dp, color = Color.White, strokeWidth = 2.8f)
-                                            Spacer(modifier = Modifier.width(8.dp))
-                                            Text(
-                                                text = t("sync_qr_doc_confirm_btn"),
-                                                color = Color.White,
-                                                fontSize = 14.5.sp,
-                                                fontWeight = FontWeight.ExtraBold,
-                                                fontFamily = CN.fontRounded,
-                                            )
-                                        }
-
-                                        Row(
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .height(46.dp)
-                                                .clip(RoundedCornerShape(999.dp))
-                                                .background(CN.well)
-                                                .border(1.dp, CN.hairline, RoundedCornerShape(999.dp))
-                                                .clickable { handleSaveDocForLater() },
-                                            horizontalArrangement = Arrangement.Center,
-                                            verticalAlignment = Alignment.CenterVertically,
-                                        ) {
-                                            CnDocSaveLaterIcon(
-                                                size = 18.dp,
-                                                color = CN.ink,
-                                                accentColor = CN.accent,
-                                            )
-                                            Spacer(modifier = Modifier.width(8.dp))
-                                            Text(
-                                                text = t("sync_qr_doc_save_later_btn"),
-                                                color = CN.ink,
-                                                fontSize = 14.sp,
-                                                fontWeight = FontWeight.ExtraBold,
-                                                fontFamily = CN.fontRounded,
-                                                maxLines = 1,
-                                                overflow = TextOverflow.Ellipsis,
-                                            )
-                                        }
-                                    }
-
-                                    if (showDocFullImage) {
-                                        FullScreenScanImageDialog(
-                                            bitmap = docPreviewBitmap,
-                                            title = t("scan_preview_image_title"),
-                                            onClose = { showDocFullImage = false },
-                                        )
-                                    }
-
-                                    CornerNookDatePicker(
-                                        open = showDocDatePicker,
-                                        value = docDate,
-                                        onClose = { showDocDatePicker = false },
-                                        onChange = { nextDate ->
-                                            docDate = nextDate
-                                            showDocDatePicker = false
-                                        },
+                                    DocReviewSection(
+                                        prefs = prefs,
+                                        t = t,
+                                        statusColors = statusColors,
+                                        docPreviewBitmap = docPreviewBitmap,
+                                        docDate = docDate,
+                                        docDateDetected = docDateDetected,
+                                        docWorkerId = docWorkerId,
+                                        docWorkerName = docWorkerName,
+                                        docOwnerId = docOwnerId,
+                                        docOwnerName = docOwnerName,
+                                        hadWorkersBeforeScan = hadWorkersBeforeScan,
+                                        docWorkerUnrecognized = docWorkerUnrecognized,
+                                        selectedWorkerLabel = selectedWorkerLabel,
+                                        selectedOwnerName = selectedOwnerName,
+                                        docColumns = docColumns,
+                                        docColSums = docColSums,
+                                        docGrandTotal = docGrandTotal,
+                                        docRawText = docRawText,
+                                        showRawText = showRawText,
+                                        showDocFullImage = showDocFullImage,
+                                        showDocDatePicker = showDocDatePicker,
+                                        onRescan = { docStage = "capture" },
+                                        onWorkerNameChange = { docWorkerName = it },
+                                        onWorkerIdChange = { docWorkerId = it },
+                                        onWorkerUnrecognizedChange = { docWorkerUnrecognized = it },
+                                        onOpenWorkerPicker = { showWorkerPickerDialog = true },
+                                        onOwnerNameChange = { docOwnerName = it },
+                                        onOwnerIdChange = { docOwnerId = it },
+                                        onOpenOwnerPicker = { showOwnerPickerDialog = true },
+                                        onDateChange = { docDate = it },
+                                        onShowDatePickerChange = { showDocDatePicker = it },
+                                        onColumnsChange = { docColumns = it },
+                                        onShowRawTextChange = { showRawText = it },
+                                        onShowFullImageChange = { showDocFullImage = it },
+                                        onConfirmImport = { handleConfirmDocImport() },
+                                        onSaveForLater = { handleSaveDocForLater() },
                                     )
                                 }
                             }
@@ -3187,4 +2011,1370 @@ fun QrDataSyncModal(
         onClose = { showOwnerPickerDialog = false },
         prefs = prefs,
     )
+}
+
+@Composable
+private fun QrScanTabSection(
+    t: (String) -> String,
+    statusColors: SyncStatusColors,
+    importSummary: SyncImportSummary?,
+    pasteMode: Boolean,
+    pasteText: String,
+    scanCamState: String,
+    scanError: String?,
+    qrCameraPreviewContent: (@Composable BoxScope.(onDecoded: (String) -> Unit) -> Unit)?,
+    onPickQrImage: ((onDecoded: (String?) -> Unit) -> Unit)?,
+    onDecodedQr: (String) -> Unit,
+    onOverwriteConflicts: () -> Unit,
+    onResetScan: () -> Unit,
+    onPasteModeChange: (Boolean) -> Unit,
+    onPasteTextChange: (String) -> Unit,
+    onScanErrorChange: (String?) -> Unit,
+    onNotifyToast: (String, Boolean) -> Unit,
+    onClose: () -> Unit,
+) {
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        val summary = importSummary
+        if (summary != null) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(26.dp))
+                    .background(CN.canvas)
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp),
+            ) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.Top,
+                ) {
+                    val isChanged = summary.addedDays > 0 || summary.updatedDays > 0
+                    Box(
+                        modifier = Modifier
+                            .size(44.dp)
+                            .clip(CircleShape)
+                            .background(if (isChanged) statusColors.okBg else CN.well),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        QrCheckCircle2Icon(
+                            size = 20.dp,
+                            color = if (isChanged) statusColors.okFg else CN.ink,
+                        )
+                    }
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = when {
+                                summary.addedDays > 0 -> "${t("sync_qr_imported_toast")} ${summary.addedDays} ${t("reconcile_qr_days_unit")}"
+                                summary.updatedDays > 0 -> "${t("sync_qr_updated_toast")} ${summary.updatedDays} ${t("reconcile_qr_days_unit")}"
+                                summary.conflictDays.isNotEmpty() -> t("sync_qr_has_conflicts")
+                                else -> t("sync_qr_already_up_to_date")
+                            },
+                            color = CN.ink,
+                            fontSize = 15.5.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            fontFamily = CN.fontRounded,
+                        )
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = "${summary.workerName} · ${summary.ownerName}",
+                            color = CN.secondary,
+                            fontSize = 12.5.sp,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                    }
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    listOf(
+                        Triple(summary.addedDays.toString(), t("sync_qr_stat_added"), statusColors.okFg),
+                        Triple((summary.unchangedDays + summary.updatedDays).toString(), t("sync_qr_stat_synced"), CN.ink),
+                        Triple(summary.conflictDays.size.toString(), t("sync_qr_stat_diff"), if (summary.conflictDays.isNotEmpty()) CN.accent else CN.secondary),
+                    ).forEach { (num, lbl, col) ->
+                        Column(
+                            modifier = Modifier
+                                .weight(1f)
+                                .clip(RoundedCornerShape(18.dp))
+                                .background(CN.surface)
+                                .padding(horizontal = 12.dp, vertical = 10.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                        ) {
+                            Text(
+                                text = num,
+                                color = col,
+                                fontSize = 18.sp,
+                                lineHeight = 18.sp,
+                                fontWeight = FontWeight.Black,
+                                fontFamily = CN.fontRounded,
+                                style = androidx.compose.material3.LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
+                            )
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Text(
+                                text = lbl,
+                                color = CN.secondary,
+                                fontSize = 10.5.sp,
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 1,
+                            )
+                        }
+                    }
+                }
+
+                if (summary.conflictDays.isNotEmpty()) {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(18.dp))
+                                .background(statusColors.warnBg)
+                                .padding(horizontal = 14.dp, vertical = 10.dp),
+                        ) {
+                            Text(
+                                text = "${t("sync_qr_conflict_note")}: ${summary.conflictDays.joinToString(", ") { formatDateVi(it.d) }}",
+                                color = statusColors.warnFg,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.SemiBold,
+                            )
+                        }
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(44.dp)
+                                .clip(RoundedCornerShape(999.dp))
+                                .background(CN.accent)
+                                .clickable { onOverwriteConflicts() },
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(
+                                text = "${t("sync_qr_overwrite_btn")} (${summary.conflictDays.size})",
+                                color = Color.White,
+                                fontSize = 13.5.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                fontFamily = CN.fontRounded,
+                            )
+                        }
+                    }
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(44.dp)
+                            .clip(RoundedCornerShape(999.dp))
+                            .background(CN.well)
+                            .clickable {
+                                onResetScan()
+                            },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            text = t("sync_qr_scan_another"),
+                            color = CN.ink,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            fontFamily = CN.fontRounded,
+                        )
+                    }
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(44.dp)
+                            .clip(RoundedCornerShape(999.dp))
+                            .background(CN.ink)
+                            .clickable { onClose() },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            text = t("sync_qr_done_btn"),
+                            color = CN.inkInverse,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            fontFamily = CN.fontRounded,
+                        )
+                    }
+                }
+            }
+        } else if (pasteMode) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(26.dp))
+                    .background(CN.canvas)
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(104.dp)
+                        .clip(RoundedCornerShape(18.dp))
+                        .background(CN.surface)
+                        .padding(12.dp),
+                ) {
+                    BasicTextField(
+                        value = pasteText,
+                        onValueChange = { onPasteTextChange(it) },
+                        textStyle = TextStyle(
+                            color = CN.ink,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Medium,
+                        ),
+                        cursorBrush = SolidColor(CN.accent),
+                        modifier = Modifier.fillMaxSize(),
+                        decorationBox = { inner ->
+                            if (pasteText.isEmpty()) {
+                                Text(
+                                    text = "PEPHAN-SYNC1:...",
+                                    color = CN.tertiary,
+                                    fontSize = 13.sp,
+                                )
+                            }
+                            inner()
+                        },
+                    )
+                }
+
+                scanError?.let { err ->
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        QrAlertCircleIcon(size = 16.dp, color = CN.accent)
+                        Text(err, color = CN.accent, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    }
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .height(44.dp)
+                            .clip(RoundedCornerShape(999.dp))
+                            .background(CN.well)
+                            .clickable {
+                                onPasteModeChange(false)
+                                onScanErrorChange(null)
+                            }
+                            .padding(horizontal = 16.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        QrChevronLeftIcon(size = 16.dp, color = CN.ink)
+                    }
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(44.dp)
+                            .clip(RoundedCornerShape(999.dp))
+                            .background(CN.accent)
+                            .clickable { onDecodedQr(pasteText) },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            text = t("sync_qr_import_now_btn"),
+                            color = Color.White,
+                            fontSize = 13.5.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            fontFamily = CN.fontRounded,
+                        )
+                    }
+                }
+            }
+        } else {
+            // Camera preview box
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .aspectRatio(1f)
+                    .heightIn(max = 300.dp)
+                    .clip(RoundedCornerShape(26.dp))
+                    .background(Color(0xFF15171C)),
+                contentAlignment = Alignment.Center,
+            ) {
+                if (qrCameraPreviewContent != null && scanCamState == "active") {
+                    qrCameraPreviewContent { decoded -> onDecodedQr(decoded) }
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth(0.64f)
+                            .aspectRatio(1f)
+                            .border(3.dp, Color.White.copy(alpha = 0.85f), RoundedCornerShape(24.dp)),
+                    )
+                } else {
+                    Column(
+                        modifier = Modifier.padding(horizontal = 24.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        QrCameraOffIcon(size = 32.dp, color = Color.White.copy(alpha = 0.8f))
+                        Text(
+                            text = if (scanCamState == "denied") t("reconcile_qr_camera_denied") else t("reconcile_qr_camera_unavailable"),
+                            color = Color.White,
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            fontFamily = CN.fontRounded,
+                            textAlign = TextAlign.Center,
+                        )
+                        Text(
+                            text = t("sync_qr_cam_fallback_hint"),
+                            color = Color.White.copy(alpha = 0.75f),
+                            fontSize = 12.sp,
+                            textAlign = TextAlign.Center,
+                        )
+                    }
+                }
+            }
+
+            Text(
+                text = t("sync_qr_scan_desc"),
+                color = CN.secondary,
+                fontSize = 12.5.sp,
+                fontWeight = FontWeight.Bold,
+                fontFamily = CN.fontRounded,
+                textAlign = TextAlign.Center,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 8.dp),
+            )
+
+            scanError?.let { err ->
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(18.dp))
+                        .background(statusColors.warnBg)
+                        .padding(horizontal = 14.dp, vertical = 10.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    QrAlertCircleIcon(size = 16.dp, color = statusColors.warnFg)
+                    Text(err, color = statusColors.warnFg, fontSize = 12.5.sp, fontWeight = FontWeight.Bold)
+                }
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Row(
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(44.dp)
+                        .clip(RoundedCornerShape(999.dp))
+                        .background(CN.well)
+                        .clickable {
+                            val picker = onPickQrImage
+                            if (picker == null) {
+                                val msg = "Không mở được thư viện ảnh"
+                                onScanErrorChange(msg)
+                                onNotifyToast(msg, true)
+                            } else {
+                                picker { decoded ->
+                                    if (!decoded.isNullOrEmpty()) {
+                                        onDecodedQr(decoded)
+                                    } else {
+                                        val msg = t("reconcile_qr_not_found_img")
+                                        onScanErrorChange(msg)
+                                        onNotifyToast(msg, true)
+                                    }
+                                }
+                            }
+                        },
+                    horizontalArrangement = Arrangement.Center,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    QrImageUpIcon(size = 16.dp, color = CN.ink)
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                        text = t("reconcile_qr_pick_image"),
+                        color = CN.ink,
+                        fontSize = 12.5.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        fontFamily = CN.fontRounded,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                Row(
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(44.dp)
+                        .clip(RoundedCornerShape(999.dp))
+                        .background(CN.well)
+                        .clickable {
+                            onPasteModeChange(true)
+                            onScanErrorChange(null)
+                        },
+                    horizontalArrangement = Arrangement.Center,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    QrPasteIcon(size = 16.dp, color = CN.ink)
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                        text = t("reconcile_qr_paste_btn"),
+                        color = CN.ink,
+                        fontSize = 12.5.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        fontFamily = CN.fontRounded,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun DocCaptureSection(
+    t: (String) -> String,
+    statusColors: SyncStatusColors,
+    docCamState: String,
+    docError: String?,
+    scanHistoryCount: Int,
+    hasApiKey: Boolean,
+    cameraPreviewContent: (@Composable BoxScope.() -> Unit)?,
+    onCaptureDocFrame: ((onBitmapReady: (Bitmap?) -> Unit) -> Unit)?,
+    onPickDocImage: ((onBitmapReady: (Bitmap?) -> Unit) -> Unit)?,
+    ensureApiKeyOrWarn: () -> Boolean,
+    onProcessBitmap: (Bitmap) -> Unit,
+    onOpenScanHistory: () -> Unit,
+    onOpenApiSetup: () -> Unit,
+) {
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            DocScanHistoryButton(
+                count = scanHistoryCount,
+                onClick = { onOpenScanHistory() },
+            )
+            ApiSetupGearButton(
+                hasApiKey = hasApiKey,
+                onClick = { onOpenApiSetup() },
+            )
+        }
+
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .aspectRatio(4f / 3f)
+                .clip(RoundedCornerShape(26.dp))
+                .background(Color(0xFF15171C)),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (cameraPreviewContent != null) {
+                cameraPreviewContent()
+                Canvas(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(16.dp),
+                ) {
+                    drawRoundRect(
+                        color = Color.White.copy(alpha = 0.65f),
+                        cornerRadius = CornerRadius(20.dp.toPx(), 20.dp.toPx()),
+                        style = Stroke(
+                            width = 2.dp.toPx(),
+                            pathEffect = PathEffect.dashPathEffect(floatArrayOf(12f, 8f), 0f),
+                        ),
+                    )
+                }
+            } else {
+                Column(
+                    modifier = Modifier.padding(horizontal = 24.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    QrCameraOffIcon(size = 32.dp, color = Color.White.copy(alpha = 0.8f))
+                    Text(
+                        text = t("reconcile_qr_camera_unavailable"),
+                        color = Color.White,
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        fontFamily = CN.fontRounded,
+                        textAlign = TextAlign.Center,
+                    )
+                    Text(
+                        text = t("sync_qr_doc_upload_hint"),
+                        color = Color.White.copy(alpha = 0.75f),
+                        fontSize = 12.sp,
+                        textAlign = TextAlign.Center,
+                    )
+                }
+            }
+        }
+
+        Text(
+            text = t("sync_qr_doc_desc"),
+            color = CN.secondary,
+            fontSize = 12.sp,
+            fontWeight = FontWeight.SemiBold,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth(),
+        )
+
+        docError?.let { err ->
+            val isMissingApi = err == t("api_setup_required")
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(18.dp))
+                    .background(statusColors.warnBg)
+                    .then(
+                        if (isMissingApi) {
+                            Modifier.clickable { onOpenApiSetup() }
+                        } else {
+                            Modifier
+                        },
+                    )
+                    .padding(horizontal = 14.dp, vertical = 10.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                QrAlertCircleIcon(size = 16.dp, color = statusColors.warnFg)
+                Text(err, color = statusColors.warnFg, fontSize = 12.5.sp, fontWeight = FontWeight.Bold)
+            }
+        }
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            if (docCamState == "active" && onCaptureDocFrame != null) {
+                Row(
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(48.dp)
+                        .clip(RoundedCornerShape(999.dp))
+                        .background(CN.accent)
+                        .clickable {
+                            if (!ensureApiKeyOrWarn()) return@clickable
+                            onCaptureDocFrame { bmp ->
+                                if (bmp != null) onProcessBitmap(bmp)
+                            }
+                        },
+                    horizontalArrangement = Arrangement.Center,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    QrCameraIcon(size = 18.dp, color = Color.White)
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = t("sync_qr_doc_capture_btn"),
+                        color = Color.White,
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        fontFamily = CN.fontRounded,
+                    )
+                }
+            }
+            Row(
+                modifier = Modifier
+                    .then(if (docCamState == "active") Modifier else Modifier.weight(1f))
+                    .height(48.dp)
+                    .clip(RoundedCornerShape(999.dp))
+                    .background(CN.well)
+                    .clickable {
+                        if (!ensureApiKeyOrWarn()) return@clickable
+                        onPickDocImage?.invoke { bmp ->
+                            if (bmp != null) onProcessBitmap(bmp)
+                        }
+                    }
+                    .padding(horizontal = 16.dp),
+                horizontalArrangement = Arrangement.Center,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                QrImageUpIcon(size = 16.dp, color = CN.ink)
+                Spacer(modifier = Modifier.width(6.dp))
+                Text(
+                    text = t("sync_qr_doc_pick_photo"),
+                    color = CN.ink,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    fontFamily = CN.fontRounded,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun DocProcessingSection(
+    t: (String) -> String,
+    docProgress: Int,
+    docPreviewBitmap: Bitmap?,
+) {
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(26.dp))
+                .background(CN.canvas)
+                .padding(24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            docPreviewBitmap?.let { bmp ->
+                Image(
+                    bitmap = bmp.asImageBitmap(),
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier
+                        .size(width = 128.dp, height = 96.dp)
+                        .clip(RoundedCornerShape(16.dp))
+                        .alpha(0.85f),
+                )
+            }
+            CircularProgressIndicator(
+                modifier = Modifier.size(28.dp),
+                color = CN.accent,
+                strokeWidth = 3.dp,
+            )
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Text(
+                    text = "${t("sync_qr_doc_scanning")} $docProgress%",
+                    color = CN.ink,
+                    fontSize = 14.5.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    fontFamily = CN.fontRounded,
+                )
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(8.dp)
+                        .clip(RoundedCornerShape(999.dp))
+                        .background(CN.well),
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxHeight()
+                            .fillMaxWidth((docProgress.coerceIn(0, 100) / 100f))
+                            .clip(RoundedCornerShape(999.dp))
+                            .background(CN.accent),
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun DocReviewSection(
+    prefs: SharedPreferences,
+    t: (String) -> String,
+    statusColors: SyncStatusColors,
+    docPreviewBitmap: Bitmap?,
+    docDate: String,
+    docDateDetected: Boolean,
+    docWorkerId: Int?,
+    docWorkerName: String,
+    docOwnerId: Int?,
+    docOwnerName: String,
+    hadWorkersBeforeScan: Boolean,
+    docWorkerUnrecognized: Boolean,
+    selectedWorkerLabel: String,
+    selectedOwnerName: String,
+    docColumns: List<List<String>>,
+    docColSums: List<Double>,
+    docGrandTotal: Double,
+    docRawText: String,
+    showRawText: Boolean,
+    showDocFullImage: Boolean,
+    showDocDatePicker: Boolean,
+    onRescan: () -> Unit,
+    onWorkerNameChange: (String) -> Unit,
+    onWorkerIdChange: (Int?) -> Unit,
+    onWorkerUnrecognizedChange: (Boolean) -> Unit,
+    onOpenWorkerPicker: () -> Unit,
+    onOwnerNameChange: (String) -> Unit,
+    onOwnerIdChange: (Int?) -> Unit,
+    onOpenOwnerPicker: () -> Unit,
+    onDateChange: (String) -> Unit,
+    onShowDatePickerChange: (Boolean) -> Unit,
+    onColumnsChange: (List<List<String>>) -> Unit,
+    onShowRawTextChange: (Boolean) -> Unit,
+    onShowFullImageChange: (Boolean) -> Unit,
+    onConfirmImport: () -> Unit,
+    onSaveForLater: () -> Unit,
+) {
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Row(
+                modifier = Modifier
+                    .height(32.dp)
+                    .clip(RoundedCornerShape(999.dp))
+                    .background(CN.well)
+                    .clickable { onRescan() }
+                    .padding(horizontal = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                QrRefreshIcon(size = 14.dp, color = CN.ink)
+                Text(
+                    text = t("sync_qr_doc_rescan"),
+                    color = CN.ink,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    fontFamily = CN.fontRounded,
+                )
+            }
+
+            Box(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(999.dp))
+                    .background(CN.accentSoft)
+                    .padding(horizontal = 12.dp, vertical = 4.dp),
+            ) {
+                Text(
+                    text = "${t("totals_title")}: $docGrandTotal kg",
+                    color = CN.accent,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    fontFamily = CN.fontRounded,
+                    style = androidx.compose.material3.LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
+                )
+            }
+        }
+
+        // Scanned Document Image Preview (tap to zoom full screen)
+        docPreviewBitmap?.let { bmp ->
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 140.dp, max = 230.dp)
+                    .clip(RoundedCornerShape(24.dp))
+                    .background(Color(0xFF15171C))
+                    .clickable { onShowFullImageChange(true) },
+                contentAlignment = Alignment.Center,
+            ) {
+                Image(
+                    bitmap = bmp.asImageBitmap(),
+                    contentDescription = t("scan_preview_image_title"),
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .aspectRatio(
+                            (bmp.width.toFloat() / bmp.height.toFloat().coerceAtLeast(1f))
+                                .coerceIn(0.75f, 1.9f),
+                        ),
+                )
+                Row(
+                    modifier = Modifier
+                        .align(Alignment.TopStart)
+                        .padding(10.dp)
+                        .clip(CircleShape)
+                        .background(Color(0xB815171C))
+                        .padding(horizontal = 10.dp, vertical = 5.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(5.dp),
+                ) {
+                    CnDocImageIcon(size = 13.dp, color = Color.White)
+                    Text(
+                        text = t("scan_preview_image_title"),
+                        color = Color.White,
+                        fontSize = 10.5.sp,
+                        fontWeight = FontWeight.Bold,
+                        fontFamily = CN.fontRounded,
+                    )
+                }
+                Row(
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .padding(10.dp)
+                        .clip(CircleShape)
+                        .background(Color(0xB815171C))
+                        .padding(horizontal = 10.dp, vertical = 5.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(5.dp),
+                ) {
+                    CnDocExpandIcon(size = 13.dp, color = Color.White)
+                    Text(
+                        text = t("scan_hist_tap_zoom_hint"),
+                        color = Color.White,
+                        fontSize = 10.5.sp,
+                        fontWeight = FontWeight.Bold,
+                        fontFamily = CN.fontRounded,
+                    )
+                }
+            }
+        }
+
+        // Worker + Date + Owner card
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(22.dp))
+                .background(CN.canvas)
+                .padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            if (docWorkerUnrecognized) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(statusColors.warnBg)
+                        .padding(horizontal = 12.dp, vertical = 9.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    CnDocWarningIcon(size = 16.dp, color = statusColors.warnFg)
+                    Text(
+                        text = t("scan_worker_not_recognized"),
+                        color = statusColors.warnFg,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold,
+                        lineHeight = 16.sp,
+                    )
+                }
+            }
+
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(
+                    text = t("worker_label"),
+                    color = CN.secondary,
+                    fontSize = 11.5.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    fontFamily = CN.fontRounded,
+                )
+                if (!hadWorkersBeforeScan) {
+                    // First-time app use: allow typing worker name (will be saved into the app)
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(42.dp)
+                            .clip(RoundedCornerShape(999.dp))
+                            .background(CN.surface)
+                            .padding(horizontal = 14.dp),
+                        contentAlignment = Alignment.CenterStart,
+                    ) {
+                        BasicTextField(
+                            value = docWorkerName,
+                            onValueChange = { v ->
+                                onWorkerNameChange(v)
+                                onWorkerIdChange(null)
+                                if (v.trim().isNotEmpty()) {
+                                    onWorkerUnrecognizedChange(false)
+                                }
+                            },
+                            singleLine = true,
+                            textStyle = TextStyle(
+                                color = CN.ink,
+                                fontSize = 14.5.sp,
+                                fontWeight = FontWeight.Bold,
+                                fontFamily = CN.fontRounded,
+                            ),
+                            cursorBrush = SolidColor(CN.accent),
+                            modifier = Modifier.fillMaxWidth(),
+                            decorationBox = { inner ->
+                                if (docWorkerName.isEmpty()) {
+                                    Text(
+                                        text = t("sync_qr_doc_worker_ph"),
+                                        color = CN.tertiary,
+                                        fontSize = 14.sp,
+                                        fontWeight = FontWeight.Bold,
+                                    )
+                                }
+                                inner()
+                            },
+                        )
+                    }
+                } else {
+                    // Existing workers in app: select from picker (+ Add new worker inside dialog)
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(42.dp)
+                            .clip(RoundedCornerShape(999.dp))
+                            .background(CN.surface)
+                            .then(
+                                if (docWorkerId == null) {
+                                    Modifier.border(1.dp, statusColors.warnFg.copy(alpha = 0.5f), RoundedCornerShape(999.dp))
+                                } else Modifier,
+                            )
+                            .clickable { onOpenWorkerPicker() }
+                            .padding(horizontal = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        if (docWorkerId != null) {
+                            WorkerAvatarIcon(
+                                prefs = prefs,
+                                size = 28.dp,
+                                workerId = docWorkerId,
+                            )
+                        } else {
+                            Box(
+                                modifier = Modifier
+                                    .size(28.dp)
+                                    .clip(CircleShape)
+                                    .background(CN.well),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                WorkerSilhouetteSvg(
+                                    size = 15.dp,
+                                    color = CN.secondary,
+                                )
+                            }
+                        }
+                        Text(
+                            text = selectedWorkerLabel,
+                            color = if (docWorkerId != null) CN.ink else CN.tertiary,
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            fontFamily = CN.fontRounded,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f),
+                        )
+                        CnDocChevronDownIcon(size = 15.dp, color = CN.secondary)
+                    }
+                }
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(5.dp),
+                    ) {
+                        Text(
+                            text = t("sync_qr_doc_date_label"),
+                            color = CN.secondary,
+                            fontSize = 11.5.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            fontFamily = CN.fontRounded,
+                        )
+                        if (docDateDetected) {
+                            Box(
+                                modifier = Modifier
+                                    .clip(CircleShape)
+                                    .background(statusColors.okBg)
+                                    .padding(horizontal = 6.dp, vertical = 1.dp),
+                            ) {
+                                Text(
+                                    text = t("scan_date_detected_badge"),
+                                    color = statusColors.okFg,
+                                    fontSize = 9.5.sp,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    fontFamily = CN.fontRounded,
+                                )
+                            }
+                        }
+                    }
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(42.dp)
+                            .clip(RoundedCornerShape(999.dp))
+                            .background(CN.surface)
+                            .clickable { onShowDatePickerChange(true) }
+                            .padding(horizontal = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        QrCalendarIcon(size = 14.dp, color = CN.accent)
+                        Text(
+                            text = formatDateVi(docDate),
+                            color = CN.ink,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            fontFamily = CN.fontRounded,
+                            style = androidx.compose.material3.LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    Text(
+                        text = t("garden_label"),
+                        color = CN.secondary,
+                        fontSize = 11.5.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        fontFamily = CN.fontRounded,
+                    )
+                    if (!hadWorkersBeforeScan) {
+                        // First-time app use (no workers added yet): allow typing owner name
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(42.dp)
+                                .clip(RoundedCornerShape(999.dp))
+                                .background(CN.surface)
+                                .padding(horizontal = 12.dp),
+                            contentAlignment = Alignment.CenterStart,
+                        ) {
+                            BasicTextField(
+                                value = docOwnerName,
+                                onValueChange = { v ->
+                                    onOwnerNameChange(v)
+                                    onOwnerIdChange(null)
+                                },
+                                singleLine = true,
+                                textStyle = TextStyle(
+                                    color = CN.ink,
+                                    fontSize = 13.sp,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    fontFamily = CN.fontRounded,
+                                ),
+                                cursorBrush = SolidColor(CN.accent),
+                                modifier = Modifier.fillMaxWidth(),
+                                decorationBox = { inner ->
+                                    if (docOwnerName.isEmpty()) {
+                                        Text(
+                                            text = t("scan_owner_input_ph"),
+                                            color = CN.tertiary,
+                                            fontSize = 12.5.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
+                                    }
+                                    inner()
+                                },
+                            )
+                        }
+                    } else {
+                        // Existing workers in app: NO editing owner text, picker only (+ Add new owner at the very end)
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(42.dp)
+                                .clip(RoundedCornerShape(999.dp))
+                                .background(CN.surface)
+                                .clickable { onOpenOwnerPicker() }
+                                .padding(horizontal = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            if (docOwnerId != null) {
+                                OwnerAvatarIcon(
+                                    prefs = prefs,
+                                    size = 26.dp,
+                                    ownerId = docOwnerId,
+                                )
+                            } else {
+                                Box(
+                                    modifier = Modifier
+                                        .size(26.dp)
+                                        .clip(CircleShape)
+                                        .background(CN.well),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    OwnerSilhouetteSvg(
+                                        size = 14.dp,
+                                        color = CN.secondary,
+                                        accentColor = CN.accent,
+                                    )
+                                }
+                            }
+                            Text(
+                                text = selectedOwnerName,
+                                color = if (docOwnerId != null) CN.ink else CN.tertiary,
+                                fontSize = 12.5.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                fontFamily = CN.fontRounded,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f),
+                            )
+                            CnDocChevronDownIcon(size = 14.dp, color = CN.secondary)
+                        }
+                    }
+                }
+            }
+        }
+
+        // Scanned 5-row columns grid
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(22.dp))
+                .background(CN.canvas)
+                .padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = t("sync_qr_doc_grid_title"),
+                    color = CN.secondary,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    fontFamily = CN.fontRounded,
+                )
+                Row(
+                    modifier = Modifier
+                        .height(28.dp)
+                        .clip(RoundedCornerShape(999.dp))
+                        .background(CN.surface)
+                        .clickable {
+                            onColumnsChange(docColumns + listOf(List(DOC_ROWS_PER_COL) { "" }))
+                        }
+                        .padding(horizontal = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    QrPlusIcon(size = 12.dp, color = CN.ink)
+                    Text(
+                        text = t("sync_qr_doc_add_col"),
+                        color = CN.ink,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        fontFamily = CN.fontRounded,
+                    )
+                }
+            }
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                docColumns.forEachIndexed { ci, col ->
+                    Column(
+                        modifier = Modifier
+                            .width(86.dp)
+                            .clip(RoundedCornerShape(20.dp))
+                            .background(CN.well)
+                            .padding(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 4.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                text = "C${ci + 1}",
+                                color = CN.secondary,
+                                fontSize = 10.5.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                fontFamily = CN.fontRounded,
+                            )
+                            if (docColumns.size > 1) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(18.dp)
+                                        .clip(CircleShape)
+                                        .clickable {
+                                            onColumnsChange(docColumns.filterIndexed { i, _ -> i != ci })
+                                        },
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    QrTrashIcon(size = 12.dp, color = CN.secondary)
+                                }
+                            }
+                        }
+
+                        for (ri in 0 until DOC_ROWS_PER_COL) {
+                            val cellVal = col.getOrNull(ri).orEmpty()
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(36.dp)
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .background(CN.surface),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                BasicTextField(
+                                    value = cellVal,
+                                    onValueChange = { raw ->
+                                        val sanitized = raw.replace(Regex("[^0-9.,]"), "")
+                                        onColumnsChange(
+                                            docColumns.mapIndexed { idx, c ->
+                                                if (idx == ci) {
+                                                    c.mapIndexed { rIdx, v -> if (rIdx == ri) sanitized else v }
+                                                } else c
+                                            },
+                                        )
+                                    },
+                                    singleLine = true,
+                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                                    textStyle = TextStyle(
+                                        color = CN.ink,
+                                        fontSize = 15.sp,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        fontFamily = CN.fontRounded,
+                                        textAlign = TextAlign.Center,
+                                        fontFeatureSettings = "tnum",
+                                    ),
+                                    cursorBrush = SolidColor(CN.accent),
+                                    modifier = Modifier.fillMaxWidth(),
+                                    decorationBox = { inner ->
+                                        Box(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            contentAlignment = Alignment.Center,
+                                        ) {
+                                            if (cellVal.isEmpty()) {
+                                                Text("—", color = CN.tertiary, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                                            }
+                                            inner()
+                                        }
+                                    },
+                                )
+                            }
+                        }
+
+                        Text(
+                            text = "${docColSums.getOrNull(ci) ?: 0.0} kg",
+                            color = CN.ink,
+                            fontSize = 11.5.sp,
+                            fontWeight = FontWeight.Black,
+                            fontFamily = CN.fontRounded,
+                            style = androidx.compose.material3.LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(top = 2.dp),
+                        )
+                    }
+                }
+            }
+
+            if (docRawText.trim().isNotEmpty()) {
+                Column {
+                    Text(
+                        text = t("sync_qr_doc_raw_text"),
+                        color = CN.secondary,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier
+                            .clickable { onShowRawTextChange(!showRawText) }
+                            .padding(vertical = 2.dp),
+                    )
+                    if (showRawText) {
+                        Text(
+                            text = docRawText,
+                            color = CN.secondary,
+                            fontSize = 10.5.sp,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(max = 96.dp)
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(CN.surface)
+                                .verticalScroll(rememberScrollState())
+                                .padding(8.dp),
+                        )
+                    }
+                }
+            }
+        }
+
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(48.dp)
+                    .clip(RoundedCornerShape(999.dp))
+                    .background(CN.accent)
+                    .clickable { onConfirmImport() },
+                horizontalArrangement = Arrangement.Center,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                QrCheckIcon(size = 18.dp, color = Color.White, strokeWidth = 2.8f)
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    text = t("sync_qr_doc_confirm_btn"),
+                    color = Color.White,
+                    fontSize = 14.5.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    fontFamily = CN.fontRounded,
+                )
+            }
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(46.dp)
+                    .clip(RoundedCornerShape(999.dp))
+                    .background(CN.well)
+                    .border(1.dp, CN.hairline, RoundedCornerShape(999.dp))
+                    .clickable { onSaveForLater() },
+                horizontalArrangement = Arrangement.Center,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                CnDocSaveLaterIcon(
+                    size = 18.dp,
+                    color = CN.ink,
+                    accentColor = CN.accent,
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    text = t("sync_qr_doc_save_later_btn"),
+                    color = CN.ink,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    fontFamily = CN.fontRounded,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+
+        if (showDocFullImage) {
+            FullScreenScanImageDialog(
+                bitmap = docPreviewBitmap,
+                title = t("scan_preview_image_title"),
+                onClose = { onShowFullImageChange(false) },
+            )
+        }
+
+        CornerNookDatePicker(
+            open = showDocDatePicker,
+            value = docDate,
+            onClose = { onShowDatePickerChange(false) },
+            onChange = { nextDate ->
+                onDateChange(nextDate)
+                onShowDatePickerChange(false)
+            },
+        )
+    }
 }
