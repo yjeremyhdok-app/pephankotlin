@@ -367,7 +367,7 @@ internal fun HaiKhoanTotals(
                 gender = voiceGender,
                 onItem = { key, _ ->
                     activeSpeechToken = key
-                    readingRecordId = if (key.startsWith("grand-total")) {
+                    readingRecordId = if (key == null || key.startsWith("grand-total")) {
                         null
                     } else {
                         key.substringBefore("-").toIntOrNull()
