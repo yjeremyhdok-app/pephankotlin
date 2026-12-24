@@ -972,7 +972,7 @@ internal object TranslationsVi {
         m["seasonal_m_snow_sub"] = "Tuyết rơi"
         m["seasonal_m_christmas"] = "Tháng 12"
         m["seasonal_m_christmas_sub"] = "Giáng sinh"
-        m["seasonal_clean_months_note"] = "Tháng 4 – 6 giữ giao diện gọn, không trang trí."
+        m["seasonal_clean_months_note"] = "Tháng 4 – 6, không trang trí gì."
         m["seasonal_custom_hint"] = "Chọn một hoặc nhiều hiệu ứng bất kỳ:"
         m["seasonal_fx_snow"] = "Tuyết rơi"
         m["seasonal_fx_snow_sub"] = "Bông tuyết rơi & đọng ở góc"
