@@ -97,6 +97,7 @@ import com.yjorimhdok.pephan.lib.formatNumberForSpeech
 import com.yjorimhdok.pephan.lib.getDayName
 import com.yjorimhdok.pephan.lib.getRecordCoopCount
 import com.yjorimhdok.pephan.lib.getRecordPrice
+import com.yjorimhdok.pephan.lib.getRecordColBags
 import com.yjorimhdok.pephan.lib.getRecordTotalBags
 import com.yjorimhdok.pephan.lib.normalizeBagValue
 import com.yjorimhdok.pephan.lib.getSecondaryJob
@@ -294,7 +295,7 @@ internal fun HaiKhoanTotals(
                 val cells = col.filter { it != 0.0 }
                 if (cells.isEmpty()) return@forEachIndexed
                 val colSum = cells.sum()
-                val colBag = normalizeBagValue(r.colBags?.getOrNull(colIdx))
+                val colBag = normalizeBagValue(getRecordColBags(r).getOrNull(colIdx))
                 items.add(SpeechSequenceItem("$colWord ${colIdx + 1}", "${r.id}-c$colIdx-lbl", 180L))
                 cells.forEachIndexed { vi, v ->
                     items.add(SpeechSequenceItem(formatNumberForSpeech(v), "${r.id}-c$colIdx-v$vi", 160L))

@@ -47,6 +47,7 @@ data class LocalRecord(
     val calcType: String? = null,
     val pricePerKg: Double? = null,
     val coopWorkerIds: List<Int>? = null,
+    val fromScan: Boolean = false,
     val createdAt: String,
     val updatedAt: String,
 )
@@ -75,6 +76,7 @@ data class RecordInput(
     val coopWorkerIds: List<Int>? = null,
     val hasCoopWorkerIds: Boolean = false,
     val clearCoopWorkerIds: Boolean = false,
+    val fromScan: Boolean? = null,
 )
 
 data class SetDayCoopResult(
@@ -184,10 +186,29 @@ fun computeTotalBags(colBags: List<Double>?): Double {
     return (total * 100.0).roundToLong() / 100.0
 }
 
+fun getRecordColBags(record: LocalRecord?): List<Double> {
+    if (record == null) return emptyList()
+    val stored = record.colBags
+    val hasStoredBags = stored != null && stored.any { normalizeBagValue(it) > 0.0 }
+    return if (hasStoredBags) {
+        normalizeColBags(record.columns.size, stored)
+    } else if (record.columns.any { col -> col.any { it > 0.0 } }) {
+        computeColBagsFromCells(record.columns, record.colCellBags)
+    } else {
+        normalizeColBags(record.columns.size, stored)
+    }
+}
+
 fun getRecordTotalBags(record: LocalRecord?): Double {
     if (record == null) return 0.0
-    if (record.colBags != null) return computeTotalBags(record.colBags)
-    return normalizeBagValue(record.totalBags)
+    val storedColTotal = if (record.colBags != null) computeTotalBags(record.colBags) else 0.0
+    if (storedColTotal > 0.0) return storedColTotal
+    val storedTotal = normalizeBagValue(record.totalBags)
+    if (storedTotal > 0.0) return storedTotal
+    if (record.columns.any { col -> col.any { it > 0.0 } }) {
+        return computeTotalBags(computeColBagsFromCells(record.columns, record.colCellBags))
+    }
+    return 0.0
 }
 
 class LocalDb(private val prefs: SharedPreferences) {
@@ -314,6 +335,7 @@ class LocalDb(private val prefs: SharedPreferences) {
             calcType = if (obj.has("calcType") && !obj.isNull("calcType")) obj.optString("calcType") else null,
             pricePerKg = price,
             coopWorkerIds = if (obj.has("coopWorkerIds") && !obj.isNull("coopWorkerIds")) parseIntList(obj.optJSONArray("coopWorkerIds")) else null,
+            fromScan = obj.optBoolean("fromScan", false),
             createdAt = obj.optString("createdAt", ""),
             updatedAt = obj.optString("updatedAt", ""),
         )
@@ -334,6 +356,7 @@ class LocalDb(private val prefs: SharedPreferences) {
             if (r.calcType != null) put("calcType", r.calcType) else put("calcType", JSONObject.NULL)
             if (r.pricePerKg != null) put("pricePerKg", r.pricePerKg)
             if (r.coopWorkerIds != null) put("coopWorkerIds", intListToJson(r.coopWorkerIds))
+            if (r.fromScan) put("fromScan", true)
             put("createdAt", r.createdAt)
             put("updatedAt", r.updatedAt)
         }
@@ -524,6 +547,7 @@ class LocalDb(private val prefs: SharedPreferences) {
                 calcType = ct,
                 pricePerKg = nextPricePerKg,
                 coopWorkerIds = nextCoop,
+                fromScan = input.fromScan ?: existing.fromScan,
                 totalKg = totalKg,
                 totalBags = totalBags,
                 updatedAt = now,
@@ -561,6 +585,7 @@ class LocalDb(private val prefs: SharedPreferences) {
             calcType = ct,
             pricePerKg = validInputPrice,
             coopWorkerIds = nextCoop,
+            fromScan = input.fromScan ?: false,
             createdAt = now,
             updatedAt = now,
         )
@@ -608,6 +633,7 @@ class LocalDb(private val prefs: SharedPreferences) {
             calcType = ct,
             pricePerKg = nextPricePerKg,
             coopWorkerIds = nextCoop,
+            fromScan = input.fromScan ?: existing.fromScan,
             totalKg = totalKg,
             totalBags = totalBags,
             updatedAt = nowIsoString(),

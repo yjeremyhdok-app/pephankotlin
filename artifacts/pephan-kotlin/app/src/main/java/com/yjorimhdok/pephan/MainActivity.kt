@@ -30,6 +30,10 @@ import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.core.view.WindowCompat
 import com.google.android.gms.auth.api.signin.GoogleSignIn
 import com.google.android.gms.common.api.ApiException
+import com.yjorimhdok.pephan.hooks.AUTO_THEME_STORAGE_KEY
+import com.yjorimhdok.pephan.hooks.AppThemeMode
+import com.yjorimhdok.pephan.hooks.THEME_STORAGE_KEY
+import com.yjorimhdok.pephan.hooks.computeAutoThemeForTime
 import com.yjorimhdok.pephan.lib.AutoFileBackupManager
 import com.yjorimhdok.pephan.lib.AvatarStore
 import com.yjorimhdok.pephan.lib.GoogleDriveSyncManager
@@ -377,7 +381,10 @@ class MainActivity : ComponentActivity() {
 
     private fun isNightMode(): Boolean {
         if (::prefs.isInitialized) {
-            return prefs.getString("pephan_theme", "light") == "dark"
+            if (prefs.getBoolean(AUTO_THEME_STORAGE_KEY, false)) {
+                return computeAutoThemeForTime() == AppThemeMode.Dark
+            }
+            return prefs.getString(THEME_STORAGE_KEY, "light") == "dark"
         }
         val nightMode = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
         return nightMode == Configuration.UI_MODE_NIGHT_YES

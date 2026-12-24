@@ -803,6 +803,18 @@ fun AppSettingsPage(
                         }
                     }
                 }
+                NotifToggleRow(
+                    title = t("auto_theme_title"),
+                    subtitle = t("auto_theme_sub"),
+                    checked = themeState.autoTheme,
+                    onCheckedChange = { enabled -> themeState.setAutoTheme(enabled) },
+                    icon = {
+                        IcoDockClock(
+                            size = 20.dp,
+                            tint = if (themeState.autoTheme) CN.ink else CN.secondary,
+                        )
+                    },
+                )
             }
 
             // ── LANGUAGE SELECTION ──

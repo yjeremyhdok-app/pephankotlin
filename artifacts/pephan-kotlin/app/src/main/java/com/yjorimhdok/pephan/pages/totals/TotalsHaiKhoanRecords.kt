@@ -183,6 +183,22 @@ internal fun TotalsHkDayRecordsList(
                                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                                 verticalArrangement = Arrangement.spacedBy(6.dp),
                             ) {
+                                if (record.fromScan) {
+                                    Box(
+                                        modifier = Modifier
+                                            .clip(CircleShape)
+                                            .background(CN.well)
+                                            .padding(horizontal = 8.dp, vertical = 2.dp),
+                                    ) {
+                                        Text(
+                                            text = t("from_scan_badge"),
+                                            color = CN.ink,
+                                            fontFamily = CN.fontRounded,
+                                            fontWeight = FontWeight.Bold,
+                                            fontSize = 9.5.sp,
+                                        )
+                                    }
+                                }
                                 if (coopCount > 1) {
                                     Row(
                                         modifier = Modifier

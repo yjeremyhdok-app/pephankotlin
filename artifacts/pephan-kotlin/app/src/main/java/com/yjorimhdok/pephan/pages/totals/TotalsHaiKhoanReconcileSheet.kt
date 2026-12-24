@@ -64,6 +64,7 @@ import com.yjorimhdok.pephan.lib.SPEECH_RATE_MIN
 import com.yjorimhdok.pephan.lib.SpeechVoiceGender
 import com.yjorimhdok.pephan.lib.formatBagCount
 import com.yjorimhdok.pephan.lib.formatSpeechRate
+import com.yjorimhdok.pephan.lib.getRecordColBags
 import com.yjorimhdok.pephan.lib.getRecordTotalBags
 import com.yjorimhdok.pephan.lib.normalizeBagValue
 import com.yjorimhdok.pephan.pages.today.AudioVoiceSelectorSection
@@ -670,14 +671,35 @@ internal fun TotalsHkReconcileSheet(
                                     horizontalArrangement = Arrangement.SpaceBetween,
                                 ) {
                                     val dateActiveKg = activeSpeechToken == "${r.id}-date"
-                                    Text(
-                                        text = totalsFormatDateDmy(r.date),
-                                        color = if (dateActiveKg) CN.accent else CN.ink,
-                                        fontFamily = CN.fontRounded,
-                                        fontWeight = FontWeight.Bold,
-                                        fontSize = 13.5.sp,
-                                        style = tabularStyle,
-                                    )
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                    ) {
+                                        Text(
+                                            text = totalsFormatDateDmy(r.date),
+                                            color = if (dateActiveKg) CN.accent else CN.ink,
+                                            fontFamily = CN.fontRounded,
+                                            fontWeight = FontWeight.Bold,
+                                            fontSize = 13.5.sp,
+                                            style = tabularStyle,
+                                        )
+                                        if (r.fromScan) {
+                                            Box(
+                                                modifier = Modifier
+                                                    .clip(CircleShape)
+                                                    .background(CN.well)
+                                                    .padding(horizontal = 7.dp, vertical = 2.dp),
+                                            ) {
+                                                Text(
+                                                    text = t("from_scan_badge"),
+                                                    color = CN.ink,
+                                                    fontFamily = CN.fontRounded,
+                                                    fontWeight = FontWeight.Bold,
+                                                    fontSize = 9.5.sp,
+                                                )
+                                            }
+                                        }
+                                    }
                                     Spacer(modifier = Modifier.width(8.dp))
                                     FlowRow(
                                         modifier = Modifier.weight(1f),
@@ -797,14 +819,35 @@ internal fun TotalsHkReconcileSheet(
                                         horizontalArrangement = Arrangement.SpaceBetween,
                                     ) {
                                         val dateActiveCol = activeSpeechToken == "${r.id}-date"
-                                        Text(
-                                            text = totalsFormatDateDmy(r.date),
-                                            color = if (dateActiveCol) CN.accent else CN.ink,
-                                            fontFamily = CN.fontRounded,
-                                            fontWeight = FontWeight.ExtraBold,
-                                            fontSize = 13.5.sp,
-                                            style = tabularStyle,
-                                        )
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                        ) {
+                                            Text(
+                                                text = totalsFormatDateDmy(r.date),
+                                                color = if (dateActiveCol) CN.accent else CN.ink,
+                                                fontFamily = CN.fontRounded,
+                                                fontWeight = FontWeight.ExtraBold,
+                                                fontSize = 13.5.sp,
+                                                style = tabularStyle,
+                                            )
+                                            if (r.fromScan) {
+                                                Box(
+                                                    modifier = Modifier
+                                                        .clip(CircleShape)
+                                                        .background(CN.well)
+                                                        .padding(horizontal = 7.dp, vertical = 2.dp),
+                                                ) {
+                                                    Text(
+                                                        text = t("from_scan_badge"),
+                                                        color = CN.ink,
+                                                        fontFamily = CN.fontRounded,
+                                                        fontWeight = FontWeight.Bold,
+                                                        fontSize = 9.5.sp,
+                                                    )
+                                                }
+                                            }
+                                        }
                                         Row(
                                             verticalAlignment = Alignment.CenterVertically,
                                             horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -863,7 +906,7 @@ internal fun TotalsHkReconcileSheet(
                                         r.columns.forEachIndexed { colIdx, col ->
                                             val cells = col.filter { it != 0.0 }
                                             val colSum = cells.sum()
-                                            val colBag = normalizeBagValue(r.colBags?.getOrNull(colIdx))
+                                            val colBag = normalizeBagValue(getRecordColBags(r).getOrNull(colIdx))
                                             val lblActive = activeSpeechToken == "${r.id}-c$colIdx-lbl"
                                             val sumActive = activeSpeechToken == "${r.id}-c$colIdx-sum"
                                             Row(

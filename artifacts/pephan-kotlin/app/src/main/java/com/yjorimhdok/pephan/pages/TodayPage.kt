@@ -104,7 +104,12 @@ import com.yjorimhdok.pephan.lib.SpeechSequenceItem
 import com.yjorimhdok.pephan.lib.SpeechVoiceGender
 import com.yjorimhdok.pephan.lib.calcSecondaryTotal
 import com.yjorimhdok.pephan.lib.computeColBagsFromCells
+import com.yjorimhdok.pephan.components.BagTypePickerDialog
+import com.yjorimhdok.pephan.components.CellBagPickerDialog
+import com.yjorimhdok.pephan.lib.BagTypePreset
 import com.yjorimhdok.pephan.lib.computeTotalBags
+import com.yjorimhdok.pephan.lib.loadSelectedBagTypePreset
+import com.yjorimhdok.pephan.lib.saveSelectedBagTypePreset
 import com.yjorimhdok.pephan.lib.formatBagCount
 import com.yjorimhdok.pephan.lib.formatNumberForSpeech
 import com.yjorimhdok.pephan.lib.getDayName
@@ -113,6 +118,7 @@ import com.yjorimhdok.pephan.lib.getRecordPartnerIds
 import com.yjorimhdok.pephan.lib.getRecordPrice
 import com.yjorimhdok.pephan.lib.getSecondaryJob
 import com.yjorimhdok.pephan.lib.hasPin
+import com.yjorimhdok.pephan.lib.normalizeBagValue
 import com.yjorimhdok.pephan.lib.normalizeColBags
 import com.yjorimhdok.pephan.lib.normalizeColCellBags
 import com.yjorimhdok.pephan.lib.workerKeys
@@ -234,6 +240,9 @@ private fun HaiKhoanPage(
     var showAddBagDialog by remember { mutableStateOf(false) }
     var newBagDraft by remember { mutableStateOf("") }
     var bagPresetError by remember { mutableStateOf<String?>(null) }
+    var selectedBagType by remember(prefs) { mutableStateOf<BagTypePreset?>(loadSelectedBagTypePreset(prefs)) }
+    var showBagTypeDialog by remember { mutableStateOf(false) }
+    var longPressCell by remember { mutableStateOf<Pair<Int, Int>?>(null) }
     val allBagPresets = remember(customBagPresets) { DEFAULT_BAG_PRESETS + customBagPresets }
     var focusedCell by remember { mutableStateOf<Pair<Int, Int>?>(null) }
     var showPriceDialog by remember { mutableStateOf(false) }
@@ -877,6 +886,25 @@ private fun HaiKhoanPage(
         colBags = computeColBagsFromCells(newCols, nextCellBags)
     }
 
+    fun setCellBagWeight(colIdx: Int, rowIdx: Int, weight: Double) {
+        if (workerId == null || gardenOwnerId == null) {
+            validationMsg = t(if (workerId == null) (if (isCustomJob) "val_need_worker_khoan" else "val_need_worker_hai") else "val_need_garden")
+            return
+        }
+        val cellKg = columns.getOrNull(colIdx)?.getOrNull(rowIdx) ?: 0.0
+        if (cellKg <= 0.0) {
+            pendingBagWeight = if (weight == 1.0) null else weight
+            return
+        }
+        didUserEdit = true
+        val norm = normalizeBagValue(weight).let { if (it > 0.0) it else 1.0 }
+        val nextCellBags = normalizeColCellBags(columns, colCellBags).mapIndexed { ci, col ->
+            if (ci == colIdx) col.mapIndexed { ri, w -> if (ri == rowIdx) norm else w } else col
+        }
+        colCellBags = nextCellBags
+        colBags = computeColBagsFromCells(columns, nextCellBags)
+    }
+
     fun handleSelectPrice(newPrice: Double) {
         val todayStr = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
         val isEditingPastRecord = todayRecord != null && selectedDate < todayStr
@@ -1321,6 +1349,25 @@ private fun HaiKhoanPage(
                                     style = androidx.compose.material3.LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
                                 )
                             }
+                            if (todayRecord?.fromScan == true) {
+                                Box(
+                                    modifier = Modifier
+                                        .height(24.dp)
+                                        .clip(CircleShape)
+                                        .background(CN.well)
+                                        .padding(horizontal = 7.dp),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    Text(
+                                        text = t("from_scan_badge"),
+                                        color = CN.ink,
+                                        fontSize = 9.5.sp,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        fontFamily = CN.fontRounded,
+                                        maxLines = 1,
+                                    )
+                                }
+                            }
                             // Split read-nums / reread button
                             val isActiveBorder = readNumbersMode || readingScope == "all"
                             Row(
@@ -1744,6 +1791,13 @@ private fun HaiKhoanPage(
                                     speakValueNow("grand-total", dailyTotal)
                                 }
                             },
+                            onLongPressCell = { ci, ri ->
+                                if (workerId == null || gardenOwnerId == null) {
+                                    validationMsg = t(if (workerId == null) (if (isCustomJob) "val_need_worker_khoan" else "val_need_worker_hai") else "val_need_garden")
+                                } else {
+                                    longPressCell = ci to ri
+                                }
+                            },
                             t = t,
                         )
                     }
@@ -1985,6 +2039,40 @@ private fun HaiKhoanPage(
                 if (pendingBagWeight == value) pendingBagWeight = null
             },
             onClose = { showAddBagDialog = false },
+            t = t,
+        )
+    }
+
+    longPressCell?.let { (ci, ri) ->
+        val cKg = columns.getOrNull(ci)?.getOrNull(ri) ?: 0.0
+        val cWeight = normalizeBagValue(colCellBags.getOrNull(ci)?.getOrNull(ri)).let { if (it > 0.0) it else 1.0 }
+        CellBagPickerDialog(
+            colIdx = ci,
+            rowIdx = ri,
+            cellKg = cKg,
+            currentWeight = cWeight,
+            selectedPreset = selectedBagType,
+            bagPresets = allBagPresets,
+            onPickWeight = { w -> setCellBagWeight(ci, ri, w) },
+            onOpenBagTypePicker = { showBagTypeDialog = true },
+            onOpenAddPreset = {
+                newBagDraft = ""
+                bagPresetError = null
+                showAddBagDialog = true
+            },
+            onDismiss = { longPressCell = null },
+            t = t,
+        )
+    }
+
+    if (showBagTypeDialog) {
+        BagTypePickerDialog(
+            selectedPreset = selectedBagType,
+            onSelect = { preset ->
+                selectedBagType = preset
+                saveSelectedBagTypePreset(prefs, preset)
+            },
+            onDismiss = { showBagTypeDialog = false },
             t = t,
         )
     }

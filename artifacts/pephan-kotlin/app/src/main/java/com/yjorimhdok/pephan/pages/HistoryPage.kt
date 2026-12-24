@@ -1655,12 +1655,33 @@ private fun HarvestPeriodEntryPreview(
                     }
                     Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Row(
-                            modifier = Modifier.clip(CircleShape).background(CN.surface).padding(horizontal = 10.dp, vertical = 2.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(4.dp),
                         ) {
-                            IconKhoan(size = 12.dp, tint = CN.ink)
-                            Text(if (isCustomJob) t("badge_lam_khoan") else t("badge_hai_khoan"), fontFamily = CornerNookFonts.Rounded, fontWeight = FontWeight.Bold, fontSize = 11.sp, color = CN.ink)
+                            if (record.fromScan) {
+                                Box(
+                                    modifier = Modifier
+                                        .clip(CircleShape)
+                                        .background(CN.well)
+                                        .padding(horizontal = 8.dp, vertical = 2.dp),
+                                ) {
+                                    Text(
+                                        text = t("from_scan_badge"),
+                                        fontFamily = CornerNookFonts.Rounded,
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 9.5.sp,
+                                        color = CN.ink,
+                                    )
+                                }
+                            }
+                            Row(
+                                modifier = Modifier.clip(CircleShape).background(CN.surface).padding(horizontal = 10.dp, vertical = 2.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                            ) {
+                                IconKhoan(size = 12.dp, tint = CN.ink)
+                                Text(if (isCustomJob) t("badge_lam_khoan") else t("badge_hai_khoan"), fontFamily = CornerNookFonts.Rounded, fontWeight = FontWeight.Bold, fontSize = 11.sp, color = CN.ink)
+                            }
                         }
                         Text("${histFmtNum(displayValue)} $displayUnit", fontFamily = CornerNookFonts.Rounded, fontWeight = FontWeight.Black, fontSize = 20.sp, color = CN.ink)
                         val bags = getRecordTotalBags(record)

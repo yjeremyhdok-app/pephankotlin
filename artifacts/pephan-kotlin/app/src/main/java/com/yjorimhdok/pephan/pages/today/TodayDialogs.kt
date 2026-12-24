@@ -1495,7 +1495,7 @@ fun TodayAddBagPresetDialog(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
-                        text = "Thêm số bao tùy chỉnh",
+                        text = t("custom_bag_dialog_title"),
                         color = CN.ink,
                         fontSize = 18.sp,
                         fontWeight = FontWeight.ExtraBold,
@@ -1527,7 +1527,7 @@ fun TodayAddBagPresetDialog(
                 ) {
                     if (newBagDraft.isEmpty()) {
                         Text(
-                            text = "Ví dụ: 1,5 hoặc 3",
+                            text = t("custom_bag_example_hint"),
                             color = CN.tertiary,
                             fontSize = 16.sp,
                             fontWeight = FontWeight.Bold,
@@ -1588,7 +1588,7 @@ fun TodayAddBagPresetDialog(
                             .clickable(onClick = onAdd),
                         contentAlignment = Alignment.Center,
                     ) {
-                        Text("Thêm", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold, fontFamily = CN.fontRounded)
+                        Text(t("add_btn"), color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold, fontFamily = CN.fontRounded)
                     }
                 }
                 if (customBagPresets.isNotEmpty()) {

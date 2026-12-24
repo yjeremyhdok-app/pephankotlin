@@ -9,6 +9,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 
+import java.util.Calendar
+
 /**
  * Port 1:1 từ: artifacts/pephan/src/hooks/use-theme.tsx
  */
@@ -23,19 +25,73 @@ enum class AppThemeMode(val raw: String) {
     }
 }
 
-private const val THEME_STORAGE_KEY = "pephan_theme"
+const val THEME_STORAGE_KEY = "pephan_theme"
+const val AUTO_THEME_STORAGE_KEY = "pephan_theme_auto"
+
+/**
+ * Auto schedule requested by user:
+ * - Dark mode ON from 17:30 (inclusive) until 06:00 (exclusive)
+ * - Light mode ON from 06:00 (inclusive) until 17:30 (exclusive)
+ */
+fun computeAutoThemeForTime(calendar: Calendar = Calendar.getInstance()): AppThemeMode {
+    val minutesOfDay = calendar.get(Calendar.HOUR_OF_DAY) * 60 + calendar.get(Calendar.MINUTE)
+    val darkStart = 17 * 60 + 30 // 17:30
+    val darkEnd = 6 * 60         // 06:00
+    return if (minutesOfDay >= darkStart || minutesOfDay < darkEnd) {
+        AppThemeMode.Dark
+    } else {
+        AppThemeMode.Light
+    }
+}
 
 @Stable
 class ThemeStateHolder(private val prefs: SharedPreferences) {
+    var autoTheme: Boolean by mutableStateOf(
+        prefs.getBoolean(AUTO_THEME_STORAGE_KEY, false),
+    )
+        private set
+
     var theme: AppThemeMode by mutableStateOf(
-        AppThemeMode.fromRaw(prefs.getString(THEME_STORAGE_KEY, "light")),
+        if (prefs.getBoolean(AUTO_THEME_STORAGE_KEY, false)) {
+            computeAutoThemeForTime().also { computed ->
+                prefs.edit().putString(THEME_STORAGE_KEY, computed.raw).apply()
+            }
+        } else {
+            AppThemeMode.fromRaw(prefs.getString(THEME_STORAGE_KEY, "light"))
+        },
     )
         private set
 
     @JvmName("updateTheme")
     fun setTheme(t: AppThemeMode) {
         theme = t
-        prefs.edit().putString(THEME_STORAGE_KEY, t.raw).apply()
+        val editor = prefs.edit().putString(THEME_STORAGE_KEY, t.raw)
+        if (autoTheme) {
+            autoTheme = false
+            editor.putBoolean(AUTO_THEME_STORAGE_KEY, false)
+        }
+        editor.apply()
+    }
+
+    @JvmName("updateAutoTheme")
+    fun setAutoTheme(enabled: Boolean) {
+        autoTheme = enabled
+        val editor = prefs.edit().putBoolean(AUTO_THEME_STORAGE_KEY, enabled)
+        if (enabled) {
+            val target = computeAutoThemeForTime()
+            theme = target
+            editor.putString(THEME_STORAGE_KEY, target.raw)
+        }
+        editor.apply()
+    }
+
+    fun applyAutoThemeIfEnabled() {
+        if (!autoTheme) return
+        val target = computeAutoThemeForTime()
+        if (theme != target) {
+            theme = target
+            prefs.edit().putString(THEME_STORAGE_KEY, target.raw).apply()
+        }
     }
 
     fun toggleTheme() {

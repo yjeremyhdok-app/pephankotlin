@@ -5,11 +5,16 @@ import android.content.Context
 import android.content.ContextWrapper
 import android.content.SharedPreferences
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import kotlinx.coroutines.delay
 import com.yjorimhdok.pephan.components.ui.DynamicIslandController
 import com.yjorimhdok.pephan.components.ui.DynamicIslandProvider
 import com.yjorimhdok.pephan.components.ui.NotificationProvider
@@ -54,6 +59,25 @@ fun AppProviders(
 
     LaunchedEffect(appState.workerId, appState.gardenOwnerId, appState.jobType) {
         lamCongState.reload()
+    }
+
+    LaunchedEffect(themeState.autoTheme) {
+        if (!themeState.autoTheme) return@LaunchedEffect
+        while (true) {
+            themeState.applyAutoThemeIfEnabled()
+            delay(20_000L)
+        }
+    }
+
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner, themeState) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                themeState.applyAutoThemeIfEnabled()
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
     val isDark = themeState.theme == AppThemeMode.Dark

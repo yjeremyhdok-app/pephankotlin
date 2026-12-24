@@ -106,6 +106,7 @@ import com.yjorimhdok.pephan.lib.normalizeBagValue
 import com.yjorimhdok.pephan.lib.stripNonDigits
 import com.yjorimhdok.pephan.theme.CN
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.math.abs
 import kotlin.math.hypot
 import kotlin.math.roundToLong
@@ -1175,6 +1176,7 @@ fun TodayKgGridSection(
     onToggleIncome: () -> Unit,
     onDivideByChange: (Int?) -> Unit,
     onSpeakDailyTotal: (() -> Unit)? = null,
+    onLongPressCell: ((Int, Int) -> Unit)? = null,
     t: (String) -> String,
 ) {
     val computedColBags = remember(columns, colCellBags) { computeColBagsFromCells(columns, colCellBags) }
@@ -1424,6 +1426,34 @@ fun TodayKgGridSection(
                                 .fillMaxWidth()
                                 .height(36.dp)
                                 .onGloballyPositioned { cellBoundsMap[cellKey] = it.boundsInRoot() }
+                                .then(
+                                    if (!readNumbersMode && onLongPressCell != null) {
+                                        Modifier.pointerInput(cIdx, rIdx, onLongPressCell) {
+                                            val longPressMs = viewConfiguration.longPressTimeoutMillis
+                                            awaitEachGesture {
+                                                val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                                                val startPos = down.position
+                                                var moved = false
+                                                val releasedBeforeTimeout = withTimeoutOrNull(longPressMs) {
+                                                    while (true) {
+                                                        val event = awaitPointerEvent(pass = PointerEventPass.Initial)
+                                                        val change = event.changes.firstOrNull { it.id == down.id } ?: return@withTimeoutOrNull true
+                                                        if (!change.pressed) return@withTimeoutOrNull true
+                                                        if (hypot(change.position.x - startPos.x, change.position.y - startPos.y) > viewConfiguration.touchSlop) {
+                                                            moved = true
+                                                            return@withTimeoutOrNull true
+                                                        }
+                                                    }
+                                                }
+                                                if (releasedBeforeTimeout == null && !moved) {
+                                                    onLongPressCell(cIdx, rIdx)
+                                                }
+                                            }
+                                        }
+                                    } else {
+                                        Modifier
+                                    },
+                                )
                                 .then(
                                     when {
                                         isSpeakingThis -> Modifier.border(2.dp, CN.accent, RoundedCornerShape(11.dp))
