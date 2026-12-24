@@ -952,8 +952,8 @@ internal object TranslationsVi {
         m["notif_opt_ranking_sub"] = "Báo Nhất / Nhì / Bét sau khi sửa số kg"
         m["notif_opt_lamcong_title"] = "Nhắc chấm công (18:00)"
         m["notif_opt_lamcong_sub"] = "Hiện nút Chấm công, Nghỉ, Tăng ca"
-        m["notif_opt_auto_absent_title"] = "Tự ghi Nghỉ (23:55)"
-        m["notif_opt_auto_absent_sub"] = "Tự ghi Nghỉ nếu chưa chấm công"
+        m["notif_opt_auto_absent_title"] = "Tự ghi Nghỉ (sau 23:59)"
+        m["notif_opt_auto_absent_sub"] = "Chỉ ghi Nghỉ sau khi sang ngày mới nếu chưa chấm công"
         m["notif_perm_hint"] = "Đã bật — nếu chưa hiện, hãy bật quyền thông báo trong Cài đặt."
 
         // Seasonal decorations

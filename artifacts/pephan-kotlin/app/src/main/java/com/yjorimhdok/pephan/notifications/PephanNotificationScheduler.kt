@@ -69,8 +69,8 @@ object PephanNotificationScheduler {
 
     private const val DEFAULT_REMINDER_HOUR = 18
     private const val DEFAULT_REMINDER_MINUTE = 0
-    private const val AUTO_ABSENT_HOUR = 23
-    private const val AUTO_ABSENT_MINUTE = 55
+    private const val AUTO_ABSENT_HOUR = 0
+    private const val AUTO_ABSENT_MINUTE = 1
     private const val RANKING_DELAY_MS = 30L * 60L * 1000L
 
     private val OVERTIME_HOUR_BUTTONS = listOf(
@@ -501,7 +501,7 @@ object PephanNotificationScheduler {
         val overtimePi = receiverPendingIntent(appCtx, RC_ACT_OVERTIME, ACTION_ATTENDANCE_OVERTIME_PROMPT, dateStr)
 
         val displayDate = formatDisplayDate(dateStr)
-        val body = "Hôm nay ($displayDate) bạn có đi làm hay tăng ca không? Nếu không chấm, app sẽ tự đánh dấu Nghỉ cuối ngày."
+        val body = "Hôm nay ($displayDate) bạn có đi làm hay tăng ca không? Nếu không chấm, app sẽ tự đánh dấu Nghỉ sau 23:59 khi sang ngày mới."
 
         val notif = NotificationCompat.Builder(appCtx, CHANNEL_LAM_CONG)
             .setSmallIcon(smallIconRes(appCtx))

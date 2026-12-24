@@ -38,7 +38,8 @@ class PephanNotificationReceiver : BroadcastReceiver() {
 
             PephanNotificationScheduler.ACTION_AUTO_MARK_ABSENT -> {
                 if (!PephanNotificationScheduler.isAutoAbsentEnabled(prefs)) return
-                PephanNotificationScheduler.autoMarkMissedLamCongDays(appCtx, includeToday = true)
+                // Chỉ đánh dấu Nghỉ các ngày đã kết thúc (sau 23:59 / đã sang ngày mới)
+                PephanNotificationScheduler.autoMarkMissedLamCongDays(appCtx, includeToday = false)
                 PephanNotificationScheduler.scheduleDailyAutoAbsentCheck(appCtx)
             }
 

@@ -805,9 +805,6 @@ fun AppSettingsPage(
                 }
             }
 
-            // ── SEASONAL DECORATIONS (default OFF) ──
-            SeasonalSettingsCard(prefs = prefs)
-
             // ── LANGUAGE SELECTION ──
             Column(
                 modifier = Modifier
@@ -1013,93 +1010,6 @@ fun AppSettingsPage(
                 }
             }
 
-            // ── NOTIFICATIONS (all default OFF) ──
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(28.dp))
-                    .background(CN.surface)
-                    .padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                Column(modifier = Modifier.padding(horizontal = 4.dp)) {
-                    Text(
-                        text = t("notif_settings_title"),
-                        fontSize = 16.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        fontFamily = CN.fontRounded,
-                        color = CN.ink,
-                    )
-                    Spacer(Modifier.height(2.dp))
-                    Text(
-                        text = t("notif_settings_sub"),
-                        fontSize = 12.5.sp,
-                        fontWeight = FontWeight.Medium,
-                        fontFamily = CN.fontBody,
-                        color = CN.secondary,
-                    )
-                }
-
-                NotifToggleRow(
-                    title = t("notif_opt_ranking_title"),
-                    subtitle = t("notif_opt_ranking_sub"),
-                    checked = notifRankingEnabled,
-                    onCheckedChange = { enabled ->
-                        notifRankingEnabled = enabled
-                        PephanNotificationScheduler.setRankingEnabled(context, enabled)
-                        ensureNotifPermissionIfEnabling(enabled)
-                    },
-                    icon = { IcoTrophy(size = 20.dp, tint = if (notifRankingEnabled) CN.ink else CN.secondary) },
-                )
-
-                NotifToggleRow(
-                    title = t("notif_opt_lamcong_title"),
-                    subtitle = t("notif_opt_lamcong_sub"),
-                    checked = notifLamCongEnabled,
-                    onCheckedChange = { enabled ->
-                        notifLamCongEnabled = enabled
-                        PephanNotificationScheduler.setLamCongEnabled(context, enabled)
-                        ensureNotifPermissionIfEnabling(enabled)
-                    },
-                    icon = { IcoHomNay(size = 20.dp, tint = if (notifLamCongEnabled) CN.ink else CN.secondary) },
-                )
-
-                NotifToggleRow(
-                    title = t("notif_opt_auto_absent_title"),
-                    subtitle = t("notif_opt_auto_absent_sub"),
-                    checked = notifAutoAbsentEnabled,
-                    onCheckedChange = { enabled ->
-                        notifAutoAbsentEnabled = enabled
-                        PephanNotificationScheduler.setAutoAbsentEnabled(context, enabled)
-                        ensureNotifPermissionIfEnabling(enabled)
-                    },
-                    icon = { IcoDockClock(size = 20.dp, tint = if (notifAutoAbsentEnabled) CN.ink else CN.secondary) },
-                )
-
-                if (notifPermWarning) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(16.dp))
-                            .background(CN.canvas)
-                            .padding(horizontal = 12.dp, vertical = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        IcoAlertCircle(size = 16.dp, tint = CN.secondary)
-                        Text(
-                            text = t("notif_perm_hint"),
-                            fontSize = 11.5.sp,
-                            fontWeight = FontWeight.Medium,
-                            fontFamily = CN.fontBody,
-                            color = CN.secondary,
-                            lineHeight = 15.sp,
-                            modifier = Modifier.weight(1f),
-                        )
-                    }
-                }
-            }
-
             // ── PASSCODE ──
             Column(
                 modifier = Modifier
@@ -1248,6 +1158,96 @@ fun AppSettingsPage(
                     }
                 }
             }
+            // ── SEASONAL DECORATIONS (default OFF) ──
+            SeasonalSettingsCard(prefs = prefs)
+
+            // ── NOTIFICATIONS (all default OFF) ──
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(28.dp))
+                    .background(CN.surface)
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Column(modifier = Modifier.padding(horizontal = 4.dp)) {
+                    Text(
+                        text = t("notif_settings_title"),
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        fontFamily = CN.fontRounded,
+                        color = CN.ink,
+                    )
+                    Spacer(Modifier.height(2.dp))
+                    Text(
+                        text = t("notif_settings_sub"),
+                        fontSize = 12.5.sp,
+                        fontWeight = FontWeight.Medium,
+                        fontFamily = CN.fontBody,
+                        color = CN.secondary,
+                    )
+                }
+
+                NotifToggleRow(
+                    title = t("notif_opt_ranking_title"),
+                    subtitle = t("notif_opt_ranking_sub"),
+                    checked = notifRankingEnabled,
+                    onCheckedChange = { enabled ->
+                        notifRankingEnabled = enabled
+                        PephanNotificationScheduler.setRankingEnabled(context, enabled)
+                        ensureNotifPermissionIfEnabling(enabled)
+                    },
+                    icon = { IcoTrophy(size = 20.dp, tint = if (notifRankingEnabled) CN.ink else CN.secondary) },
+                )
+
+                NotifToggleRow(
+                    title = t("notif_opt_lamcong_title"),
+                    subtitle = t("notif_opt_lamcong_sub"),
+                    checked = notifLamCongEnabled,
+                    onCheckedChange = { enabled ->
+                        notifLamCongEnabled = enabled
+                        PephanNotificationScheduler.setLamCongEnabled(context, enabled)
+                        ensureNotifPermissionIfEnabling(enabled)
+                    },
+                    icon = { IcoHomNay(size = 20.dp, tint = if (notifLamCongEnabled) CN.ink else CN.secondary) },
+                )
+
+                NotifToggleRow(
+                    title = t("notif_opt_auto_absent_title"),
+                    subtitle = t("notif_opt_auto_absent_sub"),
+                    checked = notifAutoAbsentEnabled,
+                    onCheckedChange = { enabled ->
+                        notifAutoAbsentEnabled = enabled
+                        PephanNotificationScheduler.setAutoAbsentEnabled(context, enabled)
+                        ensureNotifPermissionIfEnabling(enabled)
+                    },
+                    icon = { IcoDockClock(size = 20.dp, tint = if (notifAutoAbsentEnabled) CN.ink else CN.secondary) },
+                )
+
+                if (notifPermWarning) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(16.dp))
+                            .background(CN.canvas)
+                            .padding(horizontal = 12.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        IcoAlertCircle(size = 16.dp, tint = CN.secondary)
+                        Text(
+                            text = t("notif_perm_hint"),
+                            fontSize = 11.5.sp,
+                            fontWeight = FontWeight.Medium,
+                            fontFamily = CN.fontBody,
+                            color = CN.secondary,
+                            lineHeight = 15.sp,
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                }
+            }
+
         }
     }
 
