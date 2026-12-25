@@ -38,8 +38,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.yjorimhdok.pephan.components.cornernook.PephanLogoMark
 import com.yjorimhdok.pephan.components.cornernook.PephanLogoVariant
+import com.yjorimhdok.pephan.components.ui.AirmailStripeBar
+import com.yjorimhdok.pephan.components.ui.TopographicContourOverlay
+import com.yjorimhdok.pephan.components.ui.themeSurface
 import com.yjorimhdok.pephan.hooks.useT
+import com.yjorimhdok.pephan.theme.AppDesignStyle
 import com.yjorimhdok.pephan.theme.CN
+import androidx.compose.ui.graphics.Brush
 
 /**
  * Port 1:1 từ: artifacts/pephan/src/pages/about.tsx
@@ -118,54 +123,82 @@ fun AboutPage() {
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         // Hero App Card: App Name + Version
-        Column(
+        val heroShape = RoundedCornerShape(CN.cardRadius)
+        val heroBg = if (CN.isIos) {
+            Brush.linearGradient(listOf(Color(0xFF0E47AD), CN.cardInkBg, Color(0xFF31247A)))
+        } else {
+            Brush.linearGradient(listOf(CN.cardInkBg, CN.cardInkBg))
+        }
+        Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(30.dp))
-                .background(CN.cardInkBg)
-                .padding(horizontal = 24.dp, vertical = 32.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+                .clip(heroShape)
+                .background(heroBg)
+                .then(
+                    if (CN.style != AppDesignStyle.CornerNook) Modifier.border(0.9.dp, Color.White.copy(alpha = 0.16f), heroShape)
+                    else Modifier,
+                ),
         ) {
-            PephanLogoMark(size = 68.dp, variant = PephanLogoVariant.Light)
-
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                Text(
-                    text = "PEPHAN",
-                    fontSize = 32.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    lineHeight = 32.sp,
-                    letterSpacing = (-0.96).sp,
-                    fontFamily = CN.fontRounded,
-                    color = CN.cardInkFg,
-                    textAlign = TextAlign.Center,
-                )
+            if (CN.isRelief) {
+                TopographicContourOverlay(color = Color.White, modifier = Modifier.matchParentSize())
                 Box(
                     modifier = Modifier
-                        .clip(CircleShape)
-                        .background(Color(0x24FFFFFF))
-                        .padding(horizontal = 14.dp, vertical = 6.dp),
+                        .fillMaxWidth()
+                        .height(4.dp)
+                        .background(Brush.horizontalGradient(listOf(CN.ribbonLow, CN.ribbonHigh)))
+                        .align(Alignment.TopCenter),
+                )
+            }
+            if (CN.isStamp) {
+                AirmailStripeBar(height = 5.5.dp, modifier = Modifier.align(Alignment.TopCenter))
+            }
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 24.dp, vertical = 32.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+                PephanLogoMark(size = 72.dp, variant = PephanLogoVariant.Light)
+
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     Text(
-                        text = t("about_version"),
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Bold,
+                        text = "PEPHAN",
+                        fontSize = 32.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        lineHeight = 32.sp,
+                        letterSpacing = (-0.96).sp,
                         fontFamily = CN.fontRounded,
                         color = CN.cardInkFg,
+                        textAlign = TextAlign.Center,
                     )
+                    Box(
+                        modifier = Modifier
+                            .clip(if (CN.isStamp) RoundedCornerShape(8.dp) else CircleShape)
+                            .background(Color(0x24FFFFFF))
+                            .padding(horizontal = 14.dp, vertical = 6.dp),
+                    ) {
+                        Text(
+                            text = t("about_version"),
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold,
+                            fontFamily = CN.fontRounded,
+                            color = CN.cardInkFg,
+                        )
+                    }
                 }
             }
         }
 
         // Developer Card
+        val devShape = RoundedCornerShape((CN.cardRadius - 4.dp).coerceAtLeast(14.dp))
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(26.dp))
-                .background(CN.surface)
+                .themeSurface(devShape)
                 .padding(16.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(14.dp),

@@ -100,9 +100,13 @@ import com.yjorimhdok.pephan.components.icons.IcoSearch
 import com.yjorimhdok.pephan.components.icons.IcoSliders
 import com.yjorimhdok.pephan.components.icons.IcoThongTin
 import com.yjorimhdok.pephan.components.rememberAvatarBitmap
+import com.yjorimhdok.pephan.components.ui.AirmailStripeBar
 import com.yjorimhdok.pephan.components.ui.BottomSheet
 import com.yjorimhdok.pephan.components.ui.TourStepIds
+import com.yjorimhdok.pephan.components.ui.dashedStampBorder
 import com.yjorimhdok.pephan.components.ui.getSmartReminders
+import com.yjorimhdok.pephan.components.ui.liquidGlassChrome
+import com.yjorimhdok.pephan.components.ui.themeSurface
 import com.yjorimhdok.pephan.components.ui.tourStep
 import com.yjorimhdok.pephan.components.ui.useDynamicIsland
 import com.yjorimhdok.pephan.theme.CNMotion
@@ -152,13 +156,42 @@ private fun MlCheckCircleIcon(size: Dp, color: Color) {
 
 @Composable
 private fun MlLayoutGridIcon(size: Dp, color: Color, strokeWidth: Float = 2.2f) {
+    val style = CN.style
     Canvas(modifier = Modifier.size(size)) {
         scale(this.size.width / 24f, this.size.height / 24f, Offset.Zero) {
-            val stroke = Stroke(strokeWidth, cap = StrokeCap.Round, join = StrokeJoin.Round)
-            drawRoundRect(color, Offset(3f, 3f), Size(7f, 7f), CornerRadius(1.5f, 1.5f), style = stroke)
-            drawRoundRect(color, Offset(14f, 3f), Size(7f, 7f), CornerRadius(1.5f, 1.5f), style = stroke)
-            drawRoundRect(color, Offset(14f, 14f), Size(7f, 7f), CornerRadius(1.5f, 1.5f), style = stroke)
-            drawRoundRect(color, Offset(3f, 14f), Size(7f, 7f), CornerRadius(1.5f, 1.5f), style = stroke)
+            when (style) {
+                AppDesignStyle.IosGlass -> {
+                    // SF Symbols square.grid.2x2
+                    val stroke = Stroke(1.85f, cap = StrokeCap.Round, join = StrokeJoin.Round)
+                    drawRoundRect(color, Offset(3.5f, 3.5f), Size(7f, 7f), CornerRadius(2.4f, 2.4f), style = stroke)
+                    drawRoundRect(color, Offset(13.5f, 3.5f), Size(7f, 7f), CornerRadius(2.4f, 2.4f), style = stroke)
+                    drawRoundRect(color, Offset(13.5f, 13.5f), Size(7f, 7f), CornerRadius(2.4f, 2.4f), style = stroke)
+                    drawRoundRect(color, Offset(3.5f, 13.5f), Size(7f, 7f), CornerRadius(2.4f, 2.4f), style = stroke)
+                }
+                AppDesignStyle.AirmailPerf -> {
+                    // Flat Swiss stamp grid
+                    val stroke = Stroke(2.1f, cap = StrokeCap.Butt, join = StrokeJoin.Miter)
+                    drawRoundRect(color, Offset(3.2f, 3.2f), Size(7f, 7f), CornerRadius(0.6f, 0.6f), style = stroke)
+                    drawRoundRect(color, Offset(13.8f, 3.2f), Size(7f, 7f), CornerRadius(0.6f, 0.6f), style = stroke)
+                    drawRoundRect(color, Offset(13.8f, 13.8f), Size(7f, 7f), CornerRadius(0.6f, 0.6f), style = stroke)
+                    drawRoundRect(color, Offset(3.2f, 13.8f), Size(7f, 7f), CornerRadius(0.6f, 0.6f), style = stroke)
+                }
+                AppDesignStyle.RibbonRelief -> {
+                    // Topographic crosshair waypoint nodes (solid summit node)
+                    val stroke = Stroke(2.1f, cap = StrokeCap.Round, join = StrokeJoin.Round)
+                    drawCircle(color, radius = 3.2f, center = Offset(7f, 7f), style = stroke)
+                    drawCircle(color, radius = 3.2f, center = Offset(17f, 7f))
+                    drawCircle(color, radius = 3.2f, center = Offset(7f, 17f), style = stroke)
+                    drawCircle(color, radius = 3.2f, center = Offset(17f, 17f), style = stroke)
+                }
+                AppDesignStyle.CornerNook -> {
+                    val stroke = Stroke(strokeWidth, cap = StrokeCap.Round, join = StrokeJoin.Round)
+                    drawRoundRect(color, Offset(3f, 3f), Size(7f, 7f), CornerRadius(1.5f, 1.5f), style = stroke)
+                    drawRoundRect(color, Offset(14f, 3f), Size(7f, 7f), CornerRadius(1.5f, 1.5f), style = stroke)
+                    drawRoundRect(color, Offset(14f, 14f), Size(7f, 7f), CornerRadius(1.5f, 1.5f), style = stroke)
+                    drawRoundRect(color, Offset(3f, 14f), Size(7f, 7f), CornerRadius(1.5f, 1.5f), style = stroke)
+                }
+            }
         }
     }
 }
@@ -603,21 +636,12 @@ fun MobileLayout(
                                 .padding(top = 10.dp), // pt-2.5
                             horizontalArrangement = Arrangement.spacedBy(10.dp), // gap-2.5
                         ) {
-                            val headerPillShape = RoundedCornerShape(
-                                if (CN.style == AppDesignStyle.AirmailPerf) 18.dp else 24.dp,
-                            )
-                            val headerPillBorder = if (CN.style != AppDesignStyle.CornerNook) {
-                                Modifier.border(1.dp, CN.cardBorder, headerPillShape)
-                            } else {
-                                Modifier
-                            }
+                            val headerPillShape = RoundedCornerShape(CN.pillRadius)
                             Row(
                                 modifier = Modifier
                                     .weight(1f)
                                     .tourStep(TourStepIds.WORKER)
-                                    .clip(headerPillShape)
-                                    .background(CN.surface)
-                                    .then(headerPillBorder)
+                                    .themeSurface(shape = headerPillShape, elevation = 6.dp)
                                     .padding(horizontal = 12.dp, vertical = 10.dp), // px-3 py-2.5
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -654,9 +678,7 @@ fun MobileLayout(
                                 modifier = Modifier
                                     .weight(1f)
                                     .tourStep(TourStepIds.GARDEN)
-                                    .clip(headerPillShape)
-                                    .background(CN.surface)
-                                    .then(headerPillBorder)
+                                    .themeSurface(shape = headerPillShape, elevation = 6.dp)
                                     .padding(horizontal = 12.dp, vertical = 10.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -712,7 +734,12 @@ fun MobileLayout(
             }
         }
 
-        // ── Signature Corner Nook Split Floating Dock ──
+        // ── Bespoke Split Floating Dock across all 4 themes ──
+        val activeStyle = CN.style
+        val dockHeight = if (activeStyle == AppDesignStyle.IosGlass) 66.dp else 64.dp
+        val dockShape = RoundedCornerShape(CN.dockRadius)
+        val activeIndex = dockTabs.indexOfFirst { currentRoute == it.path }.coerceAtLeast(0)
+
         Row(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
@@ -722,120 +749,270 @@ fun MobileLayout(
                 .alpha(dockAlpha)
                 .zIndex(30f)
                 .navigationBarsPadding()
-                .padding(start = 20.dp, end = 20.dp, bottom = 14.dp),
+                .padding(start = 18.dp, end = 18.dp, bottom = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp), // gap-[10px]
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            // Capsule with 4 Tabs
-            val dockShape = RoundedCornerShape(CN.dockRadius)
-            val dockTabShape = RoundedCornerShape(
-                if (CN.style == AppDesignStyle.AirmailPerf) 22.dp else 999.dp,
-            )
-            val dockBorder = if (CN.style != AppDesignStyle.CornerNook) {
-                Modifier.border(1.dp, CN.cardBorder, dockShape)
-            } else {
-                Modifier
-            }
-            Row(
-                modifier = Modifier
-                    .weight(1f)
-                    .height(64.dp)
-                    .shadow(elevation = CN.dockShadowElevation, shape = dockShape)
-                    .clip(dockShape)
-                    .background(CN.surface)
-                    .then(dockBorder)
-                    .padding(6.dp), // p-[6px]
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                dockTabs.forEach { tab ->
-                    val isActive = currentRoute == tab.path
-                    val tabBg = when {
-                        !isActive -> Color.Transparent
-                        CN.style == AppDesignStyle.AirmailPerf -> CN.accent
-                        CN.style == AppDesignStyle.RibbonRelief -> CN.well
-                        else -> CN.canvas
-                    }
-                    val tint = when {
-                        !isActive -> CN.tertiary
-                        CN.style == AppDesignStyle.AirmailPerf -> Color.White
-                        else -> CN.ink
-                    }
-                    val tabModifier = Modifier
+            if (activeStyle == AppDesignStyle.IosGlass) {
+                // ── Authentic iOS 26 Liquid Glass Tab Bar with animated sliding lens pill ──
+                BoxWithConstraints(
+                    modifier = Modifier
                         .weight(1f)
-                        .height(52.dp)
-                        .then(if (tab.tour != null) Modifier.tourStep(tab.tour) else Modifier)
-                        .clip(dockTabShape)
-                        .background(tabBg)
-                        .clickable(
-                            interactionSource = remember { MutableInteractionSource() },
-                            indication = null,
-                        ) { onNavigate(tab.path) }
-                        .padding(horizontal = 4.dp)
-
-                    Column(
-                        modifier = tabModifier,
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterVertically),
-                    ) {
-                        tab.icon(21.dp, tint)
-                        Text(
-                            text = tab.label,
-                            color = tint,
-                            fontSize = 10.5.sp,
-                            lineHeight = 10.5.sp,
-                            fontWeight = FontWeight.Bold,
-                            fontFamily = CN.fontRounded,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
+                        .height(dockHeight)
+                        .liquidGlassChrome(shape = CircleShape, elevation = 24.dp, strong = true)
+                        .padding(5.dp),
+                ) {
+                    val slotWidth = maxWidth / dockTabs.size.coerceAtLeast(1)
+                    val indicatorOffset by animateDpAsState(
+                        targetValue = slotWidth * activeIndex,
+                        animationSpec = spring(dampingRatio = 0.78f, stiffness = 380f),
+                        label = "IosGlassLensOffset",
+                    )
+                    val lensFill = if (CN.isDark) {
+                        Brush.verticalGradient(
+                            colors = listOf(Color.White.copy(alpha = 0.22f), Color.White.copy(alpha = 0.08f)),
                         )
+                    } else {
+                        Brush.verticalGradient(
+                            colors = listOf(Color.White.copy(alpha = 0.92f), Color(0xFFEBF1FF).copy(alpha = 0.72f)),
+                        )
+                    }
+                    // Sliding Liquid Glass lens behind active tab
+                    Box(
+                        modifier = Modifier
+                            .offset(x = indicatorOffset)
+                            .width(slotWidth)
+                            .height(dockHeight - 10.dp)
+                            .shadow(
+                                elevation = if (CN.isDark) 8.dp else 10.dp,
+                                shape = CircleShape,
+                                ambientColor = Color.Black.copy(alpha = 0.14f),
+                                spotColor = CN.accent.copy(alpha = 0.16f),
+                            )
+                            .clip(CircleShape)
+                            .background(lensFill)
+                            .border(
+                                width = 0.8.dp,
+                                brush = Brush.verticalGradient(
+                                    colors = listOf(
+                                        Color.White.copy(alpha = if (CN.isDark) 0.42f else 0.95f),
+                                        Color.White.copy(alpha = if (CN.isDark) 0.08f else 0.28f),
+                                    ),
+                                ),
+                                shape = CircleShape,
+                            ),
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxSize(),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        dockTabs.forEach { tab ->
+                            val isActive = currentRoute == tab.path
+                            val tint = if (isActive) CN.accent else CN.secondary.copy(alpha = 0.85f)
+                            Column(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .fillMaxSize()
+                                    .then(if (tab.tour != null) Modifier.tourStep(tab.tour) else Modifier)
+                                    .clip(CircleShape)
+                                    .clickable(
+                                        interactionSource = remember { MutableInteractionSource() },
+                                        indication = null,
+                                    ) { onNavigate(tab.path) }
+                                    .padding(horizontal = 4.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
+                            ) {
+                                tab.icon(21.dp, tint)
+                                Text(
+                                    text = tab.label,
+                                    color = tint,
+                                    fontSize = 10.sp,
+                                    lineHeight = 11.sp,
+                                    fontWeight = if (isActive) FontWeight.Bold else FontWeight.Medium,
+                                    fontFamily = CN.fontRounded,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                        }
+                    }
+                }
+            } else {
+                val dockTabShape = RoundedCornerShape(
+                    if (activeStyle == AppDesignStyle.AirmailPerf) 16.dp else 999.dp,
+                )
+                val dockBorder = if (activeStyle != AppDesignStyle.CornerNook) {
+                    Modifier.border(1.dp, CN.cardBorder, dockShape)
+                } else {
+                    Modifier
+                }
+                Row(
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(dockHeight)
+                        .shadow(
+                            elevation = CN.dockShadowElevation,
+                            shape = dockShape,
+                            ambientColor = CN.dockShadow,
+                            spotColor = CN.dockShadow,
+                        )
+                        .clip(dockShape)
+                        .background(CN.surface)
+                        .then(dockBorder)
+                        .padding(6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    dockTabs.forEach { tab ->
+                        val isActive = currentRoute == tab.path
+                        val tabBg = when {
+                            !isActive -> Color.Transparent
+                            activeStyle == AppDesignStyle.AirmailPerf -> CN.accent
+                            activeStyle == AppDesignStyle.RibbonRelief -> CN.well
+                            else -> CN.canvas
+                        }
+                        val tint = when {
+                            !isActive -> CN.tertiary
+                            activeStyle == AppDesignStyle.AirmailPerf -> Color.White
+                            else -> CN.ink
+                        }
+                        Column(
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(52.dp)
+                                .then(if (tab.tour != null) Modifier.tourStep(tab.tour) else Modifier)
+                                .clip(dockTabShape)
+                                .background(tabBg)
+                                .clickable(
+                                    interactionSource = remember { MutableInteractionSource() },
+                                    indication = null,
+                                ) { onNavigate(tab.path) }
+                                .padding(horizontal = 4.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(2.5.dp, Alignment.CenterVertically),
+                        ) {
+                            tab.icon(21.dp, tint)
+                            Text(
+                                text = tab.label,
+                                color = tint,
+                                fontSize = 10.5.sp,
+                                lineHeight = 10.5.sp,
+                                fontWeight = FontWeight.Bold,
+                                fontFamily = CN.fontRounded,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            if (isActive && activeStyle == AppDesignStyle.RibbonRelief) {
+                                Box(
+                                    modifier = Modifier
+                                        .width(16.dp)
+                                        .height(2.5.dp)
+                                        .clip(CircleShape)
+                                        .background(Brush.horizontalGradient(listOf(CN.ribbonLow, CN.ribbonHigh))),
+                                )
+                            }
+                        }
                     }
                 }
             }
 
-            // Detached 64px Circular Disc (Menu) — styled per active theme
-            val activeStyle = CN.style
-            val menuBrush = when {
-                activeStyle == AppDesignStyle.RibbonRelief && !isMenuSheetOpen ->
-                    Brush.linearGradient(listOf(CN.ribbonLow, CN.ribbonHigh))
-                activeStyle == AppDesignStyle.RibbonRelief && isMenuSheetOpen ->
-                    SolidColor(CN.ink)
-                isMenuSheetOpen ->
-                    SolidColor(CN.accent)
-                else ->
-                    SolidColor(CN.ink)
-            }
-            val menuIconColor = if (activeStyle == AppDesignStyle.RibbonRelief && !isMenuSheetOpen) {
-                Color.White
-            } else {
-                CN.inkInverse
-            }
-            Box(modifier = Modifier.size(64.dp)) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .shadow(elevation = CN.dockShadowElevation, shape = CircleShape)
-                        .clip(CircleShape)
-                        .background(menuBrush)
-                        .clickable(
-                            interactionSource = remember { MutableInteractionSource() },
-                            indication = null,
-                        ) { isMenuSheetOpen = true },
-                    contentAlignment = Alignment.Center,
-                ) {
-                    MlLayoutGridIcon(size = 24.dp, color = menuIconColor, strokeWidth = 2.2f)
+            // Detached Menu Button crafted per active theme
+            val menuShape = if (activeStyle == AppDesignStyle.AirmailPerf) RoundedCornerShape(18.dp) else CircleShape
+            Box(modifier = Modifier.size(dockHeight)) {
+                when (activeStyle) {
+                    AppDesignStyle.IosGlass -> {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .liquidGlassChrome(shape = CircleShape, elevation = 24.dp, strong = true)
+                                .clickable(
+                                    interactionSource = remember { MutableInteractionSource() },
+                                    indication = null,
+                                ) { isMenuSheetOpen = true },
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            MlLayoutGridIcon(
+                                size = 23.dp,
+                                color = if (isMenuSheetOpen) CN.accent else CN.ink,
+                                strokeWidth = 1.9f,
+                            )
+                        }
+                    }
+                    AppDesignStyle.AirmailPerf -> {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .shadow(CN.dockShadowElevation, menuShape, ambientColor = CN.dockShadow, spotColor = CN.dockShadow)
+                                .clip(menuShape)
+                                .background(if (isMenuSheetOpen) CN.accent else CN.cardInkBg)
+                                .dashedStampBorder(
+                                    color = Color.White.copy(alpha = 0.25f),
+                                    cornerRadius = 13.dp,
+                                    strokeWidth = 1.dp,
+                                    dash = 4.dp,
+                                    gap = 3.dp,
+                                    inset = 4.dp,
+                                )
+                                .clickable(
+                                    interactionSource = remember { MutableInteractionSource() },
+                                    indication = null,
+                                ) { isMenuSheetOpen = true },
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            MlLayoutGridIcon(size = 23.dp, color = Color.White, strokeWidth = 2.1f)
+                        }
+                    }
+                    AppDesignStyle.RibbonRelief -> {
+                        val reliefMenuBrush = if (isMenuSheetOpen) {
+                            SolidColor(CN.ink)
+                        } else {
+                            Brush.linearGradient(listOf(CN.ribbonLow, CN.ribbonHigh))
+                        }
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .shadow(18.dp, CircleShape, ambientColor = CN.ribbonHigh.copy(alpha = 0.45f), spotColor = CN.ribbonHigh.copy(alpha = 0.45f))
+                                .clip(CircleShape)
+                                .background(reliefMenuBrush)
+                                .border(1.dp, Color.White.copy(alpha = 0.35f), CircleShape)
+                                .clickable(
+                                    interactionSource = remember { MutableInteractionSource() },
+                                    indication = null,
+                                ) { isMenuSheetOpen = true },
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            MlLayoutGridIcon(size = 24.dp, color = Color.White, strokeWidth = 2.2f)
+                        }
+                    }
+                    AppDesignStyle.CornerNook -> {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .shadow(elevation = CN.dockShadowElevation, shape = CircleShape)
+                                .clip(CircleShape)
+                                .background(if (isMenuSheetOpen) CN.accent else CN.ink)
+                                .clickable(
+                                    interactionSource = remember { MutableInteractionSource() },
+                                    indication = null,
+                                ) { isMenuSheetOpen = true },
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            MlLayoutGridIcon(size = 24.dp, color = CN.inkInverse, strokeWidth = 2.2f)
+                        }
+                    }
                 }
                 if (!isMenuSheetOpen && activeStyle != AppDesignStyle.RibbonRelief) {
                     Box(
                         modifier = Modifier
                             .align(Alignment.TopEnd)
                             .offset(x = (-2).dp, y = 2.dp)
-                            .size(14.dp)
-                            .clip(CircleShape)
+                            .size(13.dp)
+                            .clip(if (activeStyle == AppDesignStyle.AirmailPerf) RoundedCornerShape(4.dp) else CircleShape)
                             .background(CN.spark)
                             .border(
-                                2.5.dp,
+                                2.dp,
                                 if (activeStyle == AppDesignStyle.CornerNook) CN.canvas else CN.surface,
-                                CircleShape,
+                                if (activeStyle == AppDesignStyle.AirmailPerf) RoundedCornerShape(4.dp) else CircleShape,
                             )
                             .alpha(if (hasUnread) 1f else 0.95f),
                     )
@@ -995,13 +1172,15 @@ fun MobileLayout(
             }
         }
 
-        // ── Menu Sheet (no animation) ──
+        // ── Menu Sheet (no animation, styled per theme) ──
         if (isMenuSheetOpen) {
+            val mStyle = CN.style
+            val menuScrim = if (mStyle == AppDesignStyle.IosGlass) Color.Black.copy(alpha = 0.34f) else Color(0x6115171C)
             Box(
                 modifier = Modifier
                     .fillMaxSize()
                     .zIndex(40f)
-                    .background(Color(0x6115171C))
+                    .background(menuScrim)
                     .clickable(
                         interactionSource = remember { MutableInteractionSource() },
                         indication = null,
@@ -1015,15 +1194,32 @@ fun MobileLayout(
                 contentAlignment = Alignment.BottomCenter,
             ) {
                 val maxMenuH = maxHeight * 0.88f
-                val shape = RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp)
+                val shape = RoundedCornerShape(topStart = CN.sheetRadius, topEnd = CN.sheetRadius)
+                val sheetBgMod = when (mStyle) {
+                    AppDesignStyle.IosGlass -> {
+                        val gf = if (CN.isDark) Color(0xFF1C1C22).copy(alpha = 0.90f) else Color.White.copy(alpha = 0.88f)
+                        Modifier
+                            .shadow(28.dp, shape, ambientColor = CN.dockShadow, spotColor = CN.dockShadow)
+                            .clip(shape)
+                            .background(gf)
+                            .border(0.9.dp, Brush.verticalGradient(listOf(CN.rimTop, Color.Transparent)), shape)
+                    }
+                    AppDesignStyle.RibbonRelief, AppDesignStyle.AirmailPerf -> Modifier
+                        .shadow(26.dp, shape, ambientColor = CN.dockShadow, spotColor = CN.dockShadow)
+                        .clip(shape)
+                        .background(CN.surface)
+                        .border(1.dp, CN.cardBorder, shape)
+                    AppDesignStyle.CornerNook -> Modifier
+                        .shadow(20.dp, shape)
+                        .clip(shape)
+                        .background(CN.surface)
+                }
                 Column(
                     modifier = Modifier
                         .widthIn(max = 576.dp)
                         .fillMaxWidth()
                         .heightIn(max = maxMenuH)
-                        .shadow(20.dp, shape)
-                        .clip(shape)
-                        .background(CN.surface)
+                        .then(sheetBgMod)
                         .clickable(
                             interactionSource = remember { MutableInteractionSource() },
                             indication = null,
@@ -1033,6 +1229,9 @@ fun MobileLayout(
                         .navigationBarsPadding()
                         .padding(bottom = 24.dp),
                 ) {
+                    if (mStyle == AppDesignStyle.AirmailPerf) {
+                        AirmailStripeBar(height = 6.dp)
+                    }
                     // Handle
                     Box(
                         modifier = Modifier
@@ -1042,9 +1241,19 @@ fun MobileLayout(
                     ) {
                         Box(
                             modifier = Modifier
-                                .size(width = 40.dp, height = 6.dp)
-                                .clip(RoundedCornerShape(999.dp))
-                                .background(CN.well),
+                                .size(
+                                    width = if (mStyle == AppDesignStyle.IosGlass) 36.dp else 44.dp,
+                                    height = if (mStyle == AppDesignStyle.AirmailPerf) 4.dp else 5.dp,
+                                )
+                                .clip(RoundedCornerShape(if (mStyle == AppDesignStyle.AirmailPerf) 2.dp else 999.dp))
+                                .background(
+                                    when (mStyle) {
+                                        AppDesignStyle.RibbonRelief -> Brush.horizontalGradient(listOf(CN.ribbonLow, CN.ribbonHigh))
+                                        AppDesignStyle.AirmailPerf -> Brush.horizontalGradient(listOf(CN.ink, CN.ink))
+                                        AppDesignStyle.IosGlass -> Brush.horizontalGradient(listOf(CN.tertiary.copy(alpha = 0.55f), CN.tertiary.copy(alpha = 0.55f)))
+                                        AppDesignStyle.CornerNook -> Brush.horizontalGradient(listOf(CN.well, CN.well))
+                                    },
+                                ),
                         )
                     }
 
@@ -1055,11 +1264,21 @@ fun MobileLayout(
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
                         // Ink Greeting Card
+                        val greetShape = RoundedCornerShape(CN.cardRadius.coerceAtMost(26.dp))
+                        val greetBg = if (mStyle == AppDesignStyle.IosGlass) {
+                            Brush.linearGradient(listOf(Color(0xFF0E47AD), CN.cardInkBg, Color(0xFF31247A)))
+                        } else {
+                            Brush.linearGradient(listOf(CN.cardInkBg, CN.cardInkBg))
+                        }
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clip(RoundedCornerShape(26.dp))
-                                .background(CN.cardInkBg)
+                                .clip(greetShape)
+                                .background(greetBg)
+                                .then(
+                                    if (mStyle != AppDesignStyle.CornerNook) Modifier.border(0.9.dp, Color.White.copy(alpha = 0.18f), greetShape)
+                                    else Modifier,
+                                )
                                 .padding(16.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(14.dp),

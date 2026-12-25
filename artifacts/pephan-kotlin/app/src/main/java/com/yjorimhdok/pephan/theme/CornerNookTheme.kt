@@ -14,16 +14,18 @@ import kotlin.math.abs
 
 /**
  * Centralized Design System Tokens for PEPHAN.
- * Supports 3 selectable visual themes (each with full Light & Dark palettes):
+ * Supports 4 complete visual design languages (each with full Light & Dark palettes):
  * - Corner Nook (default monochrome mist grey + Tomato)
- * - Ribbon Relief (chalk + morning sky wash + pine ink + amber-to-poppy ribbon)
- * - Airmail Perf (ice-blue sky + perforated white stamps + navy ink + ultramarine + vermilion spark)
+ * - Ribbon Relief (chalk + morning sky wash + pine ink + amber-to-poppy topographic ribbon)
+ * - Airmail Perf (ice-blue sky + perforated white stamps + navy ink + ultramarine + vermilion)
+ * - iOS Liquid Glass (luminous mesh sky + translucent frosted glass + specular rims + System Blue)
  */
 
 enum class AppDesignStyle(val raw: String) {
     CornerNook("corner_nook"),
     RibbonRelief("ribbon_relief"),
     AirmailPerf("airmail_perf"),
+    IosGlass("ios_glass"),
     ;
 
     companion object {
@@ -50,16 +52,26 @@ data class CornerNookPalette(
     val cardInkMuted: Color,
     val dockShadow: Color,
     val dockShadowElevation: Dp,
-    // Extended design-system tokens for Ribbon Relief & Airmail Perf
+    // Extended design-system tokens
     val spark: Color = accent,
     val canvasTop: Color = canvas,
     val canvasBottom: Color = canvas,
     val sunGlow: Color = Color.Transparent,
+    val orbSecondary: Color = Color.Transparent,
+    val orbTertiary: Color = Color.Transparent,
     val ribbonLow: Color = accent,
     val ribbonHigh: Color = accent,
     val cardBorder: Color = Color.Transparent,
+    val rimTop: Color = Color.Transparent,
+    val rimBottom: Color = Color.Transparent,
+    val glassSheen: Color = Color.Transparent,
     val cardRadius: Dp = 30.dp,
+    val pillRadius: Dp = 24.dp,
+    val buttonRadius: Dp = 999.dp,
+    val sheetRadius: Dp = 30.dp,
+    val dialogRadius: Dp = 30.dp,
     val dockRadius: Dp = 999.dp,
+    val borderWidth: Dp = 0.dp,
     val windowBgArgb: Int = 0xFFECEEF2.toInt(),
 )
 
@@ -89,7 +101,12 @@ object CORNER_NOOK_COLORS {
         ribbonHigh = Color(0xFFFF5533),
         cardBorder = Color.Transparent,
         cardRadius = 30.dp,
+        pillRadius = 24.dp,
+        buttonRadius = 999.dp,
+        sheetRadius = 30.dp,
+        dialogRadius = 30.dp,
         dockRadius = 999.dp,
+        borderWidth = 0.dp,
         windowBgArgb = 0xFFECEEF2.toInt(),
     )
 
@@ -118,136 +135,176 @@ object CORNER_NOOK_COLORS {
         ribbonHigh = Color(0xFFFF6A4A),
         cardBorder = Color.Transparent,
         cardRadius = 30.dp,
+        pillRadius = 24.dp,
+        buttonRadius = 999.dp,
+        sheetRadius = 30.dp,
+        dialogRadius = 30.dp,
         dockRadius = 999.dp,
+        borderWidth = 0.dp,
         windowBgArgb = 0xFF0F1114.toInt(),
     )
 }
 
-/** Ribbon Relief tokens — mirrored from https://stringers.io/styles/cards/ribbon-relief.md */
+/** Ribbon Relief tokens — topographic outdoor instrument aesthetic */
 object RIBBON_RELIEF_COLORS {
     val light = CornerNookPalette(
         canvas = Color(0xFFF4F5EF),
         surface = Color(0xFFFFFFFF),
-        well = Color(0xFFE9EDE6),
-        hairline = Color(0xFFDCE2DB),
+        well = Color(0xFFE7ECE4),
+        hairline = Color(0xFFD5DDD4),
         ink = Color(0xFF0E2A26),
         inkInverse = Color(0xFFFFFFFF),
         text = Color(0xFF1B3A35),
-        secondary = Color(0xFF56696A),
-        tertiary = Color(0xFF97A6A4),
+        secondary = Color(0xFF536968),
+        tertiary = Color(0xFF90A2A0),
         accent = Color(0xFFFF4A26),
         accentSoft = Color(0xFFFFE5DD),
         cardInkBg = Color(0xFF0E2A26),
         cardInkFg = Color(0xFFF4F5EF),
-        cardInkMuted = Color(0xA6F4F5EF),
-        dockShadow = Color(0x1F12356B),        // blue-tinted shadow #12356B
+        cardInkMuted = Color(0xB3F4F5EF),
+        dockShadow = Color(0x2612356B),        // blue-tinted shadow #12356B
         dockShadowElevation = 18.dp,
         spark = Color(0xFFFF4A26),
-        canvasTop = Color(0xFFBFE1F6),         // morning sky wash
-        canvasBottom = Color(0xFFF4F5EF),      // chalk canvas
-        sunGlow = Color(0xCCFFF4D2),           // cream sun bloom
+        canvasTop = Color(0xFFB5DCF5),         // crisp morning sky wash
+        canvasBottom = Color(0xFFF4F5EF),      // warm chalk canvas
+        sunGlow = Color(0xD9FFF2C7),           // warm cream sun bloom
+        orbSecondary = Color(0x241E7F57),      // faint sage horizon glow
         ribbonLow = Color(0xFFFFB534),         // amber valley
         ribbonHigh = Color(0xFFFF4A26),        // poppy summit
-        cardBorder = Color(0xFFDCE2DB),
+        cardBorder = Color(0xFFD4DDD3),
+        rimTop = Color(0xFFFFFFFF),
+        rimBottom = Color(0xFFCBD6CC),
+        glassSheen = Color(0x40FFFFFF),
         cardRadius = 24.dp,
+        pillRadius = 18.dp,
+        buttonRadius = 999.dp,
+        sheetRadius = 28.dp,
+        dialogRadius = 26.dp,
         dockRadius = 999.dp,
-        windowBgArgb = 0xFFBFE1F6.toInt(),
+        borderWidth = 1.dp,
+        windowBgArgb = 0xFFB5DCF5.toInt(),
     )
 
     val dark = CornerNookPalette(
-        canvas = Color(0xFF0B1614),
-        surface = Color(0xFF15231F),
-        well = Color(0xFF1E2E2A),
-        hairline = Color(0xFF2A3B36),
+        canvas = Color(0xFF0A1412),
+        surface = Color(0xFF13221E),
+        well = Color(0xFF1C2E29),
+        hairline = Color(0xFF283D37),
         ink = Color(0xFFEEF3EC),
-        inkInverse = Color(0xFF0B1614),
-        text = Color(0xFFD7E1DB),
-        secondary = Color(0xFF9DB0AC),
-        tertiary = Color(0xFF647672),
+        inkInverse = Color(0xFF0A1412),
+        text = Color(0xFFD4E0D9),
+        secondary = Color(0xFF98ACA8),
+        tertiary = Color(0xFF607470),
         accent = Color(0xFFFF5C3A),
         accentSoft = Color(0xFF3E2019),
-        cardInkBg = Color(0xFF1B2E29),
+        cardInkBg = Color(0xFF19302A),
         cardInkFg = Color(0xFFEEF3EC),
-        cardInkMuted = Color(0xA6EEF3EC),
-        dockShadow = Color(0x88000000),
+        cardInkMuted = Color(0xB3EEF3EC),
+        dockShadow = Color(0x99000000),
         dockShadowElevation = 24.dp,
         spark = Color(0xFFFF5C3A),
-        canvasTop = Color(0xFF12303F),         // dusk sky wash
-        canvasBottom = Color(0xFF0B1614),
-        sunGlow = Color(0x664A3A1C),           // warm dusk glow
+        canvasTop = Color(0xFF0F2D3D),         // deep alpine dusk wash
+        canvasBottom = Color(0xFF0A1412),
+        sunGlow = Color(0x6658431B),           // warm dusk horizon glow
+        orbSecondary = Color(0x281E7F57),
         ribbonLow = Color(0xFFFFC04D),
         ribbonHigh = Color(0xFFFF5C3A),
-        cardBorder = Color(0xFF2A3B36),
+        cardBorder = Color(0xFF2A403A),
+        rimTop = Color(0xFF3B574F),
+        rimBottom = Color(0xFF162722),
+        glassSheen = Color(0x18FFFFFF),
         cardRadius = 24.dp,
+        pillRadius = 18.dp,
+        buttonRadius = 999.dp,
+        sheetRadius = 28.dp,
+        dialogRadius = 26.dp,
         dockRadius = 999.dp,
-        windowBgArgb = 0xFF12303F.toInt(),
+        borderWidth = 1.dp,
+        windowBgArgb = 0xFF0F2D3D.toInt(),
     )
 
-    // Movement ramp accents for preview motifs
     val rideLow = Color(0xFF62CDF2)
     val rideHigh = Color(0xFF2456E0)
     val hikeLow = Color(0xFFC9DB4A)
     val hikeHigh = Color(0xFF1E7F57)
 }
 
-/** Airmail Perf tokens — mirrored from https://stringers.io/styles/cards/airmail-perf.md */
+/** Airmail Perf tokens — vintage postage stamp / Swiss editorial airmail aesthetic */
 object AIRMAIL_PERF_COLORS {
     val light = CornerNookPalette(
-        canvas = Color(0xFFE6EFFC),
+        canvas = Color(0xFFE4EEFC),
         surface = Color(0xFFFFFFFF),
-        well = Color(0xFFDCE6FA),
-        hairline = Color(0xFFC9D6F2),          // perforation blue
+        well = Color(0xFFD9E4F9),
+        hairline = Color(0xFFC3D2F0),          // crisp perforation blue
         ink = Color(0xFF0D1440),               // deep navy ink
         inkInverse = Color(0xFFFFFFFF),
-        text = Color(0xFF1B2358),
-        secondary = Color(0xFF6C7699),
-        tertiary = Color(0xFF96A0C4),
+        text = Color(0xFF192258),
+        secondary = Color(0xFF606B94),
+        tertiary = Color(0xFF8F9BC0),
         accent = Color(0xFF1F3BFF),            // ultramarine primary action & stamp
-        accentSoft = Color(0xFFE2E8FF),        // soft ultramarine wash
+        accentSoft = Color(0xFFE1E7FF),        // soft ultramarine wash
         cardInkBg = Color(0xFF0D1440),
         cardInkFg = Color(0xFFFDFEFF),
-        cardInkMuted = Color(0xA6FDFEFF),
-        dockShadow = Color(0x260D1440),
+        cardInkMuted = Color(0xB3FDFEFF),
+        dockShadow = Color(0x2B0D1440),
         dockShadowElevation = 20.dp,
-        spark = Color(0xFFFF4B2B),             // vermilion spark (dots, tiny badges)
-        canvasTop = Color(0xFFD5E4FB),
-        canvasBottom = Color(0xFFF4F8FF),
-        sunGlow = Color(0xB3FFFFFF),           // soft white sky glow
-        ribbonLow = Color(0xFF8FA2FF),
+        spark = Color(0xFFFF4B2B),             // vermilion airmail spark
+        canvasTop = Color(0xFFD0E1FA),
+        canvasBottom = Color(0xFFF6F9FF),
+        sunGlow = Color(0xCCFFFFFF),           // soft white sky glow
+        orbSecondary = Color(0x181F3BFF),
+        ribbonLow = Color(0xFF5670FF),
         ribbonHigh = Color(0xFF1F3BFF),
-        cardBorder = Color(0xFFC9D6F2),
-        cardRadius = 20.dp,
-        dockRadius = 28.dp,
-        windowBgArgb = 0xFFD5E4FB.toInt(),
+        cardBorder = Color(0xFFC3D2F0),
+        rimTop = Color(0xFFFFFFFF),
+        rimBottom = Color(0xFFB3C5EB),
+        glassSheen = Color(0x33FFFFFF),
+        cardRadius = 18.dp,
+        pillRadius = 14.dp,
+        buttonRadius = 14.dp,                  // distinctive rounded-square stamp button
+        sheetRadius = 22.dp,
+        dialogRadius = 20.dp,
+        dockRadius = 24.dp,
+        borderWidth = 1.dp,
+        windowBgArgb = 0xFFD0E1FA.toInt(),
     )
 
     val dark = CornerNookPalette(
-        canvas = Color(0xFF0B1030),
-        surface = Color(0xFF161D4A),
-        well = Color(0xFF202963),
-        hairline = Color(0xFF2A3470),          // dark perforation
+        canvas = Color(0xFF0A0F2E),
+        surface = Color(0xFF151C48),
+        well = Color(0xFF1F2861),
+        hairline = Color(0xFF2B3675),          // dark perforation
         ink = Color(0xFFF1F4FF),
-        inkInverse = Color(0xFF0B1030),
-        text = Color(0xFFD8DFFA),
-        secondary = Color(0xFF97A1C8),
-        tertiary = Color(0xFF626E99),
-        accent = Color(0xFF6F84FF),            // bright ultramarine for dark mode
-        accentSoft = Color(0xFF253278),
-        cardInkBg = Color(0xFF1F2863),
+        inkInverse = Color(0xFF0A0F2E),
+        text = Color(0xFFD6DEFA),
+        secondary = Color(0xFF94A0CA),
+        tertiary = Color(0xFF5F6C99),
+        accent = Color(0xFF6B81FF),            // luminous ultramarine for dark mode
+        accentSoft = Color(0xFF24327A),
+        cardInkBg = Color(0xFF1B245C),
         cardInkFg = Color(0xFFF1F4FF),
-        cardInkMuted = Color(0xA6F1F4FF),
-        dockShadow = Color(0x88000000),
+        cardInkMuted = Color(0xB3F1F4FF),
+        dockShadow = Color(0x99000000),
         dockShadowElevation = 24.dp,
-        spark = Color(0xFFFF6A4D),             // vermilion spark
-        canvasTop = Color(0xFF070B24),
-        canvasBottom = Color(0xFF10163D),
-        sunGlow = Color(0x2E8FA2FF),
-        ribbonLow = Color(0xFF4354C8),
-        ribbonHigh = Color(0xFF6F84FF),
-        cardBorder = Color(0xFF2A3470),
-        cardRadius = 20.dp,
-        dockRadius = 28.dp,
-        windowBgArgb = 0xFF070B24.toInt(),
+        spark = Color(0xFFFF684A),             // vermilion spark
+        canvasTop = Color(0xFF060A21),
+        canvasBottom = Color(0xFF111842),
+        sunGlow = Color(0x338FA2FF),
+        orbSecondary = Color(0x22FF4B2B),
+        ribbonLow = Color(0xFF4254CC),
+        ribbonHigh = Color(0xFF6B81FF),
+        cardBorder = Color(0xFF2E3A7E),
+        rimTop = Color(0xFF4353A3),
+        rimBottom = Color(0xFF192154),
+        glassSheen = Color(0x18FFFFFF),
+        cardRadius = 18.dp,
+        pillRadius = 14.dp,
+        buttonRadius = 14.dp,
+        sheetRadius = 22.dp,
+        dialogRadius = 20.dp,
+        dockRadius = 24.dp,
+        borderWidth = 1.dp,
+        windowBgArgb = 0xFF060A21.toInt(),
     )
 
     val vermilion = Color(0xFFFF4B2B)
@@ -255,10 +312,98 @@ object AIRMAIL_PERF_COLORS {
     val paper = Color(0xFFFDFEFF)
 }
 
+/** iOS Liquid Glass tokens — authentic iOS 26 Tahoe translucent glass & SF aesthetic */
+object IOS_GLASS_COLORS {
+    val light = CornerNookPalette(
+        canvas = Color(0xFFEEF2F9),
+        surface = Color(0xCCFFFFFF),           // translucent frosted white glass
+        well = Color(0x99E5EAF5),              // cool translucent well
+        hairline = Color(0x668E95A5),          // crisp subtle iOS separator
+        ink = Color(0xFF000000),               // true iOS primary label
+        inkInverse = Color(0xFFFFFFFF),
+        text = Color(0xFF1C1C1E),
+        secondary = Color(0xFF6C6C72),         // iOS secondary label
+        tertiary = Color(0xFF98989F),          // iOS tertiary label
+        accent = Color(0xFF007AFF),            // true iOS System Blue
+        accentSoft = Color(0x26007AFF),        // translucent blue tint
+        cardInkBg = Color(0xFF0D2357),         // deep luminous sapphire hero
+        cardInkFg = Color(0xFFFFFFFF),
+        cardInkMuted = Color(0xB8FFFFFF),
+        dockShadow = Color(0x241B2B4E),
+        dockShadowElevation = 24.dp,
+        spark = Color(0xFFFF3B30),             // true iOS System Red
+        canvasTop = Color(0xFFD8E6FF),         // cool luminous iOS sky
+        canvasBottom = Color(0xFFF5F2FA),      // soft pearl tint
+        sunGlow = Color(0xC0C4ECFF),           // cyan atmospheric orb
+        orbSecondary = Color(0x99FFDDF2),      // delicate rose pearl orb
+        orbTertiary = Color(0x88D7D4FF),       // subtle periwinkle orb
+        ribbonLow = Color(0xFF32ADE6),         // iOS System Cyan
+        ribbonHigh = Color(0xFF007AFF),        // iOS System Blue
+        cardBorder = Color(0xCCFFFFFF),        // bright glass rim
+        rimTop = Color(0xF5FFFFFF),            // top specular glass edge
+        rimBottom = Color(0x428CA0C4),         // subtle bottom refraction edge
+        glassSheen = Color(0x70FFFFFF),        // glossy top surface sheen
+        cardRadius = 24.dp,
+        pillRadius = 22.dp,
+        buttonRadius = 999.dp,
+        sheetRadius = 36.dp,                   // generous iOS sheet curve
+        dialogRadius = 28.dp,
+        dockRadius = 999.dp,                   // iconic iOS Liquid Glass pill
+        borderWidth = 1.dp,
+        windowBgArgb = 0xFFD8E6FF.toInt(),
+    )
+
+    val dark = CornerNookPalette(
+        canvas = Color(0xFF000000),            // pure OLED iOS background
+        surface = Color(0xBD1C1C22),           // smoked translucent glass
+        well = Color(0xB32C2C33),
+        hairline = Color(0x52FFFFFF),
+        ink = Color(0xFFFFFFFF),
+        inkInverse = Color(0xFF000000),
+        text = Color(0xFFF2F2F7),
+        secondary = Color(0xFF98989F),
+        tertiary = Color(0xFF63636A),
+        accent = Color(0xFF0A84FF),            // true iOS Dark System Blue
+        accentSoft = Color(0x330A84FF),
+        cardInkBg = Color(0xFF10244D),         // deep obsidian sapphire glass
+        cardInkFg = Color(0xFFFFFFFF),
+        cardInkMuted = Color(0xB8FFFFFF),
+        dockShadow = Color(0xB3000000),
+        dockShadowElevation = 28.dp,
+        spark = Color(0xFFFF453A),             // true iOS Dark System Red
+        canvasTop = Color(0xFF050B1F),         // deep midnight sapphire
+        canvasBottom = Color(0xFF05050A),
+        sunGlow = Color(0x550A4DA8),           // glowing sapphire orb
+        orbSecondary = Color(0x454A1C6E),      // subtle deep violet orb
+        orbTertiary = Color(0x380A6B78),       // deep cyan orb
+        ribbonLow = Color(0xFF64D2FF),         // iOS Dark Cyan
+        ribbonHigh = Color(0xFF0A84FF),        // iOS Dark Blue
+        cardBorder = Color(0x2EFFFFFF),        // crisp smoked glass rim
+        rimTop = Color(0x4DFFFFFF),            // top specular edge
+        rimBottom = Color(0x14FFFFFF),         // bottom subtle rim
+        glassSheen = Color(0x26FFFFFF),
+        cardRadius = 24.dp,
+        pillRadius = 22.dp,
+        buttonRadius = 999.dp,
+        sheetRadius = 36.dp,
+        dialogRadius = 28.dp,
+        dockRadius = 999.dp,
+        borderWidth = 0.85.dp,
+        windowBgArgb = 0xFF000000.toInt(),
+    )
+
+    val systemBlue = Color(0xFF007AFF)
+    val systemCyan = Color(0xFF32ADE6)
+    val systemIndigo = Color(0xFF5856D6)
+    val systemMint = Color(0xFF00C7BE)
+    val systemRed = Color(0xFFFF3B30)
+}
+
 fun paletteFor(style: AppDesignStyle, darkTheme: Boolean): CornerNookPalette = when (style) {
     AppDesignStyle.CornerNook -> if (darkTheme) CORNER_NOOK_COLORS.dark else CORNER_NOOK_COLORS.light
     AppDesignStyle.RibbonRelief -> if (darkTheme) RIBBON_RELIEF_COLORS.dark else RIBBON_RELIEF_COLORS.light
     AppDesignStyle.AirmailPerf -> if (darkTheme) AIRMAIL_PERF_COLORS.dark else AIRMAIL_PERF_COLORS.light
+    AppDesignStyle.IosGlass -> if (darkTheme) IOS_GLASS_COLORS.dark else IOS_GLASS_COLORS.light
 }
 
 /** Six pastel identity discs reserved exclusively for avatars */
@@ -334,6 +479,10 @@ object CN {
         @ReadOnlyComposable
         get() = LocalAppDesignStyle.current
 
+    val isIos: Boolean @Composable @ReadOnlyComposable get() = style == AppDesignStyle.IosGlass
+    val isRelief: Boolean @Composable @ReadOnlyComposable get() = style == AppDesignStyle.RibbonRelief
+    val isStamp: Boolean @Composable @ReadOnlyComposable get() = style == AppDesignStyle.AirmailPerf
+
     val canvas: Color @Composable @ReadOnlyComposable get() = colors.canvas
     val surface: Color @Composable @ReadOnlyComposable get() = colors.surface
     val well: Color @Composable @ReadOnlyComposable get() = colors.well
@@ -356,11 +505,21 @@ object CN {
     val canvasTop: Color @Composable @ReadOnlyComposable get() = colors.canvasTop
     val canvasBottom: Color @Composable @ReadOnlyComposable get() = colors.canvasBottom
     val sunGlow: Color @Composable @ReadOnlyComposable get() = colors.sunGlow
+    val orbSecondary: Color @Composable @ReadOnlyComposable get() = colors.orbSecondary
+    val orbTertiary: Color @Composable @ReadOnlyComposable get() = colors.orbTertiary
     val ribbonLow: Color @Composable @ReadOnlyComposable get() = colors.ribbonLow
     val ribbonHigh: Color @Composable @ReadOnlyComposable get() = colors.ribbonHigh
     val cardBorder: Color @Composable @ReadOnlyComposable get() = colors.cardBorder
+    val rimTop: Color @Composable @ReadOnlyComposable get() = colors.rimTop
+    val rimBottom: Color @Composable @ReadOnlyComposable get() = colors.rimBottom
+    val glassSheen: Color @Composable @ReadOnlyComposable get() = colors.glassSheen
     val cardRadius: Dp @Composable @ReadOnlyComposable get() = colors.cardRadius
+    val pillRadius: Dp @Composable @ReadOnlyComposable get() = colors.pillRadius
+    val buttonRadius: Dp @Composable @ReadOnlyComposable get() = colors.buttonRadius
+    val sheetRadius: Dp @Composable @ReadOnlyComposable get() = colors.sheetRadius
+    val dialogRadius: Dp @Composable @ReadOnlyComposable get() = colors.dialogRadius
     val dockRadius: Dp @Composable @ReadOnlyComposable get() = colors.dockRadius
+    val borderWidth: Dp @Composable @ReadOnlyComposable get() = colors.borderWidth
 
     val fontRounded: FontFamily get() = CORNER_NOOK_FONTS.rounded
     val fontBody: FontFamily get() = CORNER_NOOK_FONTS.body

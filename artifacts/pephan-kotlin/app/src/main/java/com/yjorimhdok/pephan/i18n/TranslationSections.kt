@@ -495,6 +495,7 @@ val TRANSLATION_SECTIONS: List<TranslationSection> = listOf(
         listOf(
             "design_style_title", "design_style_sub",
             "style_corner_nook_desc", "style_ribbon_relief_desc", "style_airmail_perf_desc",
+            "style_ios_glass_desc",
         ),
     ),
 )

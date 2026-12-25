@@ -103,10 +103,13 @@ import com.yjorimhdok.pephan.lib.exportSelectedBackup
 import com.yjorimhdok.pephan.lib.getCurrentWorkerSummaries
 import com.yjorimhdok.pephan.lib.hasPin
 import com.yjorimhdok.pephan.components.cornernook.PephanLogoMark
+import com.yjorimhdok.pephan.components.ui.AirmailStripeBar
+import com.yjorimhdok.pephan.components.ui.themeSurface
 import com.yjorimhdok.pephan.theme.AIRMAIL_PERF_COLORS
 import com.yjorimhdok.pephan.theme.AppDesignStyle
 import com.yjorimhdok.pephan.theme.CN
 import com.yjorimhdok.pephan.theme.CORNER_NOOK_COLORS
+import com.yjorimhdok.pephan.theme.IOS_GLASS_COLORS
 import com.yjorimhdok.pephan.theme.RIBBON_RELIEF_COLORS
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -229,6 +232,58 @@ private fun StyleMotifStrip(
                     drawPath(p, color)
                     x += period
                     idx++
+                }
+            }
+        }
+        AppDesignStyle.IosGlass -> {
+            Box(
+                modifier = modifier
+                    .height(10.dp)
+                    .clip(RoundedCornerShape(999.dp))
+                    .background(
+                        Brush.horizontalGradient(
+                            colors = listOf(
+                                Color(0xFFD8E6FF),
+                                Color(0xFFC4ECFF),
+                                Color(0xFFD7D4FF),
+                                Color(0xFFFFDDF2),
+                            ),
+                        ),
+                    )
+                    .border(
+                        width = 0.8.dp,
+                        brush = Brush.verticalGradient(
+                            colors = listOf(Color.White.copy(alpha = 0.95f), Color.White.copy(alpha = 0.35f)),
+                        ),
+                        shape = RoundedCornerShape(999.dp),
+                    ),
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(horizontal = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .weight(1.2f)
+                            .height(4.dp)
+                            .clip(CircleShape)
+                            .background(Brush.horizontalGradient(listOf(IOS_GLASS_COLORS.systemCyan, IOS_GLASS_COLORS.systemBlue))),
+                    )
+                    Box(
+                        modifier = Modifier
+                            .size(5.dp)
+                            .clip(CircleShape)
+                            .background(IOS_GLASS_COLORS.systemIndigo.copy(alpha = 0.85f)),
+                    )
+                    Box(
+                        modifier = Modifier
+                            .size(5.dp)
+                            .clip(CircleShape)
+                            .background(IOS_GLASS_COLORS.systemMint),
+                    )
                 }
             }
         }
@@ -841,11 +896,11 @@ fun AppSettingsPage(
             }
 
             // ── LIGHT / DARK MODE ──
+            val sectionCardShape = RoundedCornerShape(CN.cardRadius.coerceAtMost(28.dp))
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(28.dp))
-                    .background(CN.surface)
+                    .themeSurface(sectionCardShape)
                     .padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
@@ -910,80 +965,87 @@ fun AppSettingsPage(
                 )
             }
 
-            // ── DESIGN STYLE PICKER (Corner Nook / Ribbon Relief / Airmail Perf) ──
+            // ── DESIGN STYLE PICKER (Corner Nook / Ribbon Relief / Airmail Perf / iOS Liquid Glass) ──
             val styleCardShape = RoundedCornerShape(CN.cardRadius.coerceAtMost(28.dp))
-            val styleCardBorder = if (CN.style != AppDesignStyle.CornerNook) {
-                Modifier.border(1.dp, CN.cardBorder, styleCardShape)
-            } else {
-                Modifier
-            }
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(styleCardShape)
-                    .background(CN.surface)
-                    .then(styleCardBorder)
-                    .padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
+                    .themeSurface(styleCardShape),
             ) {
-                Column(modifier = Modifier.padding(horizontal = 4.dp)) {
-                    Text(
-                        text = t("design_style_title"),
-                        fontSize = 16.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        fontFamily = CN.fontRounded,
-                        color = CN.ink,
-                    )
-                    Spacer(Modifier.height(2.dp))
-                    Text(
-                        text = t("design_style_sub"),
-                        fontSize = 12.5.sp,
-                        fontWeight = FontWeight.Medium,
-                        fontFamily = CN.fontBody,
-                        color = CN.secondary,
-                    )
+                if (CN.isStamp) {
+                    AirmailStripeBar(height = 5.dp)
                 }
-
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    val styleSpecs = listOf(
-                        Triple(
-                            AppDesignStyle.CornerNook,
-                            "Corner Nook",
-                            t("style_corner_nook_desc"),
-                        ),
-                        Triple(
-                            AppDesignStyle.RibbonRelief,
-                            "Ribbon Relief",
-                            t("style_ribbon_relief_desc"),
-                        ),
-                        Triple(
-                            AppDesignStyle.AirmailPerf,
-                            "Airmail Perf",
-                            t("style_airmail_perf_desc"),
-                        ),
-                    )
-
-                    styleSpecs.forEach { (style, name, desc) ->
-                        val active = themeState.designStyle == style
-                        val rowShape = RoundedCornerShape(
-                            when (style) {
-                                AppDesignStyle.AirmailPerf -> 18.dp
-                                AppDesignStyle.RibbonRelief -> 22.dp
-                                AppDesignStyle.CornerNook -> 22.dp
-                            },
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Column(modifier = Modifier.padding(horizontal = 4.dp)) {
+                        Text(
+                            text = t("design_style_title"),
+                            fontSize = 16.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            fontFamily = CN.fontRounded,
+                            color = CN.ink,
                         )
-                        val activeAccent = when (style) {
-                            AppDesignStyle.CornerNook -> CN.accent
-                            AppDesignStyle.RibbonRelief -> RIBBON_RELIEF_COLORS.light.accent
-                            AppDesignStyle.AirmailPerf -> AIRMAIL_PERF_COLORS.ultramarine
-                        }
-                        val rowBg = if (active) {
-                            if (CN.isDark) CN.well else CN.accentSoft.copy(alpha = 0.45f)
-                        } else {
-                            CN.canvas
-                        }
-                        val rowBorderColor = if (active) activeAccent else CN.hairline
-                        val rowBorderWidth = if (active) 1.8.dp else 1.dp
+                        Spacer(Modifier.height(2.dp))
+                        Text(
+                            text = t("design_style_sub"),
+                            fontSize = 12.5.sp,
+                            fontWeight = FontWeight.Medium,
+                            fontFamily = CN.fontBody,
+                            color = CN.secondary,
+                        )
+                    }
+
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        val styleSpecs = listOf(
+                            Triple(
+                                AppDesignStyle.CornerNook,
+                                "Corner Nook",
+                                t("style_corner_nook_desc"),
+                            ),
+                            Triple(
+                                AppDesignStyle.RibbonRelief,
+                                "Ribbon Relief",
+                                t("style_ribbon_relief_desc"),
+                            ),
+                            Triple(
+                                AppDesignStyle.AirmailPerf,
+                                "Airmail Perf",
+                                t("style_airmail_perf_desc"),
+                            ),
+                            Triple(
+                                AppDesignStyle.IosGlass,
+                                "iOS Liquid Glass",
+                                t("style_ios_glass_desc"),
+                            ),
+                        )
+
+                        styleSpecs.forEach { (style, name, desc) ->
+                            val active = themeState.designStyle == style
+                            val rowShape = RoundedCornerShape(
+                                when (style) {
+                                    AppDesignStyle.AirmailPerf -> 16.dp
+                                    AppDesignStyle.RibbonRelief -> 20.dp
+                                    AppDesignStyle.IosGlass -> 22.dp
+                                    AppDesignStyle.CornerNook -> 22.dp
+                                },
+                            )
+                            val activeAccent = when (style) {
+                                AppDesignStyle.CornerNook -> CN.accent
+                                AppDesignStyle.RibbonRelief -> RIBBON_RELIEF_COLORS.light.accent
+                                AppDesignStyle.AirmailPerf -> AIRMAIL_PERF_COLORS.ultramarine
+                                AppDesignStyle.IosGlass -> IOS_GLASS_COLORS.systemBlue
+                            }
+                            val rowBg = if (active) {
+                                if (CN.isDark) CN.well else activeAccent.copy(alpha = 0.09f)
+                            } else {
+                                if (CN.isIos) CN.canvas.copy(alpha = 0.65f) else CN.canvas
+                            }
+                            val rowBorderColor = if (active) activeAccent else CN.hairline
+                            val rowBorderWidth = if (active) 1.8.dp else 1.dp
 
                         Row(
                             modifier = Modifier
@@ -1047,14 +1109,14 @@ fun AppSettingsPage(
                         }
                     }
                 }
+                }
             }
 
             // ── LANGUAGE SELECTION ──
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(28.dp))
-                    .background(CN.surface)
+                    .themeSurface(sectionCardShape)
                     .padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
@@ -1130,8 +1192,7 @@ fun AppSettingsPage(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(28.dp))
-                    .background(CN.surface)
+                    .themeSurface(sectionCardShape)
                     .padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
@@ -1258,8 +1319,7 @@ fun AppSettingsPage(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(28.dp))
-                    .background(CN.surface)
+                    .themeSurface(sectionCardShape)
                     .padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
@@ -1409,8 +1469,7 @@ fun AppSettingsPage(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(28.dp))
-                    .background(CN.surface)
+                    .themeSurface(sectionCardShape)
                     .padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {

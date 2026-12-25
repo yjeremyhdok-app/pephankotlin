@@ -49,13 +49,18 @@ import com.yjorimhdok.pephan.components.icons.IcoCaiDat
 import com.yjorimhdok.pephan.components.icons.IcoSliders
 import com.yjorimhdok.pephan.components.icons.IcoThongTin
 import com.yjorimhdok.pephan.components.rememberAvatarBitmap
+import com.yjorimhdok.pephan.components.ui.AirmailStripeBar
+import com.yjorimhdok.pephan.components.ui.themeSurface
 import com.yjorimhdok.pephan.hooks.useT
 import com.yjorimhdok.pephan.lib.AutoFileBackupUiState
 import com.yjorimhdok.pephan.lib.AvatarStore
 import com.yjorimhdok.pephan.lib.DriveSyncUiState
 import com.yjorimhdok.pephan.lib.PROFILE_AVATAR_KEY
 import com.yjorimhdok.pephan.lib.SoundEngine
+import com.yjorimhdok.pephan.theme.AppDesignStyle
 import com.yjorimhdok.pephan.theme.CN
+import androidx.compose.foundation.border
+import androidx.compose.ui.graphics.Brush
 
 /**
  * Port 1:1 từ: artifacts/pephan/src/pages/menu.tsx
@@ -165,20 +170,44 @@ fun MenuPage(
             .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 128.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        // ── Greeting card (Ink surface) ──
-        Row(
+        // ── Greeting card (Ink surface, styled per theme) ──
+        val greetCardShape = RoundedCornerShape(CN.cardRadius)
+        val greetBg = when (CN.style) {
+            AppDesignStyle.IosGlass -> Brush.linearGradient(listOf(Color(0xFF0E47AD), CN.cardInkBg, Color(0xFF31247A)))
+            else -> Brush.linearGradient(listOf(CN.cardInkBg, CN.cardInkBg))
+        }
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(30.dp))
-                .background(CN.cardInkBg)
+                .clip(greetCardShape)
+                .background(greetBg)
+                .then(
+                    if (CN.style != AppDesignStyle.CornerNook) Modifier.border(0.9.dp, Color.White.copy(alpha = 0.16f), greetCardShape)
+                    else Modifier,
+                )
                 .clickable {
                     sound.tap()
                     onNavigate("/settings")
-                }
-                .padding(20.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
+                },
         ) {
+            if (CN.isStamp) {
+                AirmailStripeBar(height = 5.dp)
+            }
+            if (CN.isRelief) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(3.5.dp)
+                        .background(Brush.horizontalGradient(listOf(CN.ribbonLow, CN.ribbonHigh))),
+                )
+            }
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(20.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
             Box(
                 modifier = Modifier
                     .size(56.dp)
@@ -249,16 +278,17 @@ fun MenuPage(
             ) {
                 MenuChevronRight(size = 18.dp, color = CN.cardInkFg)
             }
+            }
         }
 
         // ── Menu items ──
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             menuItems.forEach { item ->
+                val itemShape = RoundedCornerShape((CN.cardRadius - 4.dp).coerceAtLeast(14.dp))
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(26.dp))
-                        .background(CN.surface)
+                        .themeSurface(itemShape)
                         .clickable {
                             sound.tap()
                             onNavigate(item.path)

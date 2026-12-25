@@ -1106,6 +1106,7 @@ internal object TranslationsEde {
         m["style_corner_nook_desc"] = "Mda êjai · Jŭ bŏ · Cam"
         m["style_ribbon_relief_desc"] = "Êyul mngač · Mda hĭ · Dải cam"
         m["style_airmail_perf_desc"] = "Êyul êa băng · Tem · Xanh lam"
+        m["style_ios_glass_desc"] = "Kính êa · Anôk tab mờ · Tui iOS"
     }
 
     val map: Map<String, String> = LinkedHashMap<String, String>().apply {
