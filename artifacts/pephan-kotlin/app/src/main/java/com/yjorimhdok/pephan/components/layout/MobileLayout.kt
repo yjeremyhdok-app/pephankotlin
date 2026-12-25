@@ -59,6 +59,7 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.SolidColor
@@ -116,6 +117,7 @@ import com.yjorimhdok.pephan.lib.KEYS
 import com.yjorimhdok.pephan.lib.PROFILE_AVATAR_KEY
 import com.yjorimhdok.pephan.lib.SoundEngine
 import com.yjorimhdok.pephan.lib.userKeys
+import com.yjorimhdok.pephan.theme.AppDesignStyle
 import com.yjorimhdok.pephan.theme.CN
 import org.json.JSONArray
 
@@ -504,21 +506,21 @@ fun MobileLayout(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(CN.canvas),
+            .background(Color.Transparent),
         contentAlignment = Alignment.TopCenter,
     ) {
         Column(
             modifier = Modifier
                 .widthIn(max = 768.dp) // max-w-3xl
                 .fillMaxSize()
-                .background(CN.canvas),
+                .background(Color.Transparent),
         ) {
             // ── Corner Nook Top Bar ──
             if (!isModalOpen) {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .background(CN.canvas)
+                        .background(Color.Transparent)
                         .statusBarsPadding()
                         .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 10.dp),
                 ) {
@@ -601,12 +603,21 @@ fun MobileLayout(
                                 .padding(top = 10.dp), // pt-2.5
                             horizontalArrangement = Arrangement.spacedBy(10.dp), // gap-2.5
                         ) {
+                            val headerPillShape = RoundedCornerShape(
+                                if (CN.style == AppDesignStyle.AirmailPerf) 18.dp else 24.dp,
+                            )
+                            val headerPillBorder = if (CN.style != AppDesignStyle.CornerNook) {
+                                Modifier.border(1.dp, CN.cardBorder, headerPillShape)
+                            } else {
+                                Modifier
+                            }
                             Row(
                                 modifier = Modifier
                                     .weight(1f)
                                     .tourStep(TourStepIds.WORKER)
-                                    .clip(RoundedCornerShape(24.dp))
+                                    .clip(headerPillShape)
                                     .background(CN.surface)
+                                    .then(headerPillBorder)
                                     .padding(horizontal = 12.dp, vertical = 10.dp), // px-3 py-2.5
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -643,8 +654,9 @@ fun MobileLayout(
                                 modifier = Modifier
                                     .weight(1f)
                                     .tourStep(TourStepIds.GARDEN)
-                                    .clip(RoundedCornerShape(24.dp))
+                                    .clip(headerPillShape)
                                     .background(CN.surface)
+                                    .then(headerPillBorder)
                                     .padding(horizontal = 12.dp, vertical = 10.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -693,7 +705,7 @@ fun MobileLayout(
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxWidth()
-                    .background(CN.canvas)
+                    .background(Color.Transparent)
                     .nestedScroll(scrollTracker),
             ) {
                 content()
@@ -714,26 +726,45 @@ fun MobileLayout(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp), // gap-[10px]
         ) {
-            // White Capsule with 4 Tabs
+            // Capsule with 4 Tabs
+            val dockShape = RoundedCornerShape(CN.dockRadius)
+            val dockTabShape = RoundedCornerShape(
+                if (CN.style == AppDesignStyle.AirmailPerf) 22.dp else 999.dp,
+            )
+            val dockBorder = if (CN.style != AppDesignStyle.CornerNook) {
+                Modifier.border(1.dp, CN.cardBorder, dockShape)
+            } else {
+                Modifier
+            }
             Row(
                 modifier = Modifier
                     .weight(1f)
                     .height(64.dp)
-                    .shadow(elevation = CN.dockShadowElevation, shape = RoundedCornerShape(999.dp))
-                    .clip(RoundedCornerShape(999.dp))
+                    .shadow(elevation = CN.dockShadowElevation, shape = dockShape)
+                    .clip(dockShape)
                     .background(CN.surface)
+                    .then(dockBorder)
                     .padding(6.dp), // p-[6px]
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 dockTabs.forEach { tab ->
                     val isActive = currentRoute == tab.path
-                    val tabBg = if (isActive) CN.canvas else Color.Transparent
-                    val tint = if (isActive) CN.ink else CN.tertiary
+                    val tabBg = when {
+                        !isActive -> Color.Transparent
+                        CN.style == AppDesignStyle.AirmailPerf -> CN.accent
+                        CN.style == AppDesignStyle.RibbonRelief -> CN.well
+                        else -> CN.canvas
+                    }
+                    val tint = when {
+                        !isActive -> CN.tertiary
+                        CN.style == AppDesignStyle.AirmailPerf -> Color.White
+                        else -> CN.ink
+                    }
                     val tabModifier = Modifier
                         .weight(1f)
                         .height(52.dp)
                         .then(if (tab.tour != null) Modifier.tourStep(tab.tour) else Modifier)
-                        .clip(RoundedCornerShape(999.dp))
+                        .clip(dockTabShape)
                         .background(tabBg)
                         .clickable(
                             interactionSource = remember { MutableInteractionSource() },
@@ -761,32 +792,51 @@ fun MobileLayout(
                 }
             }
 
-            // Detached 64px Ink Circular Disc (Menu) + Tomato Dot
-            val menuBg = if (isMenuSheetOpen) CN.accent else CN.ink
+            // Detached 64px Circular Disc (Menu) — styled per active theme
+            val activeStyle = CN.style
+            val menuBrush = when {
+                activeStyle == AppDesignStyle.RibbonRelief && !isMenuSheetOpen ->
+                    Brush.linearGradient(listOf(CN.ribbonLow, CN.ribbonHigh))
+                activeStyle == AppDesignStyle.RibbonRelief && isMenuSheetOpen ->
+                    SolidColor(CN.ink)
+                isMenuSheetOpen ->
+                    SolidColor(CN.accent)
+                else ->
+                    SolidColor(CN.ink)
+            }
+            val menuIconColor = if (activeStyle == AppDesignStyle.RibbonRelief && !isMenuSheetOpen) {
+                Color.White
+            } else {
+                CN.inkInverse
+            }
             Box(modifier = Modifier.size(64.dp)) {
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
                         .shadow(elevation = CN.dockShadowElevation, shape = CircleShape)
                         .clip(CircleShape)
-                        .background(menuBg)
+                        .background(menuBrush)
                         .clickable(
                             interactionSource = remember { MutableInteractionSource() },
                             indication = null,
                         ) { isMenuSheetOpen = true },
                     contentAlignment = Alignment.Center,
                 ) {
-                    MlLayoutGridIcon(size = 24.dp, color = CN.inkInverse, strokeWidth = 2.2f)
+                    MlLayoutGridIcon(size = 24.dp, color = menuIconColor, strokeWidth = 2.2f)
                 }
-                if (!isMenuSheetOpen) {
+                if (!isMenuSheetOpen && activeStyle != AppDesignStyle.RibbonRelief) {
                     Box(
                         modifier = Modifier
                             .align(Alignment.TopEnd)
                             .offset(x = (-2).dp, y = 2.dp)
                             .size(14.dp)
                             .clip(CircleShape)
-                            .background(CN.accent)
-                            .border(2.5.dp, CN.canvas, CircleShape)
+                            .background(CN.spark)
+                            .border(
+                                2.5.dp,
+                                if (activeStyle == AppDesignStyle.CornerNook) CN.canvas else CN.surface,
+                                CircleShape,
+                            )
                             .alpha(if (hasUnread) 1f else 0.95f),
                     )
                 }

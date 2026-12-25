@@ -1099,6 +1099,13 @@ internal object TranslationsVi {
         m["filter_price_title"] = "Theo giá hái khoán"
         m["filter_clear"] = "Xem tất cả"
         m["filter_apply"] = "Áp dụng"
+
+        // Design style picker
+        m["design_style_title"] = "Phong cách giao diện"
+        m["design_style_sub"] = "Đổi màu sắc, nền trời và biểu tượng PEPHAN"
+        m["style_corner_nook_desc"] = "Xám dịu · Đen trắng · Cam"
+        m["style_ribbon_relief_desc"] = "Nền trời sáng · Xanh thông · Dải cam"
+        m["style_airmail_perf_desc"] = "Xanh băng · Tem bưu chính · Xanh lam"
     }
 
     val map: Map<String, String> = LinkedHashMap<String, String>().apply {

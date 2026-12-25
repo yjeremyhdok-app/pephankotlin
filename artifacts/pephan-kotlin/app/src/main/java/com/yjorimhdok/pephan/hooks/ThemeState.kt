@@ -9,6 +9,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 
+import com.yjorimhdok.pephan.theme.AppDesignStyle
 import java.util.Calendar
 
 /**
@@ -27,6 +28,7 @@ enum class AppThemeMode(val raw: String) {
 
 const val THEME_STORAGE_KEY = "pephan_theme"
 const val AUTO_THEME_STORAGE_KEY = "pephan_theme_auto"
+const val DESIGN_STYLE_STORAGE_KEY = "pephan_design_style"
 
 /**
  * Auto schedule requested by user:
@@ -46,6 +48,11 @@ fun computeAutoThemeForTime(calendar: Calendar = Calendar.getInstance()): AppThe
 
 @Stable
 class ThemeStateHolder(private val prefs: SharedPreferences) {
+    var designStyle: AppDesignStyle by mutableStateOf(
+        AppDesignStyle.fromRaw(prefs.getString(DESIGN_STYLE_STORAGE_KEY, AppDesignStyle.CornerNook.raw)),
+    )
+        private set
+
     var autoTheme: Boolean by mutableStateOf(
         prefs.getBoolean(AUTO_THEME_STORAGE_KEY, false),
     )
@@ -61,6 +68,12 @@ class ThemeStateHolder(private val prefs: SharedPreferences) {
         },
     )
         private set
+
+    @JvmName("updateDesignStyle")
+    fun setDesignStyle(style: AppDesignStyle) {
+        designStyle = style
+        prefs.edit().putString(DESIGN_STYLE_STORAGE_KEY, style.raw).apply()
+    }
 
     @JvmName("updateTheme")
     fun setTheme(t: AppThemeMode) {

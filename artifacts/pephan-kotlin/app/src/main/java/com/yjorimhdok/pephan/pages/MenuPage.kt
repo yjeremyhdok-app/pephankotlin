@@ -160,7 +160,7 @@ fun MenuPage(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(CN.canvas)
+            .background(Color.Transparent)
             .verticalScroll(rememberScrollState())
             .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 128.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),

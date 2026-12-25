@@ -9,6 +9,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -39,6 +40,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
@@ -99,7 +102,12 @@ import com.yjorimhdok.pephan.lib.clearPin
 import com.yjorimhdok.pephan.lib.exportSelectedBackup
 import com.yjorimhdok.pephan.lib.getCurrentWorkerSummaries
 import com.yjorimhdok.pephan.lib.hasPin
+import com.yjorimhdok.pephan.components.cornernook.PephanLogoMark
+import com.yjorimhdok.pephan.theme.AIRMAIL_PERF_COLORS
+import com.yjorimhdok.pephan.theme.AppDesignStyle
 import com.yjorimhdok.pephan.theme.CN
+import com.yjorimhdok.pephan.theme.CORNER_NOOK_COLORS
+import com.yjorimhdok.pephan.theme.RIBBON_RELIEF_COLORS
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -138,6 +146,91 @@ private fun AsXIcon(size: Dp, color: Color) {
         scale(this.size.width / 24f, this.size.height / 24f, Offset.Zero) {
             drawLine(color, Offset(18f, 6f), Offset(6f, 18f), 2.5f, StrokeCap.Round)
             drawLine(color, Offset(6f, 6f), Offset(18f, 18f), 2.5f, StrokeCap.Round)
+        }
+    }
+}
+
+@Composable
+private fun StyleMotifStrip(
+    style: AppDesignStyle,
+    modifier: Modifier = Modifier,
+) {
+    when (style) {
+        AppDesignStyle.CornerNook -> {
+            Row(
+                modifier = modifier
+                    .height(8.dp)
+                    .clip(RoundedCornerShape(999.dp))
+                    .background(CORNER_NOOK_COLORS.light.well)
+                    .padding(horizontal = 3.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(3.dp),
+            ) {
+                Box(
+                    modifier = Modifier
+                        .weight(1.4f)
+                        .height(4.dp)
+                        .clip(RoundedCornerShape(999.dp))
+                        .background(CORNER_NOOK_COLORS.light.ink),
+                )
+                Box(
+                    modifier = Modifier
+                        .weight(0.7f)
+                        .height(4.dp)
+                        .clip(RoundedCornerShape(999.dp))
+                        .background(CORNER_NOOK_COLORS.light.tertiary),
+                )
+                Box(
+                    modifier = Modifier
+                        .size(5.dp)
+                        .clip(CircleShape)
+                        .background(CORNER_NOOK_COLORS.light.accent),
+                )
+            }
+        }
+        AppDesignStyle.RibbonRelief -> {
+            Box(
+                modifier = modifier
+                    .height(8.dp)
+                    .clip(RoundedCornerShape(999.dp))
+                    .background(
+                        Brush.horizontalGradient(
+                            colors = listOf(
+                                RIBBON_RELIEF_COLORS.light.canvasTop,
+                                RIBBON_RELIEF_COLORS.light.ribbonLow,
+                                RIBBON_RELIEF_COLORS.light.ribbonHigh,
+                            ),
+                        ),
+                    ),
+            )
+        }
+        AppDesignStyle.AirmailPerf -> {
+            Canvas(
+                modifier = modifier
+                    .height(8.dp)
+                    .clip(RoundedCornerShape(999.dp))
+                    .background(AIRMAIL_PERF_COLORS.paper),
+            ) {
+                val stripeW = 8.dp.toPx()
+                val gap = 6.dp.toPx()
+                val period = stripeW + gap
+                val h = size.height
+                var x = -h
+                var idx = 0
+                while (x < size.width + h) {
+                    val color = if (idx % 2 == 0) AIRMAIL_PERF_COLORS.vermilion else AIRMAIL_PERF_COLORS.ultramarine
+                    val p = Path().apply {
+                        moveTo(x, h)
+                        lineTo(x + h * 0.7f, 0f)
+                        lineTo(x + h * 0.7f + stripeW, 0f)
+                        lineTo(x + stripeW, h)
+                        close()
+                    }
+                    drawPath(p, color)
+                    x += period
+                    idx++
+                }
+            }
         }
     }
 }
@@ -395,7 +488,7 @@ fun AppSettingsPage(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(CN.canvas),
+            .background(Color.Transparent),
         contentAlignment = Alignment.TopCenter,
     ) {
         Column(
@@ -815,6 +908,145 @@ fun AppSettingsPage(
                         )
                     },
                 )
+            }
+
+            // ── DESIGN STYLE PICKER (Corner Nook / Ribbon Relief / Airmail Perf) ──
+            val styleCardShape = RoundedCornerShape(CN.cardRadius.coerceAtMost(28.dp))
+            val styleCardBorder = if (CN.style != AppDesignStyle.CornerNook) {
+                Modifier.border(1.dp, CN.cardBorder, styleCardShape)
+            } else {
+                Modifier
+            }
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(styleCardShape)
+                    .background(CN.surface)
+                    .then(styleCardBorder)
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Column(modifier = Modifier.padding(horizontal = 4.dp)) {
+                    Text(
+                        text = t("design_style_title"),
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        fontFamily = CN.fontRounded,
+                        color = CN.ink,
+                    )
+                    Spacer(Modifier.height(2.dp))
+                    Text(
+                        text = t("design_style_sub"),
+                        fontSize = 12.5.sp,
+                        fontWeight = FontWeight.Medium,
+                        fontFamily = CN.fontBody,
+                        color = CN.secondary,
+                    )
+                }
+
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    val styleSpecs = listOf(
+                        Triple(
+                            AppDesignStyle.CornerNook,
+                            "Corner Nook",
+                            t("style_corner_nook_desc"),
+                        ),
+                        Triple(
+                            AppDesignStyle.RibbonRelief,
+                            "Ribbon Relief",
+                            t("style_ribbon_relief_desc"),
+                        ),
+                        Triple(
+                            AppDesignStyle.AirmailPerf,
+                            "Airmail Perf",
+                            t("style_airmail_perf_desc"),
+                        ),
+                    )
+
+                    styleSpecs.forEach { (style, name, desc) ->
+                        val active = themeState.designStyle == style
+                        val rowShape = RoundedCornerShape(
+                            when (style) {
+                                AppDesignStyle.AirmailPerf -> 18.dp
+                                AppDesignStyle.RibbonRelief -> 22.dp
+                                AppDesignStyle.CornerNook -> 22.dp
+                            },
+                        )
+                        val activeAccent = when (style) {
+                            AppDesignStyle.CornerNook -> CN.accent
+                            AppDesignStyle.RibbonRelief -> RIBBON_RELIEF_COLORS.light.accent
+                            AppDesignStyle.AirmailPerf -> AIRMAIL_PERF_COLORS.ultramarine
+                        }
+                        val rowBg = if (active) {
+                            if (CN.isDark) CN.well else CN.accentSoft.copy(alpha = 0.45f)
+                        } else {
+                            CN.canvas
+                        }
+                        val rowBorderColor = if (active) activeAccent else CN.hairline
+                        val rowBorderWidth = if (active) 1.8.dp else 1.dp
+
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(rowShape)
+                                .background(rowBg)
+                                .border(rowBorderWidth, rowBorderColor, rowShape)
+                                .clickable { themeState.setDesignStyle(style) }
+                                .padding(horizontal = 12.dp, vertical = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            PephanLogoMark(size = 44.dp, designStyle = style)
+
+                            Column(
+                                modifier = Modifier.weight(1f),
+                                verticalArrangement = Arrangement.spacedBy(4.dp),
+                            ) {
+                                Text(
+                                    text = name,
+                                    fontSize = 15.sp,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    fontFamily = CN.fontRounded,
+                                    color = CN.ink,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                                Text(
+                                    text = desc,
+                                    fontSize = 11.5.sp,
+                                    fontWeight = FontWeight.Medium,
+                                    fontFamily = CN.fontBody,
+                                    color = CN.secondary,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                                StyleMotifStrip(
+                                    style = style,
+                                    modifier = Modifier
+                                        .fillMaxWidth(0.78f)
+                                        .padding(top = 2.dp),
+                                )
+                            }
+
+                            Box(
+                                modifier = Modifier
+                                    .size(26.dp)
+                                    .clip(CircleShape)
+                                    .background(if (active) activeAccent else CN.surface)
+                                    .border(
+                                        width = if (active) 0.dp else 1.5.dp,
+                                        color = if (active) Color.Transparent else CN.tertiary,
+                                        shape = CircleShape,
+                                    ),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                if (active) {
+                                    AsCheckIcon(size = 14.dp, color = Color.White)
+                                }
+                            }
+                        }
+                    }
+                }
             }
 
             // ── LANGUAGE SELECTION ──

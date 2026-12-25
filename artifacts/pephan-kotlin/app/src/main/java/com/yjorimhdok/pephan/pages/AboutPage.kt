@@ -112,7 +112,7 @@ fun AboutPage() {
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(CN.canvas)
+            .background(Color.Transparent)
             .verticalScroll(rememberScrollState())
             .padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 112.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),

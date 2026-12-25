@@ -35,6 +35,7 @@ import com.yjorimhdok.pephan.hooks.UIThemeStateHolder
 import com.yjorimhdok.pephan.lib.LocalDb
 import com.yjorimhdok.pephan.lib.SoundEngine
 import com.yjorimhdok.pephan.theme.CornerNookTheme
+import com.yjorimhdok.pephan.theme.paletteFor
 
 /**
  * Port 1:1 từ: artifacts/pephan/src/components/AppProviders.tsx
@@ -81,13 +82,15 @@ fun AppProviders(
     }
 
     val isDark = themeState.theme == AppThemeMode.Dark
+    val designStyle = themeState.designStyle
+    val activePalette = remember(designStyle, isDark) { paletteFor(designStyle, isDark) }
     val view = LocalView.current
     if (!view.isInEditMode) {
         SideEffect {
             val activity = view.context.findActivity()
             if (activity != null) {
                 val window = activity.window
-                window.decorView.setBackgroundColor(if (isDark) 0xFF0F1114.toInt() else 0xFFECEEF2.toInt())
+                window.decorView.setBackgroundColor(activePalette.windowBgArgb)
                 WindowCompat.getInsetsController(window, window.decorView).apply {
                     isAppearanceLightStatusBars = !isDark
                     isAppearanceLightNavigationBars = !isDark
@@ -97,7 +100,7 @@ fun AppProviders(
     }
 
     AppThemeProvider(state = themeState) {
-        CornerNookTheme(darkTheme = isDark) {
+        CornerNookTheme(darkTheme = isDark, designStyle = designStyle) {
             UIThemeProvider(state = uiThemeState) {
                 LanguageProvider(state = languageState) {
                     LocalDataProvider(state = localDataState) {
