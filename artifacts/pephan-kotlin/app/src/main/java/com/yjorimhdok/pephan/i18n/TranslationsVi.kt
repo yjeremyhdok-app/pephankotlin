@@ -1006,13 +1006,13 @@ internal object TranslationsVi {
         m["seasonal_clean_months_note"] = "Tháng 4 – 6, không trang trí gì."
         m["seasonal_custom_hint"] = "Chọn một hoặc nhiều hiệu ứng bất kỳ:"
         m["seasonal_fx_snow"] = "Tuyết rơi"
-        m["seasonal_fx_snow_sub"] = "Bông tuyết rơi & đọng ở góc"
+        m["seasonal_fx_snow_sub"] = "Bông tuyết rơi"
         m["seasonal_fx_lights"] = "Đèn Giáng sinh"
-        m["seasonal_fx_lights_sub"] = "Dây đèn nhấp nháy & lá thông góc"
+        m["seasonal_fx_lights_sub"] = "Dây đèn nhấp nháy"
         m["seasonal_fx_leaves"] = "Lá khô rơi"
-        m["seasonal_fx_leaves_sub"] = "Lá thu bay & đọng ở góc"
+        m["seasonal_fx_leaves_sub"] = "Lá thu bay"
         m["seasonal_fx_flowers"] = "Hoa rơi"
-        m["seasonal_fx_flowers_sub"] = "Cánh hoa bay & hoa ở góc"
+        m["seasonal_fx_flowers_sub"] = "Cánh hoa bay"
 
         // Tour
         m["tour_skip"] = "Bỏ qua"
