@@ -54,9 +54,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.yjorimhdok.pephan.components.GuestGate
 import com.yjorimhdok.pephan.components.JobTypeBadge
+import com.yjorimhdok.pephan.components.LamCongQrSyncModal
 import com.yjorimhdok.pephan.components.icons.IcoCart
 import com.yjorimhdok.pephan.components.icons.IcoDollar
 import com.yjorimhdok.pephan.components.icons.IcoPrint
+import com.yjorimhdok.pephan.components.icons.IcoQrScan
 import com.yjorimhdok.pephan.components.icons.IcoTrophy
 import com.yjorimhdok.pephan.components.icons.IconLich
 import com.yjorimhdok.pephan.components.icons.IconLichSu
@@ -64,12 +66,14 @@ import com.yjorimhdok.pephan.components.icons.IconNguoi
 import com.yjorimhdok.pephan.components.icons.IconTinhTong
 import com.yjorimhdok.pephan.components.ui.AnimatedCounter
 import com.yjorimhdok.pephan.components.ui.AutoFitText
+import com.yjorimhdok.pephan.hooks.AppThemeMode
 import com.yjorimhdok.pephan.hooks.DayStatus
 import com.yjorimhdok.pephan.hooks.calcDayIncome
 import com.yjorimhdok.pephan.hooks.useAppState
 import com.yjorimhdok.pephan.hooks.useLamCong
 import com.yjorimhdok.pephan.hooks.useLocalData
 import com.yjorimhdok.pephan.hooks.useT
+import com.yjorimhdok.pephan.hooks.useTheme
 import com.yjorimhdok.pephan.lib.PrintPreviewController
 import com.yjorimhdok.pephan.lib.calcSlotsTotalIncome
 import com.yjorimhdok.pephan.lib.computeAdvanceShare
@@ -98,6 +102,7 @@ internal fun LamCongTotals(
     val appState = useAppState()
     val localData = useLocalData()
     val t = useT()
+    val isDark = useTheme().theme == AppThemeMode.Dark
     val scope = rememberCoroutineScope()
 
     val attendance = lamCong.attendance
@@ -128,6 +133,7 @@ internal fun LamCongTotals(
     var showRankingDatePicker by remember { mutableStateOf(false) }
     var showDayDeductDialog by remember { mutableStateOf(false) }
     var showHistoryDialog by remember { mutableStateOf(false) }
+    var showLcQrDialog by remember { mutableStateOf(false) }
     var deductedDayKeys by remember { mutableStateOf(emptySet<String>()) }
     var customDayAmounts by remember { mutableStateOf(emptyMap<String, String>()) }
     var customAmountDialogKey by remember { mutableStateOf<String?>(null) }
@@ -651,7 +657,7 @@ internal fun LamCongTotals(
                 }
             }
 
-            // Row 2: Hạng | Trừ tiền ứng
+            // Row 2: Hạng | Quét QR | Trừ tiền ứng
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -660,19 +666,40 @@ internal fun LamCongTotals(
             ) {
                 Row(
                     modifier = Modifier
-                        .weight(1.80f)
+                        .weight(1.0f)
                         .fillMaxHeight()
                         .heightIn(min = 38.dp)
                         .clip(CircleShape)
                         .background(CN.surface)
                         .clickable { showRankingDialog = true }
-                        .padding(horizontal = 10.dp, vertical = 7.dp),
+                        .padding(horizontal = 8.dp, vertical = 7.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(5.dp, Alignment.CenterHorizontally),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally),
                 ) {
                     IcoTrophy(modifier = Modifier.size(13.dp), tint = CN.accent)
                     AutoFitText(
                         text = t("ranking_btn"),
+                        color = CN.ink,
+                        maxFontSize = 11.5.sp,
+                        minFontSize = 7.5.sp,
+                        maxLines = 2,
+                    )
+                }
+                Row(
+                    modifier = Modifier
+                        .weight(0.95f)
+                        .fillMaxHeight()
+                        .heightIn(min = 38.dp)
+                        .clip(CircleShape)
+                        .background(CN.surface)
+                        .clickable { showLcQrDialog = true }
+                        .padding(horizontal = 8.dp, vertical = 7.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally),
+                ) {
+                    IcoQrScan(size = 13.dp, tint = CN.ink, accentTint = CN.accent)
+                    AutoFitText(
+                        text = t("lc_qr_btn"),
                         color = CN.ink,
                         maxFontSize = 11.5.sp,
                         minFontSize = 7.5.sp,
@@ -716,10 +743,26 @@ internal fun LamCongTotals(
 
         // Day details list
         if (activeEntries.isNotEmpty()) {
+            val absentBg = if (isDark) Color(0x29EF4444) else Color(0xFFFEE2E2)
+            val absentFg = if (isDark) Color(0xFFF87171) else Color(0xFFEF4444)
+            val halfBg = if (isDark) Color(0x290EA5E9) else Color(0xFFE0F2FE)
+            val halfFg = if (isDark) Color(0xFF38BDF8) else Color(0xFF0369A1)
+            val otBg = if (isDark) Color(0x29A855F7) else Color(0xFFF3E8FF)
+            val otFg = if (isDark) Color(0xFFC084FC) else Color(0xFF9333EA)
+            val wcBg = if (isDark) Color(0x29EC4899) else Color(0xFFFDF2F8)
+            val wcBorder = if (isDark) Color(0x40EC4899) else Color(0xFFFBCFE8)
+            val wcFg = if (isDark) Color(0xFFF472B6) else Color(0xFFDB2777)
+            val salFg = if (isDark) Color(0xFF34D399) else Color(0xFF059669)
+            val namedFg = if (isDark) Color(0xFF6EE7B7) else Color(0xFF047857)
+            val amtFg = if (isDark) Color(0xFFFBBF24) else Color(0xFFD97706)
+            val slotChipBg = if (isDark) Color(0x29F59E0B) else Color(0xFFFEF3C7)
+            val slotChipBorder = if (isDark) Color(0x40F59E0B) else Color(0xFFFDE68A)
+            val slotChipFg = if (isDark) Color(0xFFFCD34D) else Color(0xFFB45309)
+
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
                     text = t("day_detail"),
-                    color = Color(0xFF6B7280),
+                    color = CN.secondary,
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 14.sp,
                     modifier = Modifier.padding(start = 8.dp),
@@ -749,19 +792,19 @@ internal fun LamCongTotals(
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Column {
-                                Text(totalsFormatDateDmy(entry.date), color = Color(0xFF1F2937), fontWeight = FontWeight.Bold, fontSize = 15.sp)
-                                Text(getDayName(dateObj, t), color = Color(0xFF9CA3AF), fontSize = 12.sp)
+                                Text(totalsFormatDateDmy(entry.date), color = CN.ink, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                                Text(getDayName(dateObj, t), color = CN.secondary, fontSize = 12.sp)
                             }
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Box(
                                     modifier = Modifier
                                         .clip(CircleShape)
-                                        .background(if (isWorked) CN.ink else Color(0xFFFEE2E2))
+                                        .background(if (isWorked) CN.ink else absentBg)
                                         .padding(horizontal = if (isWorked) 10.dp else 8.dp, vertical = 2.dp),
                                 ) {
                                     Text(
                                         text = t(if (isWorked) "status_worked_short" else "status_absent_short"),
-                                        color = if (isWorked) CN.surface else Color(0xFFEF4444),
+                                        color = if (isWorked) CN.surface else absentFg,
                                         fontWeight = if (isWorked) FontWeight.Bold else FontWeight.SemiBold,
                                         fontSize = 12.sp,
                                     )
@@ -771,12 +814,12 @@ internal fun LamCongTotals(
                                     Box(
                                         modifier = Modifier
                                             .clip(CircleShape)
-                                            .background(if (isHalf) Color(0xFFE0F2FE) else Color(0xFF111827))
+                                            .background(if (isHalf) halfBg else CN.ink)
                                             .padding(horizontal = 8.dp, vertical = 2.dp),
                                     ) {
                                         Text(
                                             text = if (isHalf) "½" else "${totalsFormatNumCompact(entry.customHours)}h",
-                                            color = if (isHalf) Color(0xFF0369A1) else Color.White,
+                                            color = if (isHalf) halfFg else CN.surface,
                                             fontWeight = FontWeight.SemiBold,
                                             fontSize = 12.sp,
                                         )
@@ -784,29 +827,29 @@ internal fun LamCongTotals(
                                 }
                                 if (isWorked && entry.overtimeHours > 0 && slotsTotal <= 0 && entry.customHours == null) {
                                     Box(
-                                        modifier = Modifier.clip(CircleShape).background(Color(0xFFF3E8FF)).padding(horizontal = 8.dp, vertical = 2.dp),
+                                        modifier = Modifier.clip(CircleShape).background(otBg).padding(horizontal = 8.dp, vertical = 2.dp),
                                     ) {
-                                        Text("${t("ot_abbr")} ${totalsFormatNumCompact(entry.overtimeHours)}h", color = Color(0xFF9333EA), fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
+                                        Text("${t("ot_abbr")} ${totalsFormatNumCompact(entry.overtimeHours)}h", color = otFg, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
                                     }
                                 }
                                 if (isWorked && wc > 1) {
                                     Row(
                                         modifier = Modifier
                                             .clip(CircleShape)
-                                            .background(Color(0xFFFDF2F8))
-                                            .border(1.dp, Color(0xFFFBCFE8), CircleShape)
+                                            .background(wcBg)
+                                            .border(1.dp, wcBorder, CircleShape)
                                             .padding(horizontal = 8.dp, vertical = 2.dp),
                                         verticalAlignment = Alignment.CenterVertically,
                                         horizontalArrangement = Arrangement.spacedBy(2.dp),
                                     ) {
-                                        IconNguoi(modifier = Modifier.size(12.dp), tint = Color(0xFFDB2777))
-                                        Text("$wc", color = Color(0xFFDB2777), fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                                        IconNguoi(modifier = Modifier.size(12.dp), tint = wcFg)
+                                        Text("$wc", color = wcFg, fontWeight = FontWeight.Bold, fontSize = 12.sp)
                                     }
                                 }
                                 if (isWorked) {
-                                    Text("${totalsFormatVnd(dayIncome)} đ", color = Color(0xFFD97706), fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                                    Text("${totalsFormatVnd(dayIncome)} đ", color = amtFg, fontWeight = FontWeight.Bold, fontSize = 14.sp)
                                 }
-                                TotalsChevronDownIcon(16.dp, Color(0xFF9CA3AF), modifier = Modifier.rotate(rot))
+                                TotalsChevronDownIcon(16.dp, CN.tertiary, modifier = Modifier.rotate(rot))
                             }
                         }
 
@@ -814,15 +857,15 @@ internal fun LamCongTotals(
                             Column(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .background(Color(0xFFF9FAFB))
-                                    .border(1.dp, Color(0xFFF3F4F6))
+                                    .background(CN.canvas)
+                                    .border(1.dp, CN.hairline)
                                     .padding(horizontal = 16.dp, vertical = 12.dp),
                                 verticalArrangement = Arrangement.spacedBy(8.dp),
                             ) {
                                 if (wc > 1) {
                                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                                        IconNguoi(modifier = Modifier.size(14.dp), tint = Color(0xFFDB2777))
-                                        Text("$wc ${t("n_workers_unit")}", color = Color(0xFFDB2777), fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
+                                        IconNguoi(modifier = Modifier.size(14.dp), tint = wcFg)
+                                        Text("$wc ${t("n_workers_unit")}", color = wcFg, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
                                     }
                                 }
                                 when {
@@ -832,24 +875,24 @@ internal fun LamCongTotals(
                                                 Text(
                                                     buildAnnotatedString {
                                                         append("${t("admin_salary_row")} ")
-                                                        withStyle(SpanStyle(color = Color(0xFF059669), fontWeight = FontWeight.Bold)) { append("${totalsFormatNumCompact(daySalary)}k") }
+                                                        withStyle(SpanStyle(color = salFg, fontWeight = FontWeight.Bold)) { append("${totalsFormatNumCompact(daySalary)}k") }
                                                         append(" × $wc")
                                                     },
-                                                    color = Color(0xFF4B5563),
+                                                    color = CN.secondary,
                                                     fontSize = 14.sp,
                                                 )
                                                 Box(
                                                     modifier = Modifier
                                                         .clip(CircleShape)
-                                                        .background(Color(0xFFFEF3C7))
-                                                        .border(1.dp, Color(0xFFFDE68A), CircleShape)
+                                                        .background(slotChipBg)
+                                                        .border(1.dp, slotChipBorder, CircleShape)
                                                         .clickable { expandedSlotDate = if (expandedSlotDate == entry.date) null else entry.date }
                                                         .padding(horizontal = 6.dp, vertical = 2.dp),
                                                 ) {
-                                                    Text(if (expandedSlotDate == entry.date) "▲" else "···", color = Color(0xFFB45309), fontWeight = FontWeight.Bold, fontSize = 10.sp)
+                                                    Text(if (expandedSlotDate == entry.date) "▲" else "···", color = slotChipFg, fontWeight = FontWeight.Bold, fontSize = 10.sp)
                                                 }
                                             }
-                                            Text("${totalsFormatVnd(slotsTotal)} đ", color = Color(0xFF1F2937), fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                                            Text("${totalsFormatVnd(slotsTotal)} đ", color = CN.ink, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
                                         }
                                         AnimatedVisibility(visible = expandedSlotDate == entry.date) {
                                             val groups = remember(entry.date, wc, daySalary, dayOtRate) {
@@ -874,27 +917,27 @@ internal fun LamCongTotals(
                                                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                                                         Text(
                                                             text = buildAnnotatedString {
-                                                                withStyle(SpanStyle(fontWeight = FontWeight.SemiBold, color = if (namedSingle) Color(0xFF047857) else if (standard) Color(0xFF6B7280) else Color(0xFFDB2777))) {
+                                                                withStyle(SpanStyle(fontWeight = FontWeight.SemiBold, color = if (namedSingle) namedFg else if (standard) CN.secondary else wcFg)) {
                                                                     append("$workerLabel ")
                                                                 }
                                                                 if (g.hours != 8.0) {
                                                                     append("× ${totalsFormatNumCompact(g.hours)}h × ")
-                                                                    withStyle(SpanStyle(fontWeight = FontWeight.Bold, color = Color(0xFF059669))) { append("${totalsFormatNumber(daySalary / 8.0, 4)}k") }
+                                                                    withStyle(SpanStyle(fontWeight = FontWeight.Bold, color = salFg)) { append("${totalsFormatNumber(daySalary / 8.0, 4)}k") }
                                                                 } else {
                                                                     append("× ")
-                                                                    withStyle(SpanStyle(fontWeight = FontWeight.Bold, color = Color(0xFF059669))) { append("${totalsFormatNumCompact(daySalary)}k") }
+                                                                    withStyle(SpanStyle(fontWeight = FontWeight.Bold, color = salFg)) { append("${totalsFormatNumCompact(daySalary)}k") }
                                                                 }
                                                                 if (g.overtimeHours > 0) {
-                                                                    withStyle(SpanStyle(fontWeight = FontWeight.SemiBold, color = Color(0xFF9333EA))) {
+                                                                    withStyle(SpanStyle(fontWeight = FontWeight.SemiBold, color = otFg)) {
                                                                         append(" + ${totalsFormatNumCompact(g.overtimeHours)}h ${t("overtime_btn")} × ${totalsFormatNumCompact(dayOtRate)}k")
                                                                     }
                                                                 }
                                                             },
-                                                            color = Color(0xFF4B5563),
+                                                            color = CN.secondary,
                                                             fontSize = 12.sp,
                                                             modifier = Modifier.weight(1f),
                                                         )
-                                                        Text("${totalsFormatVnd(g.total)} đ", color = Color(0xFF374151), fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
+                                                        Text("${totalsFormatVnd(g.total)} đ", color = CN.ink, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
                                                     }
                                                 }
                                             }
@@ -903,11 +946,11 @@ internal fun LamCongTotals(
                                     entry.customHours != null -> {
                                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                                                IconLichSu(modifier = Modifier.size(14.dp), tint = Color(0xFF4B5563))
+                                                IconLichSu(modifier = Modifier.size(14.dp), tint = CN.secondary)
                                                 val hLabel = if (entry.customHours == 4.0) "½ ${t("days_unit")} (4h)" else "${totalsFormatNumCompact(entry.customHours)}h"
-                                                Text("$hLabel × ${totalsFormatNumber(daySalary / 8.0, 4)}k${if (wc > 1) " × $wc" else ""}", color = Color(0xFF4B5563), fontSize = 14.sp)
+                                                Text("$hLabel × ${totalsFormatNumber(daySalary / 8.0, 4)}k${if (wc > 1) " × $wc" else ""}", color = CN.secondary, fontSize = 14.sp)
                                             }
-                                            Text("${totalsFormatVnd(dayIncome)} đ", color = Color(0xFF1F2937), fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                                            Text("${totalsFormatVnd(dayIncome)} đ", color = CN.ink, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
                                         }
                                     }
                                     else -> {
@@ -915,39 +958,39 @@ internal fun LamCongTotals(
                                             Text(
                                                 buildAnnotatedString {
                                                     append("${t("admin_salary_row")} ")
-                                                    withStyle(SpanStyle(color = Color(0xFF059669), fontWeight = FontWeight.Bold)) { append("${totalsFormatNumCompact(daySalary)}k") }
+                                                    withStyle(SpanStyle(color = salFg, fontWeight = FontWeight.Bold)) { append("${totalsFormatNumCompact(daySalary)}k") }
                                                     if (wc > 1) append(" × $wc")
                                                 },
-                                                color = Color(0xFF4B5563),
+                                                color = CN.secondary,
                                                 fontSize = 14.sp,
                                             )
-                                            Text("${totalsFormatVnd(daySalary * 1000.0 * wc)} đ", color = Color(0xFF1F2937), fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                                            Text("${totalsFormatVnd(daySalary * 1000.0 * wc)} đ", color = CN.ink, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
                                         }
                                         if (entry.overtimeHours > 0) {
                                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                                                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                                                    IconLichSu(modifier = Modifier.size(14.dp), tint = Color(0xFF9333EA))
+                                                    IconLichSu(modifier = Modifier.size(14.dp), tint = otFg)
                                                     Text(
                                                         buildAnnotatedString {
                                                             append("${t("overtime_btn")} ${totalsFormatNumCompact(entry.overtimeHours)}h × ")
                                                             withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append("${totalsFormatNumCompact(dayOtRate)}k") }
                                                             if (wc > 1) append(" × $wc")
                                                         },
-                                                        color = Color(0xFF9333EA),
+                                                        color = otFg,
                                                         fontSize = 14.sp,
                                                     )
                                                 }
-                                                Text("${totalsFormatVnd(dayOtRate * entry.overtimeHours * 1000.0 * wc)} đ", color = Color(0xFF9333EA), fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                                                Text("${totalsFormatVnd(dayOtRate * entry.overtimeHours * 1000.0 * wc)} đ", color = otFg, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
                                             }
                                         } else {
-                                            Text(t("no_ot_row"), color = Color(0xFF9CA3AF), fontSize = 14.sp, fontStyle = FontStyle.Italic)
+                                            Text(t("no_ot_row"), color = CN.tertiary, fontSize = 14.sp, fontStyle = FontStyle.Italic)
                                         }
                                     }
                                 }
-                                HorizontalDivider(color = Color(0xFFE5E7EB))
+                                HorizontalDivider(color = CN.hairline)
                                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                    Text(t("day_total"), color = Color(0xFF1F2937), fontWeight = FontWeight.Bold, fontSize = 14.sp)
-                                    Text("${totalsFormatVnd(dayIncome)} đ", color = Color(0xFFD97706), fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                                    Text(t("day_total"), color = CN.ink, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                                    Text("${totalsFormatVnd(dayIncome)} đ", color = amtFg, fontWeight = FontWeight.Bold, fontSize = 14.sp)
                                 }
                             }
                         }
@@ -1092,6 +1135,22 @@ internal fun LamCongTotals(
         advancesTotal = advancesTotal,
         netIncome = netIncome,
         onPrint = ::handlePrint,
+        t = t,
+    )
+
+    LamCongQrSyncModal(
+        open = showLcQrDialog,
+        prefs = prefs,
+        localData = localData,
+        workers = workers,
+        gardenOwners = gardenOwners,
+        currentWorkerId = workerId,
+        currentOwnerId = gardenOwnerId,
+        adminSalary = adminSalary,
+        overtimeRate = overtimeRate,
+        onClose = { showLcQrDialog = false },
+        onImported = { lamCong.reload() },
+        onShowToast = onShowToast,
         t = t,
     )
 }

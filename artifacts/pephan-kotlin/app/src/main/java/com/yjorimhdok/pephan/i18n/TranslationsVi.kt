@@ -1077,6 +1077,15 @@ internal object TranslationsVi {
         m["drive_signout_title"] = "Đăng xuất tài khoản Google?"
         m["drive_signout_desc"] = "Dữ liệu trên máy vẫn được giữ riêng cho tài khoản này. Bạn nên sao lưu trước khi đăng xuất để tránh thiếu dữ liệu khi đổi máy."
         m["drive_signout_backup_btn"] = "Sao lưu trước"
+
+        // Làm công QR sync (no document scan)
+        m["lc_qr_title"] = "Quét & Tạo QR chấm công"
+        m["lc_qr_btn"] = "Quét QR"
+        m["lc_qr_scan_desc"] = "Quét mã QR chấm công PEPHAN để bổ sung ngày công còn thiếu"
+        m["lc_qr_err_is_khoan"] = "Đây là mã hái khoán. Hãy quét trong mục Hái khoán."
+        m["lc_qr_no_data"] = "Chưa có ngày chấm công cho lựa chọn này"
+        m["lc_qr_new_worker_badge"] = "Người mới"
+        m["lc_qr_days_added_toast"] = "Đã nhập thêm ngày công"
     }
 
     val map: Map<String, String> = LinkedHashMap<String, String>().apply {

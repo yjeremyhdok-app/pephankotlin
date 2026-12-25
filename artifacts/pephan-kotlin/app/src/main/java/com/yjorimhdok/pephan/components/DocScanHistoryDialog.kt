@@ -74,10 +74,17 @@ import com.yjorimhdok.pephan.components.icons.IconLichSu
 import com.yjorimhdok.pephan.hooks.AppThemeMode
 import com.yjorimhdok.pephan.hooks.useT
 import com.yjorimhdok.pephan.hooks.useTheme
+import com.yjorimhdok.pephan.lib.BagTypePreset
 import com.yjorimhdok.pephan.lib.DOC_ROWS_PER_COL
 import com.yjorimhdok.pephan.lib.DocScanHistoryEntry
 import com.yjorimhdok.pephan.lib.DocScanHistoryStore
+import com.yjorimhdok.pephan.lib.computeCellBagsForPreset
+import com.yjorimhdok.pephan.lib.computeColBagsFromCells
+import com.yjorimhdok.pephan.lib.computeTotalBags
+import com.yjorimhdok.pephan.lib.formatBagCount
+import com.yjorimhdok.pephan.lib.loadSelectedBagTypePreset
 import com.yjorimhdok.pephan.lib.roundKg
+import com.yjorimhdok.pephan.lib.saveSelectedBagTypePreset
 import com.yjorimhdok.pephan.theme.CN
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -738,6 +745,8 @@ fun DocScanHistoryDialog(
     onImportEntry: ((DocScanHistoryEntry) -> Unit)? = null,
     onUpdateEntry: ((DocScanHistoryEntry) -> Unit)? = null,
     prefs: SharedPreferences? = null,
+    selectedBagType: BagTypePreset? = null,
+    onSelectBagType: ((BagTypePreset?) -> Unit)? = null,
 ) {
     if (!open) return
 
@@ -752,6 +761,11 @@ fun DocScanHistoryDialog(
     var selectedEntryId by remember(open) { mutableStateOf<String?>(null) }
     var pendingDeleteDate by remember(open) { mutableStateOf<String?>(null) }
     var pendingDeleteEntry by remember(open) { mutableStateOf<DocScanHistoryEntry?>(null) }
+    var localBagType by remember(open, prefs) {
+        mutableStateOf<BagTypePreset?>(prefs?.let { loadSelectedBagTypePreset(it) })
+    }
+    var showBagTypeDialog by remember(open) { mutableStateOf(false) }
+    val activeBagType = if (onSelectBagType != null) selectedBagType else localBagType
 
     val groupedByDate = remember(entries) {
         entries.groupBy { it.date }
@@ -1000,6 +1014,8 @@ fun DocScanHistoryDialog(
                                 columns = editedColumns,
                                 totalKg = editedTotalKg,
                                 onColumnsChange = { nextCols -> editedColumns = nextCols },
+                                selectedBagType = activeBagType,
+                                onOpenBagTypePicker = { showBagTypeDialog = true },
                                 prefs = prefs,
                                 okBg = okBg,
                                 okFg = okFg,
@@ -1240,6 +1256,22 @@ fun DocScanHistoryDialog(
             onCancel = { pendingDeleteEntry = null },
         )
     }
+
+    if (showBagTypeDialog) {
+        BagTypePickerDialog(
+            selectedPreset = activeBagType,
+            onSelect = { preset ->
+                if (onSelectBagType != null) {
+                    onSelectBagType(preset)
+                } else {
+                    localBagType = preset
+                    if (prefs != null) saveSelectedBagTypePreset(prefs, preset)
+                }
+            },
+            onDismiss = { showBagTypeDialog = false },
+            t = t,
+        )
+    }
 }
 
 @Composable
@@ -1279,6 +1311,8 @@ private fun ScanEntryDetailView(
     columns: List<List<String>>,
     totalKg: Double,
     onColumnsChange: (List<List<String>>) -> Unit,
+    selectedBagType: BagTypePreset? = null,
+    onOpenBagTypePicker: (() -> Unit)? = null,
     prefs: SharedPreferences? = null,
     okBg: Color = Color(0xFFE7F7EE),
     okFg: Color = Color(0xFF15803D),
@@ -1286,6 +1320,24 @@ private fun ScanEntryDetailView(
     val t = useT()
     var fullBmp by remember(entry.imagePath) { mutableStateOf<Bitmap?>(null) }
     var showFullImage by remember(entry.imagePath) { mutableStateOf(false) }
+
+    val parsedNumericCols = remember(columns) {
+        columns.map { col ->
+            col.map { cell ->
+                val n = cell.replace(",", ".").toDoubleOrNull()
+                if (n != null && n.isFinite() && n > 0.0) n else 0.0
+            }
+        }
+    }
+    val cellBagWeights = remember(parsedNumericCols, selectedBagType) {
+        computeCellBagsForPreset(parsedNumericCols, selectedBagType)
+    }
+    val colBagTotals = remember(parsedNumericCols, cellBagWeights) {
+        computeColBagsFromCells(parsedNumericCols, cellBagWeights)
+    }
+    val totalBagsCount = remember(colBagTotals) {
+        computeTotalBags(colBagTotals)
+    }
 
     LaunchedEffect(entry.imagePath) {
         fullBmp = withContext(Dispatchers.IO) {
@@ -1366,6 +1418,22 @@ private fun ScanEntryDetailView(
                             fontFamily = CN.fontRounded,
                             style = androidx.compose.material3.LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
                         )
+                    }
+                    if (totalBagsCount > 0.0) {
+                        Box(
+                            modifier = Modifier
+                                .clip(CircleShape)
+                                .background(CN.well)
+                                .padding(horizontal = 8.dp, vertical = 4.dp),
+                        ) {
+                            Text(
+                                text = "${formatBagCount(totalBagsCount)} ${t("bao_unit")}",
+                                color = CN.ink,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                fontFamily = CN.fontRounded,
+                            )
+                        }
                     }
                 }
             }
@@ -1525,25 +1593,51 @@ private fun ScanEntryDetailView(
                     fontFamily = CN.fontRounded,
                 )
                 Row(
-                    modifier = Modifier
-                        .height(28.dp)
-                        .clip(RoundedCornerShape(999.dp))
-                        .background(CN.surface)
-                        .clickable {
-                            onColumnsChange(columns + listOf(List(DOC_ROWS_PER_COL) { "" }))
-                        }
-                        .padding(horizontal = 10.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
-                    CnDocPlusIcon(size = 12.dp, color = CN.ink)
-                    Text(
-                        text = t("sync_qr_doc_add_col"),
-                        color = CN.ink,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        fontFamily = CN.fontRounded,
-                    )
+                    if (onOpenBagTypePicker != null) {
+                        Row(
+                            modifier = Modifier
+                                .height(28.dp)
+                                .clip(RoundedCornerShape(999.dp))
+                                .background(if (selectedBagType != null) CN.accentSoft else CN.surface)
+                                .clickable { onOpenBagTypePicker() }
+                                .padding(horizontal = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        ) {
+                            Text(
+                                text = selectedBagType?.let { t(it.titleKey) } ?: t("bag_type_btn"),
+                                color = if (selectedBagType != null) CN.accent else CN.ink,
+                                fontSize = 10.5.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                fontFamily = CN.fontRounded,
+                                maxLines = 1,
+                            )
+                        }
+                    }
+                    Row(
+                        modifier = Modifier
+                            .height(28.dp)
+                            .clip(RoundedCornerShape(999.dp))
+                            .background(CN.surface)
+                            .clickable {
+                                onColumnsChange(columns + listOf(List(DOC_ROWS_PER_COL) { "" }))
+                            }
+                            .padding(horizontal = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        CnDocPlusIcon(size = 12.dp, color = CN.ink)
+                        Text(
+                            text = t("sync_qr_doc_add_col"),
+                            color = CN.ink,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            fontFamily = CN.fontRounded,
+                        )
+                    }
                 }
             }
             Row(
@@ -1597,6 +1691,9 @@ private fun ScanEntryDetailView(
                         }
                         for (ri in 0 until DOC_ROWS_PER_COL) {
                             val cellVal = col.getOrNull(ri).orEmpty()
+                            val numVal = parsedNumericCols.getOrNull(ci)?.getOrNull(ri) ?: 0.0
+                            val wVal = cellBagWeights.getOrNull(ci)?.getOrNull(ri) ?: 1.0
+                            val isHalfCell = numVal > 0.0 && wVal != 1.0
                             Box(
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -1642,20 +1739,61 @@ private fun ScanEntryDetailView(
                                         }
                                     },
                                 )
+                                if (isHalfCell) {
+                                    Box(
+                                        modifier = Modifier
+                                            .align(Alignment.TopEnd)
+                                            .padding(top = 2.dp, end = 3.dp)
+                                            .clip(CircleShape)
+                                            .background(CN.accentSoft)
+                                            .padding(horizontal = 4.dp, vertical = 1.dp),
+                                    ) {
+                                        Text(
+                                            text = formatBagCount(wVal),
+                                            color = CN.accent,
+                                            fontSize = 8.sp,
+                                            lineHeight = 8.sp,
+                                            fontWeight = FontWeight.Black,
+                                            fontFamily = CN.fontRounded,
+                                        )
+                                    }
+                                }
                             }
                         }
-                        Text(
-                            text = "${formatKgClean(colSum)} kg",
-                            color = CN.ink,
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Black,
-                            fontFamily = CN.fontRounded,
-                            textAlign = TextAlign.Center,
-                            style = androidx.compose.material3.LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
+                        val colBagCnt = colBagTotals.getOrNull(ci) ?: 0.0
+                        Column(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(top = 1.dp),
-                        )
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(2.dp),
+                        ) {
+                            Text(
+                                text = "${formatKgClean(colSum)} kg",
+                                color = CN.ink,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Black,
+                                fontFamily = CN.fontRounded,
+                                textAlign = TextAlign.Center,
+                                style = androidx.compose.material3.LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
+                            )
+                            if (colBagCnt > 0.0) {
+                                Box(
+                                    modifier = Modifier
+                                        .clip(CircleShape)
+                                        .background(CN.accentSoft)
+                                        .padding(horizontal = 6.dp, vertical = 1.dp),
+                                ) {
+                                    Text(
+                                        text = "${formatBagCount(colBagCnt)} ${t("bao_unit")}",
+                                        color = CN.accent,
+                                        fontSize = 9.5.sp,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        fontFamily = CN.fontRounded,
+                                    )
+                                }
+                            }
+                        }
                     }
                 }
             }

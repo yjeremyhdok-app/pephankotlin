@@ -2033,6 +2033,11 @@ fun QrDataSyncModal(
             }
         },
         prefs = prefs,
+        selectedBagType = selectedBagType,
+        onSelectBagType = { preset ->
+            selectedBagType = preset
+            saveSelectedBagTypePreset(prefs, preset)
+        },
     )
 
     DocPersonPickerDialog(

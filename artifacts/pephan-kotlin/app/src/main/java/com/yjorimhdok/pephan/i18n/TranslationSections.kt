@@ -475,4 +475,11 @@ val TRANSLATION_SECTIONS: List<TranslationSection> = listOf(
             "drive_signout_title", "drive_signout_desc", "drive_signout_backup_btn",
         ),
     ),
+    TranslationSection(
+        "Quét & Tạo QR chấm công",
+        listOf(
+            "lc_qr_title", "lc_qr_btn", "lc_qr_scan_desc", "lc_qr_err_is_khoan",
+            "lc_qr_no_data", "lc_qr_new_worker_badge", "lc_qr_days_added_toast",
+        ),
+    ),
 )

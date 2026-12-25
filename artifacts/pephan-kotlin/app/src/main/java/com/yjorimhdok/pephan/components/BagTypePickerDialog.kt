@@ -23,6 +23,10 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -214,7 +218,9 @@ fun CellBagPickerDialog(
     onDismiss: () -> Unit,
     t: (String) -> String,
 ) {
-    val autoWeight = if (cellKg > 0.0 && selectedPreset != null) selectedPreset.classifyKg(cellKg) else null
+    var cellPreset by remember(colIdx, rowIdx, selectedPreset) { mutableStateOf(selectedPreset) }
+    var showLocalTypePicker by remember(colIdx, rowIdx) { mutableStateOf(false) }
+    val autoWeight = if (cellKg > 0.0) (cellPreset?.classifyKg(cellKg) ?: 1.0) else null
     val quickOptions = (listOf(1.0) + bagPresets).distinct()
 
     Dialog(
@@ -292,11 +298,11 @@ fun CellBagPickerDialog(
                         modifier = Modifier
                             .clip(CircleShape)
                             .background(CN.surface)
-                            .clickable(onClick = onOpenBagTypePicker)
+                            .clickable { showLocalTypePicker = true }
                             .padding(horizontal = 10.dp, vertical = 5.dp),
                     ) {
                         Text(
-                            text = selectedPreset?.let { t(it.titleKey) } ?: t("bag_type_btn"),
+                            text = cellPreset?.let { t(it.titleKey) } ?: t("bag_type_none"),
                             color = CN.ink,
                             fontSize = 11.sp,
                             fontWeight = FontWeight.ExtraBold,
@@ -325,7 +331,8 @@ fun CellBagPickerDialog(
                                 fontFamily = CN.fontRounded,
                             )
                             Text(
-                                text = "${fmtDialogKg(cellKg)} kg · ${t(selectedPreset!!.ruleKey)}",
+                                text = cellPreset?.let { "${fmtDialogKg(cellKg)} kg · ${t(it.ruleKey)}" }
+                                    ?: "${fmtDialogKg(cellKg)} kg · ${t("bag_type_none_sub")}",
                                 color = CN.secondary,
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.Medium,
@@ -342,7 +349,7 @@ fun CellBagPickerDialog(
                                 .padding(horizontal = 12.dp, vertical = 6.dp),
                         ) {
                             Text(
-                                text = t("cell_bag_apply_btn"),
+                                text = "${t("cell_bag_apply_btn")} · ${formatBagCount(autoWeight)}",
                                 color = Color.White,
                                 fontSize = 11.5.sp,
                                 fontWeight = FontWeight.ExtraBold,
@@ -416,5 +423,14 @@ fun CellBagPickerDialog(
                 }
             }
         }
+    }
+
+    if (showLocalTypePicker) {
+        BagTypePickerDialog(
+            selectedPreset = cellPreset,
+            onSelect = { preset -> cellPreset = preset },
+            onDismiss = { showLocalTypePicker = false },
+            t = t,
+        )
     }
 }

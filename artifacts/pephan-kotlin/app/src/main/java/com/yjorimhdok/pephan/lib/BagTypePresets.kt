@@ -96,12 +96,43 @@ fun saveSelectedBagTypePreset(prefs: SharedPreferences, preset: BagTypePreset?) 
 fun computeCellBagsForPreset(
     columns: List<List<Double>>,
     preset: BagTypePreset?,
-): List<List<Double>> = columns.map { col ->
-    col.map { kg ->
-        when {
-            !kg.isFinite() || kg <= 0.0 -> 1.0
-            preset != null -> preset.classifyKg(kg)
-            else -> 1.0
+): List<List<Double>> {
+    if (preset == null) {
+        return columns.map { col -> col.map { 1.0 } }
+    }
+    var sheetMaxKg = 0.0
+    for (col in columns) {
+        for (kg in col) {
+            if (kg.isFinite() && kg > sheetMaxKg) {
+                sheetMaxKg = kg
+            }
+        }
+    }
+    // Guard: if not a single bag in the entire sheet reaches this bag type's full range
+    // (e.g. picking "Bao 85-100+ kg" on a sheet of ~70 kg bags), do not mark every cell as 0.5.
+    if (sheetMaxKg < preset.fullMinKg) {
+        return columns.map { col -> col.map { 1.0 } }
+    }
+    return columns.map { col ->
+        var nonEmptyCount = 0
+        var colMaxKg = 0.0
+        var halfCount = 0
+        for (kg in col) {
+            if (kg.isFinite() && kg > 0.0) {
+                nonEmptyCount++
+                if (kg > colMaxKg) colMaxKg = kg
+                if (kg <= preset.halfMaxKg) halfCount++
+            }
+        }
+        // Guard: if an entire 3+ row column has zero full-size bags and every cell would be 0.5,
+        // keep that column as full bags instead of filling the whole column with 0.5.
+        val skipColumn = nonEmptyCount >= 3 && colMaxKg < preset.fullMinKg && halfCount == nonEmptyCount
+        col.map { kg ->
+            when {
+                !kg.isFinite() || kg <= 0.0 -> 1.0
+                skipColumn -> 1.0
+                else -> preset.classifyKg(kg)
+            }
         }
     }
 }
