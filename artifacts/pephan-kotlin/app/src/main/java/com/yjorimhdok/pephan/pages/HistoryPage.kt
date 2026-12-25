@@ -96,8 +96,12 @@ import com.yjorimhdok.pephan.components.ui.DayTypeFilterCounts
 import com.yjorimhdok.pephan.components.ui.DayTypeFilterDialog
 import com.yjorimhdok.pephan.components.ui.EmptyState
 import com.yjorimhdok.pephan.components.ui.FilterFunnelIcon
-import com.yjorimhdok.pephan.components.ui.matchesDayRecordFilter
+import com.yjorimhdok.pephan.components.ui.HaiKhoanDayFilters
+import com.yjorimhdok.pephan.components.ui.LamCongDayFilters
+import com.yjorimhdok.pephan.components.ui.PriceFilterOption
 import com.yjorimhdok.pephan.components.ui.matchesKhoanFilter
+import com.yjorimhdok.pephan.components.ui.matchesLamCongFilter
+import com.yjorimhdok.pephan.components.ui.normalizePriceFilterKey
 import com.yjorimhdok.pephan.hooks.DayRecord
 import com.yjorimhdok.pephan.hooks.DayStatus
 import com.yjorimhdok.pephan.hooks.WorkPeriod
@@ -1824,6 +1828,64 @@ private fun LamCongHistory(prefs: SharedPreferences) {
         if (maxClosedDate != null) entries.filter { it.date > maxClosedDate } else entries
     }
 
+    var selectedFilters by remember { mutableStateOf<Set<DayTypeFilter>>(emptySet()) }
+    var showFilterDialog by remember { mutableStateOf(false) }
+
+    val filterCounts = remember(currentEntries) {
+        var halfDay = 0
+        var belowAdminHours = 0
+        var noOvertime = 0
+        var hasOvertime = 0
+        currentEntries.forEach { e ->
+            if (e.status == "worked") {
+                if (e.customHours == 4.0) halfDay++
+                if (e.customHours != null && e.customHours < 8.0) belowAdminHours++
+                if (e.overtimeHours <= 0.0) noOvertime++
+                if (e.overtimeHours > 0.0) hasOvertime++
+            }
+        }
+        DayTypeFilterCounts(
+            halfDay = halfDay,
+            belowAdminHours = belowAdminHours,
+            noOvertime = noOvertime,
+            hasOvertime = hasOvertime,
+        )
+    }
+
+    val displayedEntries = remember(currentEntries, selectedFilters) {
+        if (selectedFilters.isEmpty()) currentEntries
+        else currentEntries.filter { e ->
+            matchesLamCongFilter(
+                isWorked = e.status == "worked",
+                customHours = e.customHours,
+                overtimeHours = e.overtimeHours,
+                selected = selectedFilters,
+            )
+        }
+    }
+
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            t("history_title_lc"),
+            fontFamily = CornerNookFonts.Rounded,
+            fontWeight = FontWeight.Black,
+            fontSize = 28.sp,
+            color = CN.ink,
+            modifier = Modifier.weight(1f),
+        )
+        if (currentEntries.isNotEmpty()) {
+            DayTypeFilterButton(
+                activeCount = selectedFilters.size,
+                onClick = { showFilterDialog = true },
+                t = t,
+            )
+        }
+    }
+
     if (entries.isEmpty() && lamCong.periods.isEmpty()) {
         EmptyState(variant = "records", title = t("no_data"), description = "")
         return
@@ -1857,7 +1919,28 @@ private fun LamCongHistory(prefs: SharedPreferences) {
             Text(t("current_period_label"), fontFamily = CornerNookFonts.Rounded, fontWeight = FontWeight.Bold, fontSize = 12.sp, color = CN.secondary, modifier = Modifier.padding(start = 4.dp, end = 4.dp, top = 4.dp))
         }
 
-        currentEntries.forEach { entry ->
+        if (selectedFilters.isNotEmpty() && displayedEntries.isEmpty()) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(26.dp))
+                    .background(CN.surface)
+                    .padding(28.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                FilterFunnelIcon(size = 24.dp, tint = CN.secondary)
+                Text(
+                    text = t("no_data"),
+                    color = CN.secondary,
+                    fontFamily = CornerNookFonts.Body,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 13.5.sp,
+                )
+            }
+        }
+
+        displayedEntries.forEach { entry ->
             val dateObj = histParseDate(entry.date)
             val isWorked = entry.status == "worked"
             Column(modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(26.dp)).background(CN.surface)) {
@@ -1957,6 +2040,24 @@ private fun LamCongHistory(prefs: SharedPreferences) {
                 }
             }
         }
+    }
+
+    if (showFilterDialog) {
+        DayTypeFilterDialog(
+            selected = selectedFilters,
+            counts = filterCounts,
+            onToggle = { filter ->
+                selectedFilters = if (filter in selectedFilters) {
+                    selectedFilters - filter
+                } else {
+                    selectedFilters + filter
+                }
+            },
+            onClear = { selectedFilters = emptySet() },
+            onDismiss = { showFilterDialog = false },
+            t = t,
+            availableOptions = LamCongDayFilters,
+        )
     }
 }
 
@@ -3463,6 +3564,7 @@ fun HistoryPage(
     }
 
     var selectedDayFilters by remember { mutableStateOf<Set<DayTypeFilter>>(emptySet()) }
+    var selectedPrices by remember { mutableStateOf<Set<Double>>(emptySet()) }
     var showDayFilterDialog by remember { mutableStateOf(false) }
 
     val entryHasSecJob: (HistMergedEntry) -> Boolean = { item ->
@@ -3484,11 +3586,6 @@ fun HistoryPage(
 
     val dayFilterCounts = remember(visibleMergedEntries, secVersion, workerId, gardenOwnerId, jobType) {
         var secondaryJob = 0
-        var halfDay = 0
-        var belowAdminHours = 0
-        var noOvertime = 0
-        var hasOvertime = 0
-
         visibleMergedEntries.forEach { item ->
             when (item) {
                 is HistMergedEntry.SecOnly -> {
@@ -3497,32 +3594,39 @@ fun HistoryPage(
                 is HistMergedEntry.Khoan -> {
                     if (entryHasSecJob(item)) secondaryJob++
                 }
-                is HistMergedEntry.Ngay -> {
-                    if (item.entry.status == DayStatus.Worked) {
-                        if (item.entry.customHours == 4.0) halfDay++
-                        if (item.entry.customHours != null && item.entry.customHours < 8.0) belowAdminHours++
-                        if (item.entry.overtimeHours <= 0.0) noOvertime++
-                        if (item.entry.overtimeHours > 0.0) hasOvertime++
-                    }
-                }
+                is HistMergedEntry.Ngay -> Unit
             }
         }
-        DayTypeFilterCounts(
-            secondaryJob = secondaryJob,
-            halfDay = halfDay,
-            belowAdminHours = belowAdminHours,
-            noOvertime = noOvertime,
-            hasOvertime = hasOvertime,
-        )
+        DayTypeFilterCounts(secondaryJob = secondaryJob)
     }
 
-    val displayedEntries = remember(visibleMergedEntries, selectedDayFilters, secVersion, workerId, gardenOwnerId, jobType) {
-        if (selectedDayFilters.isEmpty()) visibleMergedEntries
+    val priceOptions = remember(visibleMergedEntries, selectedPrice) {
+        val countsByPrice = linkedMapOf<Double, Int>()
+        visibleMergedEntries.forEach { item ->
+            if (item is HistMergedEntry.Khoan) {
+                val key = normalizePriceFilterKey(getRecordPrice(item.record, selectedPrice))
+                countsByPrice[key] = (countsByPrice[key] ?: 0) + 1
+            }
+        }
+        countsByPrice.entries
+            .sortedWith(compareBy<Map.Entry<Double, Int>> { if (it.key <= 0.0) 1 else 0 }.thenBy { it.key })
+            .map { PriceFilterOption(price = it.key, count = it.value) }
+    }
+
+    val hasActiveDayFilters = selectedDayFilters.isNotEmpty() || selectedPrices.isNotEmpty()
+
+    val displayedEntries = remember(visibleMergedEntries, selectedDayFilters, selectedPrices, selectedPrice, secVersion, workerId, gardenOwnerId, jobType) {
+        if (!hasActiveDayFilters) visibleMergedEntries
         else visibleMergedEntries.filter { item ->
             when (item) {
                 is HistMergedEntry.SecOnly -> DayTypeFilter.SecondaryJob in selectedDayFilters && calcSecondaryTotal(item.secJob.columns) > 0.0
-                is HistMergedEntry.Khoan -> matchesKhoanFilter(entryHasSecJob(item), selectedDayFilters)
-                is HistMergedEntry.Ngay -> matchesDayRecordFilter(item.entry, false, selectedDayFilters)
+                is HistMergedEntry.Khoan -> matchesKhoanFilter(
+                    hasSecondaryJob = entryHasSecJob(item),
+                    recordPrice = getRecordPrice(item.record, selectedPrice),
+                    selected = selectedDayFilters,
+                    selectedPrices = selectedPrices,
+                )
+                is HistMergedEntry.Ngay -> false
             }
         }
     }
@@ -3610,7 +3714,6 @@ fun HistoryPage(
                     CombineHistory(prefs, combineMode)
                 }
                 jobType == "lam_cong" -> {
-                    Text(t("history_title_lc"), fontFamily = CornerNookFonts.Rounded, fontWeight = FontWeight.Black, fontSize = 28.sp, color = CN.ink, modifier = Modifier.padding(horizontal = 4.dp))
                     LamCongHistory(prefs)
                 }
                 workerId == null -> HistoryNoWorkerCard(isCustomJob = isCustomJob, t = t)
@@ -3621,7 +3724,7 @@ fun HistoryPage(
                         isHarvestJob = isHarvestJob,
                         jobType = jobType,
                         hasEntries = visibleMergedEntries.isNotEmpty(),
-                        filterActiveCount = selectedDayFilters.size,
+                        filterActiveCount = selectedDayFilters.size + selectedPrices.size,
                         onOpenFilter = { showDayFilterDialog = true },
                         onExport = handleExport,
                         t = t,
@@ -3670,7 +3773,7 @@ fun HistoryPage(
                                 horizontalAlignment = Alignment.CenterHorizontally,
                             ) {
                                 Box(Modifier.size(56.dp).clip(CircleShape).background(CN.well), contentAlignment = Alignment.Center) {
-                                    if (selectedDayFilters.isNotEmpty()) {
+                                    if (hasActiveDayFilters) {
                                         FilterFunnelIcon(size = 24.dp, tint = CN.secondary)
                                     } else {
                                         IconLich(size = 28.dp, tint = CN.secondary)
@@ -3790,9 +3893,22 @@ fun HistoryPage(
                     selectedDayFilters + filter
                 }
             },
-            onClear = { selectedDayFilters = emptySet() },
+            onClear = {
+                selectedDayFilters = emptySet()
+                selectedPrices = emptySet()
+            },
             onDismiss = { showDayFilterDialog = false },
             t = t,
+            availableOptions = HaiKhoanDayFilters,
+            priceOptions = priceOptions,
+            selectedPrices = selectedPrices,
+            onTogglePrice = { priceKey ->
+                selectedPrices = if (priceKey in selectedPrices) {
+                    selectedPrices - priceKey
+                } else {
+                    selectedPrices + priceKey
+                }
+            },
         )
     }
 }

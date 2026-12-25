@@ -45,10 +45,11 @@ import com.yjorimhdok.pephan.components.ui.DayTypeFilterButton
 import com.yjorimhdok.pephan.components.ui.DayTypeFilterCounts
 import com.yjorimhdok.pephan.components.ui.DayTypeFilterDialog
 import com.yjorimhdok.pephan.components.ui.FilterFunnelIcon
-import com.yjorimhdok.pephan.components.ui.matchesDayRecordFilter
+import com.yjorimhdok.pephan.components.ui.HaiKhoanDayFilters
+import com.yjorimhdok.pephan.components.ui.PriceFilterOption
 import com.yjorimhdok.pephan.components.ui.matchesKhoanFilter
+import com.yjorimhdok.pephan.components.ui.normalizePriceFilterKey
 import com.yjorimhdok.pephan.hooks.DayRecord
-import com.yjorimhdok.pephan.hooks.DayStatus
 import com.yjorimhdok.pephan.hooks.calcDayIncome
 import com.yjorimhdok.pephan.lib.LocalRecord
 import com.yjorimhdok.pephan.lib.LocalWorker
@@ -87,51 +88,49 @@ internal fun TotalsHkDayRecordsList(
 ) {
     val tabularStyle = TextStyle(fontFeatureSettings = "tnum")
     var selectedFilters by remember { mutableStateOf<Set<DayTypeFilter>>(emptySet()) }
+    var selectedPrices by remember { mutableStateOf<Set<Double>>(emptySet()) }
     var showFilterDialog by remember { mutableStateOf(false) }
 
     val filterCounts = remember(sortedRecords, secJobByDate, ngayWorkedEntries) {
         var secondaryJob = 0
-        var halfDay = 0
-        var belowAdminHours = 0
-        var noOvertime = 0
-        var hasOvertime = 0
-
         sortedRecords.forEach { record ->
             val hasSec = secJobByDate[record.date]?.let { calcSecondaryTotal(it.columns) > 0.0 } == true
             if (hasSec) secondaryJob++
         }
-        ngayWorkedEntries.forEach { (date, entry) ->
+        ngayWorkedEntries.forEach { (date, _) ->
             val hasSec = secJobByDate[date]?.let { calcSecondaryTotal(it.columns) > 0.0 } == true
             if (hasSec) secondaryJob++
-            if (entry.status == DayStatus.Worked) {
-                if (entry.customHours == 4.0) halfDay++
-                if (entry.customHours != null && entry.customHours < 8.0) belowAdminHours++
-                if (entry.overtimeHours <= 0.0) noOvertime++
-                if (entry.overtimeHours > 0.0) hasOvertime++
-            }
         }
-        DayTypeFilterCounts(
-            secondaryJob = secondaryJob,
-            halfDay = halfDay,
-            belowAdminHours = belowAdminHours,
-            noOvertime = noOvertime,
-            hasOvertime = hasOvertime,
-        )
+        DayTypeFilterCounts(secondaryJob = secondaryJob)
     }
 
-    val displayedRecords = remember(sortedRecords, secJobByDate, selectedFilters) {
-        if (selectedFilters.isEmpty()) sortedRecords
+    val priceOptions = remember(sortedRecords, price) {
+        val countsByPrice = linkedMapOf<Double, Int>()
+        sortedRecords.forEach { record ->
+            val key = normalizePriceFilterKey(getRecordPrice(record, price))
+            countsByPrice[key] = (countsByPrice[key] ?: 0) + 1
+        }
+        countsByPrice.entries
+            .sortedWith(compareBy<Map.Entry<Double, Int>> { if (it.key <= 0.0) 1 else 0 }.thenBy { it.key })
+            .map { PriceFilterOption(price = it.key, count = it.value) }
+    }
+
+    val hasActiveFilters = selectedFilters.isNotEmpty() || selectedPrices.isNotEmpty()
+
+    val displayedRecords = remember(sortedRecords, secJobByDate, selectedFilters, selectedPrices, price) {
+        if (!hasActiveFilters) sortedRecords
         else sortedRecords.filter { record ->
             val hasSec = secJobByDate[record.date]?.let { calcSecondaryTotal(it.columns) > 0.0 } == true
-            matchesKhoanFilter(hasSec, selectedFilters)
+            val recPrice = getRecordPrice(record, price)
+            matchesKhoanFilter(hasSec, recPrice, selectedFilters, selectedPrices)
         }
     }
 
-    val displayedNgayEntries = remember(ngayWorkedEntries, secJobByDate, selectedFilters) {
-        if (selectedFilters.isEmpty()) ngayWorkedEntries
-        else ngayWorkedEntries.filter { (date, entry) ->
+    val displayedNgayEntries = remember(ngayWorkedEntries, secJobByDate, selectedFilters, selectedPrices) {
+        if (!hasActiveFilters) ngayWorkedEntries
+        else ngayWorkedEntries.filter { (date, _) ->
             val hasSec = secJobByDate[date]?.let { calcSecondaryTotal(it.columns) > 0.0 } == true
-            matchesDayRecordFilter(entry, hasSec, selectedFilters)
+            matchesKhoanFilter(hasSec, null, selectedFilters, selectedPrices)
         }
     }
 
@@ -155,13 +154,13 @@ internal fun TotalsHkDayRecordsList(
                 modifier = Modifier.weight(1f),
             )
             DayTypeFilterButton(
-                activeCount = selectedFilters.size,
+                activeCount = selectedFilters.size + selectedPrices.size,
                 onClick = { showFilterDialog = true },
                 t = t,
             )
         }
 
-        if (selectedFilters.isNotEmpty() && displayedRecords.isEmpty() && displayedNgayEntries.isEmpty()) {
+        if (hasActiveFilters && displayedRecords.isEmpty() && displayedNgayEntries.isEmpty()) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -919,9 +918,22 @@ internal fun TotalsHkDayRecordsList(
                     selectedFilters + filter
                 }
             },
-            onClear = { selectedFilters = emptySet() },
+            onClear = {
+                selectedFilters = emptySet()
+                selectedPrices = emptySet()
+            },
             onDismiss = { showFilterDialog = false },
             t = t,
+            availableOptions = HaiKhoanDayFilters,
+            priceOptions = priceOptions,
+            selectedPrices = selectedPrices,
+            onTogglePrice = { priceKey ->
+                selectedPrices = if (priceKey in selectedPrices) {
+                    selectedPrices - priceKey
+                } else {
+                    selectedPrices + priceKey
+                }
+            },
         )
     }
 }

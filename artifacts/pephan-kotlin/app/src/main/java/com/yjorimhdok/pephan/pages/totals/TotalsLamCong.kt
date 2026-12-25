@@ -64,6 +64,13 @@ import com.yjorimhdok.pephan.components.WorkerSilhouetteSvg
 import com.yjorimhdok.pephan.components.icons.IconTinhTong
 import com.yjorimhdok.pephan.components.ui.AnimatedCounter
 import com.yjorimhdok.pephan.components.ui.AutoFitText
+import com.yjorimhdok.pephan.components.ui.DayTypeFilter
+import com.yjorimhdok.pephan.components.ui.DayTypeFilterButton
+import com.yjorimhdok.pephan.components.ui.DayTypeFilterCounts
+import com.yjorimhdok.pephan.components.ui.DayTypeFilterDialog
+import com.yjorimhdok.pephan.components.ui.FilterFunnelIcon
+import com.yjorimhdok.pephan.components.ui.LamCongDayFilters
+import com.yjorimhdok.pephan.components.ui.matchesLamCongFilter
 import com.yjorimhdok.pephan.hooks.AppThemeMode
 import com.yjorimhdok.pephan.hooks.DayStatus
 import com.yjorimhdok.pephan.hooks.calcDayIncome
@@ -117,6 +124,8 @@ internal fun LamCongTotals(
     var selectedPeriodId by remember { mutableStateOf("current") }
     var expandedDate by remember { mutableStateOf<String?>(null) }
     var expandedSlotDate by remember { mutableStateOf<String?>(null) }
+    var selectedDayFilters by remember { mutableStateOf<Set<DayTypeFilter>>(emptySet()) }
+    var showDayFilterDialog by remember { mutableStateOf(false) }
     var showDeductDialog by remember { mutableStateOf(false) }
     var selectedDeductIds by remember { mutableStateOf(emptySet<String>()) }
     var showPrintDialog by remember { mutableStateOf(false) }
@@ -234,6 +243,39 @@ internal fun LamCongTotals(
             val period = periods.find { it.id == selectedPeriodId }
             if (period == null) lamCongEntries
             else lamCongEntries.filter { it.date >= period.startDate && it.date <= period.endDate }
+        }
+    }
+
+    val dayFilterCounts = remember(activeEntries) {
+        var halfDay = 0
+        var belowAdminHours = 0
+        var noOvertime = 0
+        var hasOvertime = 0
+        activeEntries.forEach { e ->
+            if (e.status == DayStatus.Worked) {
+                if (e.customHours == 4.0) halfDay++
+                if (e.customHours != null && e.customHours < 8.0) belowAdminHours++
+                if (e.overtimeHours <= 0.0) noOvertime++
+                if (e.overtimeHours > 0.0) hasOvertime++
+            }
+        }
+        DayTypeFilterCounts(
+            halfDay = halfDay,
+            belowAdminHours = belowAdminHours,
+            noOvertime = noOvertime,
+            hasOvertime = hasOvertime,
+        )
+    }
+
+    val displayedEntries = remember(activeEntries, selectedDayFilters) {
+        if (selectedDayFilters.isEmpty()) activeEntries
+        else activeEntries.filter { e ->
+            matchesLamCongFilter(
+                isWorked = e.status == DayStatus.Worked,
+                customHours = e.customHours,
+                overtimeHours = e.overtimeHours,
+                selected = selectedDayFilters,
+            )
         }
     }
 
@@ -776,14 +818,45 @@ internal fun LamCongTotals(
             val slotChipFg = if (isDark) Color(0xFFFCD34D) else Color(0xFFB45309)
 
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(
-                    text = t("day_detail"),
-                    color = CN.secondary,
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = 14.sp,
-                    modifier = Modifier.padding(start = 8.dp),
-                )
-                activeEntries.forEach { entry ->
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = t("day_detail"),
+                        color = CN.secondary,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 14.sp,
+                        modifier = Modifier.weight(1f),
+                    )
+                    DayTypeFilterButton(
+                        activeCount = selectedDayFilters.size,
+                        onClick = { showDayFilterDialog = true },
+                        t = t,
+                    )
+                }
+                if (selectedDayFilters.isNotEmpty() && displayedEntries.isEmpty()) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(24.dp))
+                            .background(CN.surface)
+                            .padding(horizontal = 20.dp, vertical = 24.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        FilterFunnelIcon(size = 24.dp, tint = CN.secondary)
+                        Text(
+                            text = t("no_data"),
+                            color = CN.secondary,
+                            fontFamily = CN.fontRounded,
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 13.5.sp,
+                        )
+                    }
+                }
+                displayedEntries.forEach { entry ->
                     val dateObj = totalsParseIsoDate(entry.date)
                     val isWorked = entry.status == DayStatus.Worked
                     val isExpanded = expandedDate == entry.date
@@ -1165,4 +1238,22 @@ internal fun LamCongTotals(
         onPrint = ::handlePrint,
         t = t,
     )
+
+    if (showDayFilterDialog) {
+        DayTypeFilterDialog(
+            selected = selectedDayFilters,
+            counts = dayFilterCounts,
+            onToggle = { filter ->
+                selectedDayFilters = if (filter in selectedDayFilters) {
+                    selectedDayFilters - filter
+                } else {
+                    selectedDayFilters + filter
+                }
+            },
+            onClear = { selectedDayFilters = emptySet() },
+            onDismiss = { showDayFilterDialog = false },
+            t = t,
+            availableOptions = LamCongDayFilters,
+        )
+    }
 }

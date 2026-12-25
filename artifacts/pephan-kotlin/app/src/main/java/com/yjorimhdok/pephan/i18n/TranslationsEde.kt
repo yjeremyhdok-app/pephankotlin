@@ -1089,15 +1089,16 @@ internal object TranslationsEde {
         m["lc_qr_days_added_toast"] = "Leh bi mŭt mthiăm hruê mă bruă"
 
         // Day type filter
-        m["filter_btn"] = "Ruah"
-        m["filter_day_title"] = "Ruah êmô̆ hruê"
-        m["filter_secondary_job"] = "Hruê bruă phŭ"
+        m["filter_btn"] = "Hkar"
+        m["filter_day_title"] = "Hkar mta hruê"
+        m["filter_secondary_job"] = "Hruê bruă phŭ"
         m["filter_half_day"] = "Mă mkrah hruê"
-        m["filter_below_admin_hours"] = "Êbưh hĭn mông bruă hruê"
+        m["filter_below_admin_hours"] = "Kgŭ hĭn ênoh mông bruă hruê"
         m["filter_no_overtime"] = "Amâo đĭ ka"
         m["filter_has_overtime"] = "Mâo đĭ ka"
+        m["filter_price_title"] = "Tui hlue ênoh pĕ phăn"
         m["filter_clear"] = "Dlăng jih"
-        m["filter_apply"] = "Yua"
+        m["filter_apply"] = "Drap"
     }
 
     val map: Map<String, String> = LinkedHashMap<String, String>().apply {

@@ -487,7 +487,7 @@ val TRANSLATION_SECTIONS: List<TranslationSection> = listOf(
         listOf(
             "filter_btn", "filter_day_title", "filter_secondary_job", "filter_half_day",
             "filter_below_admin_hours", "filter_no_overtime", "filter_has_overtime",
-            "filter_clear", "filter_apply",
+            "filter_price_title", "filter_clear", "filter_apply",
         ),
     ),
 )

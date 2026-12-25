@@ -1096,6 +1096,7 @@ internal object TranslationsVi {
         m["filter_below_admin_hours"] = "Thấp hơn giờ hành chính"
         m["filter_no_overtime"] = "Không tăng ca"
         m["filter_has_overtime"] = "Có tăng ca"
+        m["filter_price_title"] = "Theo giá hái khoán"
         m["filter_clear"] = "Xem tất cả"
         m["filter_apply"] = "Áp dụng"
     }
