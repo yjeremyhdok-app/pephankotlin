@@ -428,14 +428,15 @@ class LamCongStateHolder(
         currentOvertimeHours = h
     }
 
-    fun updateDayWorkerCount(date: String, count: Int) {
+    fun updateDayWorkerCount(date: String, count: Int): Boolean {
         val u = getUid()
         val w = getWid()
         val g = getGid()
-        val existing = attendance[date] ?: return
+        val existing = attendance[date] ?: return false
         val updated = LinkedHashMap(attendance).apply { put(date, existing.copy(workerCount = count)) }
         attendance = updated
         saveAttendance(u, w, g, appState.jobType, updated)
+        return true
     }
 
     fun endPeriod(endDate: String, sourceDates: List<String>? = null): Boolean {

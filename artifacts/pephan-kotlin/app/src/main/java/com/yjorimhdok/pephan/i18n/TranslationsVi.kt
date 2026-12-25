@@ -642,6 +642,7 @@ internal object TranslationsVi {
         m["custom_amount_dialog_title"] = "Nhập số tiền đã lấy"
         m["custom_amount_day_total"] = "Tổng ngày"
         m["custom_amount_taken_label"] = "Đã lấy"
+        m["deduct_taken_full"] = "Đã lấy hết"
         m["custom_amount_remaining"] = "còn"
         m["custom_amount_remaining_label"] = "Tiền còn lại"
         m["custom_amount_placeholder"] = "Nhập số tiền đã lấy..."

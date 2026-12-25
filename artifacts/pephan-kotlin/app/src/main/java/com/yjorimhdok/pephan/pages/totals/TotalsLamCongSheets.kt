@@ -51,6 +51,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.yjorimhdok.pephan.components.OwnerAvatarIcon
 import com.yjorimhdok.pephan.components.WorkerAvatarIcon
+import com.yjorimhdok.pephan.components.icons.IcoDollar
 import com.yjorimhdok.pephan.components.icons.IcoPrint
 import com.yjorimhdok.pephan.components.icons.IcoTrophy
 import com.yjorimhdok.pephan.components.icons.IconLich
@@ -461,8 +462,8 @@ internal fun TotalsLcDayDeductSheet(
                                                 append(getDayName(totalsParseIsoDate(key), t))
                                                 if (checked) {
                                                     append(" · ")
-                                                    if (isPartial) append("Đã lấy ${totalsFormatK(effectiveDeduct)}k")
-                                                    else append("Đã lấy hết")
+                                                    if (isPartial) append("${t("custom_amount_taken_label")} ${totalsFormatK(effectiveDeduct)}k")
+                                                    else append(t("deduct_taken_full"))
                                                 }
                                             },
                                             color = if (checked && isPartial) CN.accent else if (checked) CN.ink else CN.secondary,
@@ -595,7 +596,7 @@ internal fun TotalsLcCustomAmountDialog(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(Color(0x80000000))
+                .background(Color.Black.copy(alpha = 0.48f))
                 .clickable(remember { MutableInteractionSource() }, null, onClick = onDismiss),
             contentAlignment = Alignment.Center,
         ) {
@@ -603,84 +604,223 @@ internal fun TotalsLcCustomAmountDialog(
                 modifier = Modifier
                     .widthIn(max = 384.dp)
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp)
-                    .clip(RoundedCornerShape(24.dp))
-                    .background(Color.White)
+                    .padding(horizontal = 20.dp)
+                    .clip(RoundedCornerShape(30.dp))
+                    .background(CN.surface)
                     .clickable(remember { MutableInteractionSource() }, null, onClick = {})
-                    .padding(24.dp),
+                    .padding(20.dp),
             ) {
-                Row(Modifier.fillMaxWidth().padding(bottom = 16.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.Top) {
-                    Column {
-                        Text(t("custom_amount_dialog_title"), color = Color(0xFF1F2937), fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                        Text(totalsFormatDateDmy(dialogKey), color = Color(0xFF9CA3AF), fontSize = 12.sp)
-                    }
-                    Box(Modifier.clip(CircleShape).clickable(onClick = onDismiss).padding(6.dp)) {
-                        TotalsXIcon(16.dp, Color(0xFF9CA3AF))
-                    }
-                }
+                // Header
                 Row(
-                    modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp).clip(RoundedCornerShape(22.dp)).background(CN.well).padding(12.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(bottom = 16.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text(t("full_day_income"), color = Color(0xFF0284C7), fontWeight = FontWeight.Medium, fontSize = 12.sp)
-                    Text("${totalsFormatVnd(maxInc)} đ", color = Color(0xFF0369A1), fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                    Row(
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(end = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(40.dp)
+                                .clip(CircleShape)
+                                .background(CN.well),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            IcoDollar(size = 18.dp, tint = CN.ink)
+                        }
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = t("custom_amount_dialog_title"),
+                                color = CN.ink,
+                                fontFamily = CN.fontRounded,
+                                fontWeight = FontWeight.ExtraBold,
+                                fontSize = 17.sp,
+                                lineHeight = 20.sp,
+                                letterSpacing = (-0.3).sp,
+                            )
+                            Text(
+                                text = totalsFormatDateDmy(dialogKey),
+                                color = CN.secondary,
+                                fontFamily = CN.fontBody,
+                                fontWeight = FontWeight.Medium,
+                                fontSize = 12.5.sp,
+                                modifier = Modifier.padding(top = 2.dp),
+                            )
+                        }
+                    }
+                    Box(
+                        modifier = Modifier
+                            .size(36.dp)
+                            .clip(CircleShape)
+                            .background(CN.well)
+                            .clickable(onClick = onDismiss),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        TotalsXIcon(15.dp, CN.ink)
+                    }
                 }
+
+                // Full day income card
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(bottom = 14.dp)
+                        .clip(RoundedCornerShape(20.dp))
+                        .background(CN.canvas)
+                        .padding(horizontal = 14.dp, vertical = 12.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = t("full_day_income"),
+                        color = CN.secondary,
+                        fontFamily = CN.fontRounded,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 12.5.sp,
+                    )
+                    Text(
+                        text = "${totalsFormatVnd(maxInc)} đ",
+                        color = CN.ink,
+                        fontFamily = CN.fontRounded,
+                        fontWeight = FontWeight.ExtraBold,
+                        fontSize = 15.sp,
+                        style = TextStyle(fontFeatureSettings = "tnum"),
+                    )
+                }
+
+                // Amount input well
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(56.dp)
-                        .clip(RoundedCornerShape(16.dp))
-                        .border(2.dp, Color(0xFF7DD3FC), RoundedCornerShape(16.dp))
-                        .background(Color.White)
-                        .padding(horizontal = 16.dp),
+                        .height(60.dp)
+                        .clip(RoundedCornerShape(22.dp))
+                        .background(CN.canvas)
+                        .border(
+                            width = 1.5.dp,
+                            color = if (tempAmount.isNotEmpty()) CN.ink else CN.hairline,
+                            shape = RoundedCornerShape(22.dp),
+                        )
+                        .padding(horizontal = 18.dp),
                     contentAlignment = Alignment.Center,
                 ) {
                     BasicTextField(
                         value = tempAmount,
                         onValueChange = { onTempAmountChange(it.filter { c -> c.isDigit() || c == '.' }) },
                         singleLine = true,
-                        textStyle = TextStyle(color = Color(0xFF111827), fontSize = 20.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center),
-                        cursorBrush = SolidColor(Color(0xFF0284C7)),
+                        textStyle = TextStyle(
+                            color = CN.ink,
+                            fontFamily = CN.fontRounded,
+                            fontSize = 26.sp,
+                            fontWeight = FontWeight.Black,
+                            textAlign = TextAlign.Center,
+                            fontFeatureSettings = "tnum",
+                        ),
+                        cursorBrush = SolidColor(CN.accent),
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                         decorationBox = { inner ->
-                            if (tempAmount.isEmpty()) Text("0", color = Color(0xFF9CA3AF), fontSize = 20.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
-                            inner()
+                            Box(
+                                modifier = Modifier.fillMaxWidth(),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                if (tempAmount.isEmpty()) {
+                                    Text(
+                                        text = "0",
+                                        color = CN.tertiary,
+                                        fontFamily = CN.fontRounded,
+                                        fontSize = 26.sp,
+                                        fontWeight = FontWeight.Black,
+                                        textAlign = TextAlign.Center,
+                                        style = TextStyle(fontFeatureSettings = "tnum"),
+                                    )
+                                }
+                                inner()
+                            }
                         },
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
+                    )
+                    Text(
+                        text = "k",
+                        color = if (tempAmount.isNotEmpty()) CN.accent else CN.tertiary,
+                        fontFamily = CN.fontRounded,
+                        fontWeight = FontWeight.ExtraBold,
+                        fontSize = 16.sp,
+                        modifier = Modifier.align(Alignment.CenterEnd),
                     )
                 }
+
                 Text(
                     text = t("custom_amount_unit_hint"),
-                    color = Color(0xFF9CA3AF),
+                    color = CN.secondary,
+                    fontFamily = CN.fontBody,
+                    fontWeight = FontWeight.Medium,
                     fontSize = 12.sp,
                     textAlign = TextAlign.Center,
-                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 12.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 8.dp, bottom = 14.dp),
                 )
+
+                // Remaining summary pill
                 if (tempVnd != null) {
                     Row(
-                        modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp).clip(RoundedCornerShape(12.dp)).background(Color(0xFFECFDF5)).padding(horizontal = 16.dp, vertical = 8.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(bottom = 14.dp)
+                            .clip(RoundedCornerShape(18.dp))
+                            .background(CN.accentSoft)
+                            .padding(horizontal = 14.dp, vertical = 10.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Text(t("custom_amount_remaining"), color = Color(0xFF059669), fontWeight = FontWeight.Medium, fontSize = 12.sp)
-                        Text("${totalsFormatVnd(tempRem)} đ", color = Color(0xFF047857), fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                        Text(
+                            text = t("custom_amount_remaining_label"),
+                            color = CN.accent,
+                            fontFamily = CN.fontRounded,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 12.5.sp,
+                        )
+                        Text(
+                            text = "${totalsFormatVnd(tempRem)} đ",
+                            color = CN.accent,
+                            fontFamily = CN.fontRounded,
+                            fontWeight = FontWeight.ExtraBold,
+                            fontSize = 14.sp,
+                            style = TextStyle(fontFeatureSettings = "tnum"),
+                        )
                     }
                 }
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+
+                // Action buttons
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
                     Box(
                         modifier = Modifier
                             .weight(1f)
                             .height(48.dp)
-                            .clip(RoundedCornerShape(16.dp))
-                            .background(Color(0xFFF3F4F6))
+                            .clip(CircleShape)
+                            .background(CN.well)
                             .clickable { onClear(dialogKey) },
                         contentAlignment = Alignment.Center,
                     ) {
-                        Text(t("custom_amount_clear"), color = Color(0xFF374151), fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                        Text(
+                            text = t("custom_amount_clear"),
+                            color = CN.ink,
+                            fontFamily = CN.fontRounded,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 14.sp,
+                        )
                     }
                     Box(
                         modifier = Modifier
-                            .weight(1f)
+                            .weight(1.25f)
                             .height(48.dp)
                             .clip(CircleShape)
                             .background(CN.ink)
@@ -691,7 +831,13 @@ internal fun TotalsLcCustomAmountDialog(
                             },
                         contentAlignment = Alignment.Center,
                     ) {
-                        Text(t("action_save"), color = CN.surface, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                        Text(
+                            text = t("action_save"),
+                            color = CN.inkInverse,
+                            fontFamily = CN.fontRounded,
+                            fontWeight = FontWeight.ExtraBold,
+                            fontSize = 14.5.sp,
+                        )
                     }
                 }
             }

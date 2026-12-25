@@ -642,6 +642,7 @@ internal object TranslationsEde {
         m["custom_amount_dialog_title"] = "Dưm ênoh prăk leh mă"
         m["custom_amount_day_total"] = "Jih jang hruê"
         m["custom_amount_taken_label"] = "Leh mă"
+        m["deduct_taken_full"] = "Leh mă jih leh"
         m["custom_amount_remaining"] = "adôk"
         m["custom_amount_remaining_label"] = "Prăk adôk"
         m["custom_amount_placeholder"] = "Dưm ênoh prăk leh mă..."

@@ -267,7 +267,7 @@ val TRANSLATION_SECTIONS: List<TranslationSection> = listOf(
     TranslationSection(
         "Hộp thoại số tiền đã lấy",
         listOf(
-            "custom_amount_dialog_title", "custom_amount_day_total", "custom_amount_taken_label",
+            "custom_amount_dialog_title", "custom_amount_day_total", "custom_amount_taken_label", "deduct_taken_full",
             "custom_amount_remaining", "custom_amount_remaining_label", "custom_amount_placeholder",
             "full_day_income", "custom_amount_unit_hint", "custom_amount_clear", "action_save",
         ),

@@ -1339,7 +1339,16 @@ fun TodayLamCongPage(
         onDispose { prefs.unregisterOnSharedPreferenceChangeListener(listener) }
     }
 
-    var workerRowOpen by remember { mutableStateOf(false) }
+    val workerRowUid = prefs.getString(KEYS.currentUid, null)?.takeIf { it.isNotEmpty() } ?: "guest"
+    val workerRowOpenKey = "pephan_lc_worker_row_open_${workerRowUid}_${workerId ?: 0}_${gardenOwnerId ?: 0}_${jobType ?: "lam_cong"}"
+    var workerRowOpen by remember(workerRowOpenKey) {
+        val initial = if (prefs.contains(workerRowOpenKey)) {
+            prefs.getBoolean(workerRowOpenKey, false)
+        } else {
+            (filteredAttendance[todayStr]?.workerCount ?: workerCount) > 1
+        }
+        mutableStateOf(initial)
+    }
     var dupWarn by remember { mutableStateOf<DupWarnState?>(null) }
 
     val tryMarkWorked: (String, () -> Unit) -> Unit = { dateStr, doMark ->
@@ -1417,12 +1426,18 @@ fun TodayLamCongPage(
         }
     }
 
-    // Sync workerCount when selected day changes
-    LaunchedEffect(selectedDay) {
+    // Sync workerCount when selected day changes (only override when day has a saved record)
+    LaunchedEffect(selectedDay, workerId, gardenOwnerId, jobType) {
         val targetDay = selectedDay ?: todayStr
-        val saved = filteredAttendance[targetDay]?.workerCount
-        if (saved != null && saved >= 1) appState.setWorkerCount(saved)
-        else appState.setWorkerCount(1)
+        val rec = filteredAttendance[targetDay]
+        if (rec != null) {
+            val saved = (rec.workerCount ?: 1).coerceAtLeast(1)
+            appState.setWorkerCount(saved)
+            if (selectedDay != null && saved > 1) {
+                workerRowOpen = true
+                prefs.edit().putBoolean(workerRowOpenKey, true).apply()
+            }
+        }
     }
 
     val flashSaved: () -> Unit = {
@@ -1436,14 +1451,14 @@ fun TodayLamCongPage(
 
     val handleWorkerCountChange: (Int) -> Unit = { newCount ->
         appState.setWorkerCount(newCount)
-        workerSaveJob?.cancel()
-        autoWorkerSaveStatus = "saving"
-        workerSaveJob = scope.launch {
-            delay(600)
-            val targetDay = selectedDay ?: todayStr
-            lamCong.updateDayWorkerCount(targetDay, newCount)
-            flashSaved()
+        if (newCount > 1) {
+            workerRowOpen = true
+            prefs.edit().putBoolean(workerRowOpenKey, true).apply()
         }
+        workerSaveJob?.cancel()
+        val targetDay = selectedDay ?: todayStr
+        lamCong.updateDayWorkerCount(targetDay, newCount)
+        flashSaved()
     }
 
     val validateBeforeAttendance: () -> Boolean = {
@@ -2323,7 +2338,6 @@ fun TodayLamCongPage(
                 ) {
                     LegendDot(color = CN.ink, label = t("legend_worked"))
                     LegendDot(color = CN.well, label = t("legend_half"))
-                    LegendDot(color = CN.text, label = t("legend_custom_h"))
                     LegendDot(color = CN.accentSoft, label = t("legend_absent"))
                     LegendDot(color = CN.accent, label = t("legend_today"))
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -2818,7 +2832,10 @@ fun TodayLamCongPage(
                     }
                     Switch(
                         checked = workerRowOpen,
-                        onCheckedChange = { workerRowOpen = it },
+                        onCheckedChange = { checked ->
+                            workerRowOpen = checked
+                            prefs.edit().putBoolean(workerRowOpenKey, checked).apply()
+                        },
                         colors = SwitchDefaults.colors(
                             checkedThumbColor = CN.surface,
                             checkedTrackColor = CN.ink,
