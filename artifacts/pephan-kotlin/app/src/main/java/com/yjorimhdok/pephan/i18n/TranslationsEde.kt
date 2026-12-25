@@ -990,7 +990,7 @@ internal object TranslationsEde {
         // Seasonal decorations
         m["seasonal_settings_title"] = "Klei kteh tui hlue yan"
         m["seasonal_settings_sub"] = "Mâo êphêč pliêr lĕ, ampul Nôel, hla krô wăt mnga luh"
-        m["seasonal_master_title"] = "Pŏk bi kteh"
+        m["seasonal_master_title"] = "Pŏk klei bi kteh"
         m["seasonal_master_sub"] = "Mphŭn-tlăp jing kđăl — knŏng bi êdah tơ ih pŏk"
         m["seasonal_mode_month"] = "Tui hlue mlan/yan"
         m["seasonal_mode_custom"] = "Hlue ruah êphêč"
@@ -1006,13 +1006,13 @@ internal object TranslationsEde {
         m["seasonal_clean_months_note"] = "Mlan 4 – 6, amâo mâo klei bi kteh ôh."
         m["seasonal_custom_hint"] = "Ruah sa amâodah lu êphêč nei dih:"
         m["seasonal_fx_snow"] = "Pliêr lĕ"
-        m["seasonal_fx_snow_sub"] = "Mnga pliêr lĕ — đuôm ti kgŏk"
+        m["seasonal_fx_snow_sub"] = "Mnga pliêr lĕ"
         m["seasonal_fx_lights"] = "Ampul Nôel"
-        m["seasonal_fx_lights_sub"] = "Ampul ƀlĭp-ƀlĭp & hla hngô ti kgŏk"
+        m["seasonal_fx_lights_sub"] = "Ampul ƀlĭp-ƀlĭp"
         m["seasonal_fx_leaves"] = "Hla krô luh"
-        m["seasonal_fx_leaves_sub"] = "Hla krô đung — đuôm ti kgŏk"
+        m["seasonal_fx_leaves_sub"] = "Hla krô đung"
         m["seasonal_fx_flowers"] = "Mnga luh"
-        m["seasonal_fx_flowers_sub"] = "Mnga đung & mnga ti kgŏk"
+        m["seasonal_fx_flowers_sub"] = "Mnga phiêr đung"
 
         // Tour
         m["tour_skip"] = "Čhuang êgao"
