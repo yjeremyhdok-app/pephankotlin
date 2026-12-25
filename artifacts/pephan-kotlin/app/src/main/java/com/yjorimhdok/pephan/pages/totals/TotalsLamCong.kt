@@ -60,7 +60,7 @@ import com.yjorimhdok.pephan.components.icons.IcoPrint
 import com.yjorimhdok.pephan.components.icons.IcoTrophy
 import com.yjorimhdok.pephan.components.icons.IconLich
 import com.yjorimhdok.pephan.components.icons.IconLichSu
-import com.yjorimhdok.pephan.components.icons.IconNguoi
+import com.yjorimhdok.pephan.components.WorkerSilhouetteSvg
 import com.yjorimhdok.pephan.components.icons.IconTinhTong
 import com.yjorimhdok.pephan.components.ui.AnimatedCounter
 import com.yjorimhdok.pephan.components.ui.AutoFitText
@@ -84,6 +84,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 import kotlin.math.max
 import kotlin.math.min
+import kotlin.math.round
 
 /**
  * Port 1:1 từ LamCongTotals trong: artifacts/pephan/src/pages/totals.tsx
@@ -237,6 +238,18 @@ internal fun LamCongTotals(
     }
 
     val workedEntries = remember(activeEntries) { activeEntries.filter { it.status == DayStatus.Worked } }
+    val actualWorkedDays = remember(workedEntries) {
+        workedEntries.sumOf { e ->
+            when {
+                e.customHours == null -> 1.0
+                e.customHours == 4.0 -> 0.5
+                else -> e.customHours / 8.0
+            }
+        }
+    }
+    val actualWorkedDaysDisplay = remember(actualWorkedDays) { round(actualWorkedDays * 100.0) / 100.0 }
+    val hasPartialDays = actualWorkedDaysDisplay != workedEntries.size.toDouble()
+    val actualDaysText = remember(actualWorkedDaysDisplay) { totalsFormatNumber(actualWorkedDaysDisplay, 2) }
     val absentCount = remember(activeEntries) { activeEntries.count { it.status == DayStatus.Absent } }
     val totalOtHours = remember(workedEntries) { workedEntries.sumOf { it.overtimeHours } }
     val grossIncome = remember(workedEntries, adminSalary, overtimeRate) {
@@ -472,6 +485,17 @@ internal fun LamCongTotals(
                         fontFamily = CN.fontRounded,
                         lineHeight = 48.sp,
                     )
+                    if (hasPartialDays) {
+                        Text(
+                            text = "($actualDaysText)",
+                            color = CN.surface.copy(alpha = 0.7f),
+                            fontFamily = CN.fontRounded,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 14.sp,
+                            lineHeight = 16.sp,
+                            modifier = Modifier.padding(top = 2.dp),
+                        )
+                    }
                 }
                 Box(Modifier.size(48.dp).clip(CircleShape).background(CN.accent), contentAlignment = Alignment.Center) {
                     IconLich(modifier = Modifier.size(24.dp), tint = CN.surface)
@@ -513,7 +537,12 @@ internal fun LamCongTotals(
                 Spacer(Modifier.height(14.dp))
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Box(Modifier.clip(CircleShape).background(CN.well).padding(horizontal = 12.dp, vertical = 4.dp)) {
-                        Text("${t("salary_label")} ${workedEntries.size} ${t("days_unit")} × ${adminSalary}k", color = CN.text, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                        Text(
+                            text = "${t("salary_label")} ${workedEntries.size} ${t("days_unit")}${if (hasPartialDays) " ($actualDaysText)" else ""} × ${adminSalary}k",
+                            color = CN.text,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 12.sp,
+                        )
                     }
                     Box(Modifier.clip(CircleShape).background(CN.well).padding(horizontal = 12.dp, vertical = 4.dp)) {
                         Text("${t("overtime_label")} ${totalsFormatNumCompact(totalOtHours)}h × ${overtimeRate}k", color = CN.text, fontWeight = FontWeight.Bold, fontSize = 12.sp)
@@ -818,7 +847,7 @@ internal fun LamCongTotals(
                                         verticalAlignment = Alignment.CenterVertically,
                                         horizontalArrangement = Arrangement.spacedBy(2.dp),
                                     ) {
-                                        IconNguoi(modifier = Modifier.size(12.dp), tint = wcFg)
+                                        WorkerSilhouetteSvg(size = 12.dp, color = wcFg)
                                         Text("$wc", color = wcFg, fontWeight = FontWeight.Bold, fontSize = 12.sp)
                                     }
                                 }
@@ -840,7 +869,7 @@ internal fun LamCongTotals(
                             ) {
                                 if (wc > 1) {
                                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                                        IconNguoi(modifier = Modifier.size(14.dp), tint = wcFg)
+                                        WorkerSilhouetteSvg(size = 13.dp, color = wcFg)
                                         Text("$wc ${t("n_workers_unit")}", color = wcFg, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
                                     }
                                 }
@@ -920,6 +949,18 @@ internal fun LamCongTotals(
                                         }
                                     }
                                     entry.customHours != null -> {
+                                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                            Text(
+                                                buildAnnotatedString {
+                                                    append("${t("admin_salary_row")} ")
+                                                    withStyle(SpanStyle(color = salFg, fontWeight = FontWeight.Bold)) { append("${totalsFormatNumCompact(daySalary)}k") }
+                                                    if (wc > 1) append(" × $wc")
+                                                },
+                                                color = CN.secondary,
+                                                fontSize = 14.sp,
+                                            )
+                                            Text("${totalsFormatVnd(daySalary * 1000.0 * wc)} đ", color = CN.secondary, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                                        }
                                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                                                 IconLichSu(modifier = Modifier.size(14.dp), tint = CN.secondary)

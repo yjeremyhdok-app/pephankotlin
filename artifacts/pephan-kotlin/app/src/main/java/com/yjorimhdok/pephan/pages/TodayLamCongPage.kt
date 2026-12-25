@@ -467,14 +467,19 @@ private fun BottomSheetFrame(
 private fun WorkerSlotDialog(
     prefs: SharedPreferences,
     slotIdx: Int,
+    activeDate: String,
     slot: WorkerSlot,
     onSave: (WorkerSlot) -> Unit,
     onClose: () -> Unit,
     t: (String) -> String,
 ) {
-    var name by remember { mutableStateOf(slot.name) }
-    var hours by remember { mutableDoubleStateOf(if (slot.hours > 0.0) slot.hours else 8.0) }
-    var overtimeHours by remember { mutableDoubleStateOf(slot.overtimeHours) }
+    var name by remember(slotIdx, activeDate, slot.name, slot.hours, slot.overtimeHours) { mutableStateOf(slot.name) }
+    var hours by remember(slotIdx, activeDate, slot.name, slot.hours, slot.overtimeHours) {
+        mutableDoubleStateOf(if (slot.hours > 0.0) slot.hours else 8.0)
+    }
+    var overtimeHours by remember(slotIdx, activeDate, slot.name, slot.hours, slot.overtimeHours) {
+        mutableDoubleStateOf(slot.overtimeHours)
+    }
 
     var extraHours by remember { mutableStateOf(loadDoubleList(prefs, KEY_SLOT_EXTRA_HOURS)) }
     var extraOt by remember { mutableStateOf(loadDoubleList(prefs, KEY_SLOT_EXTRA_OT)) }
@@ -548,6 +553,10 @@ private fun WorkerSlotDialog(
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 WorkerAvatarIcon(prefs = prefs, size = 36.dp)
+                val dateBadge = remember(activeDate) {
+                    val parts = activeDate.split("-")
+                    if (parts.size == 3) "${parts[2]}/${parts[1]}" else activeDate
+                }
                 Text(
                     text = "${slotIdx + 1}",
                     fontFamily = CornerNookFonts.Rounded,
@@ -555,6 +564,20 @@ private fun WorkerSlotDialog(
                     fontSize = 18.sp,
                     color = CN.ink,
                 )
+                Box(
+                    modifier = Modifier
+                        .clip(CircleShape)
+                        .background(CN.well)
+                        .padding(horizontal = 8.dp, vertical = 3.dp),
+                ) {
+                    Text(
+                        text = dateBadge,
+                        fontFamily = CornerNookFonts.Rounded,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 11.sp,
+                        color = CN.secondary,
+                    )
+                }
             }
             Box(
                 modifier = Modifier
@@ -1110,6 +1133,18 @@ private fun WorkerCountIcons(
                                 .clickable(onClick = onOpenSlots),
                         )
                     }
+                    if (isActive && slot != null && !showDelete && (slot.hours > 0.0 && abs(slot.hours - 8.0) > 1e-6)) {
+                        Text(
+                            text = "${fmtCompactNumber(slot.hours)}h",
+                            fontFamily = CornerNookFonts.Rounded,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 8.5.sp,
+                            lineHeight = 9.sp,
+                            color = CN.accent,
+                            maxLines = 1,
+                            modifier = Modifier.clickable(onClick = onOpenSlots),
+                        )
+                    }
                 }
             }
             if (displayCount < maxSlots) {
@@ -1341,6 +1376,7 @@ fun TodayLamCongPage(
 
     val workerRowUid = prefs.getString(KEYS.currentUid, null)?.takeIf { it.isNotEmpty() } ?: "guest"
     val workerRowOpenKey = "pephan_lc_worker_row_open_${workerRowUid}_${workerId ?: 0}_${gardenOwnerId ?: 0}_${jobType ?: "lam_cong"}"
+    var groupCardExpanded by remember { mutableStateOf(false) }
     var workerRowOpen by remember(workerRowOpenKey) {
         val initial = if (prefs.contains(workerRowOpenKey)) {
             prefs.getBoolean(workerRowOpenKey, false)
@@ -1384,7 +1420,7 @@ fun TodayLamCongPage(
 
     // Worker slots state
     val activeDate = selectedDay ?: todayStr
-    var slots by remember(activeDate, workerChangeTick) { mutableStateOf(loadSlots(prefs, activeDate)) }
+    var slots by remember(activeDate, workerId, workerChangeTick) { mutableStateOf(loadSlots(prefs, activeDate)) }
     var editingSlotIdx by remember { mutableStateOf<Int?>(null) }
     var showWorkerSlotsPopup by remember { mutableStateOf(false) }
 
@@ -2794,7 +2830,14 @@ fun TodayLamCongPage(
                 }
             }
 
-            // Collapsible group work toggle card
+            // Collapsible group work toggle card (default hidden, always shows worker count status)
+            val groupCardChevron by animateFloatAsState(if (groupCardExpanded) 90f else 0f, label = "groupCardChevron")
+            val groupCountStatusText = when {
+                workerCount == 2 -> t("worker_count_pair")
+                workerCount >= 6 -> "${t("worker_count_group")} ($workerCount)"
+                workerCount >= 3 -> "${t("worker_count_family")} ($workerCount)"
+                else -> "1 ${t("worker_unit_person")}"
+            }
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -2804,12 +2847,13 @@ fun TodayLamCongPage(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .clickable { groupCardExpanded = !groupCardExpanded }
                         .padding(horizontal = 16.dp, vertical = 14.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
                     Row(
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier.weight(1f).padding(end = 8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
@@ -2826,73 +2870,140 @@ fun TodayLamCongPage(
                             text = t("group_work_toggle"),
                             fontFamily = CornerNookFonts.Rounded,
                             fontWeight = FontWeight.Bold,
-                            fontSize = 14.sp,
+                            fontSize = 13.5.sp,
                             color = CN.ink,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
                         )
                     }
-                    Switch(
-                        checked = workerRowOpen,
-                        onCheckedChange = { checked ->
-                            workerRowOpen = checked
-                            prefs.edit().putBoolean(workerRowOpenKey, checked).apply()
-                        },
-                        colors = SwitchDefaults.colors(
-                            checkedThumbColor = CN.surface,
-                            checkedTrackColor = CN.ink,
-                            uncheckedThumbColor = CN.surface,
-                            uncheckedTrackColor = CN.well,
-                            uncheckedBorderColor = Color.Transparent,
-                        ),
-                    )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .clip(CircleShape)
+                                .background(if (workerCount > 1) CN.accentSoft else CN.well)
+                                .padding(horizontal = 9.dp, vertical = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        ) {
+                            if (workerCount > 1) {
+                                IcoNhom(size = 13.dp, tint = CN.accent)
+                            } else {
+                                FilledPersonGlyph(size = 12.dp, tint = CN.secondary)
+                            }
+                            Text(
+                                text = groupCountStatusText,
+                                fontFamily = CornerNookFonts.Rounded,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 11.sp,
+                                color = if (workerCount > 1) CN.accent else CN.secondary,
+                                maxLines = 1,
+                            )
+                        }
+                        Box(
+                            modifier = Modifier
+                                .size(28.dp)
+                                .clip(CircleShape)
+                                .background(CN.well),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            LcChevronRight(
+                                size = 14.dp,
+                                tint = CN.ink,
+                                modifier = Modifier.rotate(groupCardChevron),
+                            )
+                        }
+                    }
                 }
                 AnimatedVisibility(
-                    visible = workerRowOpen,
+                    visible = groupCardExpanded,
                     enter = expandVertically(tween(200)) + fadeIn(tween(200)),
                     exit = shrinkVertically(tween(200)) + fadeOut(tween(200)),
                 ) {
                     Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(start = 12.dp, end = 12.dp, bottom = 14.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
+                        modifier = Modifier.fillMaxWidth(),
                     ) {
-                        WorkerCountIcons(
-                            count = workerCount,
-                            onChange = handleWorkerCountChange,
-                            slots = slots,
-                            onLongPress = { idx -> editingSlotIdx = idx },
-                            onOpenSlots = { showWorkerSlotsPopup = true },
-                            t = t,
-                        )
-                        if (autoWorkerSaveStatus == "saving" || autoWorkerSaveStatus == "saved") {
-                            Row(
-                                modifier = Modifier.padding(top = 8.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(start = 16.dp, end = 16.dp, bottom = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                        ) {
+                            Text(
+                                text = groupCountStatusText,
+                                fontFamily = CornerNookFonts.Body,
+                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 12.sp,
+                                color = CN.secondary,
+                            )
+                            Switch(
+                                checked = workerRowOpen,
+                                onCheckedChange = { checked ->
+                                    workerRowOpen = checked
+                                    prefs.edit().putBoolean(workerRowOpenKey, checked).apply()
+                                },
+                                colors = SwitchDefaults.colors(
+                                    checkedThumbColor = CN.surface,
+                                    checkedTrackColor = CN.ink,
+                                    uncheckedThumbColor = CN.surface,
+                                    uncheckedTrackColor = CN.well,
+                                    uncheckedBorderColor = Color.Transparent,
+                                ),
+                            )
+                        }
+                        AnimatedVisibility(
+                            visible = workerRowOpen,
+                            enter = expandVertically(tween(200)) + fadeIn(tween(200)),
+                            exit = shrinkVertically(tween(200)) + fadeOut(tween(200)),
+                        ) {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(start = 12.dp, end = 12.dp, bottom = 14.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
                             ) {
-                                if (autoWorkerSaveStatus == "saving") {
-                                    CircularProgressIndicator(
-                                        modifier = Modifier.size(14.dp),
-                                        color = CN.ink,
-                                        trackColor = CN.well,
-                                        strokeWidth = 2.dp,
-                                    )
-                                    Text(
-                                        text = t("auto_saving"),
-                                        fontFamily = CornerNookFonts.Body,
-                                        fontWeight = FontWeight.Medium,
-                                        fontSize = 12.sp,
-                                        color = CN.secondary,
-                                    )
-                                } else {
-                                    LcCheckCircle(size = 14.dp, tint = CN.ink)
-                                    Text(
-                                        text = t("auto_saved"),
-                                        fontFamily = CornerNookFonts.Rounded,
-                                        fontWeight = FontWeight.Bold,
-                                        fontSize = 12.sp,
-                                        color = CN.ink,
-                                    )
+                                WorkerCountIcons(
+                                    count = workerCount,
+                                    onChange = handleWorkerCountChange,
+                                    slots = slots,
+                                    onLongPress = { idx -> editingSlotIdx = idx },
+                                    onOpenSlots = { showWorkerSlotsPopup = true },
+                                    t = t,
+                                )
+                                if (autoWorkerSaveStatus == "saving" || autoWorkerSaveStatus == "saved") {
+                                    Row(
+                                        modifier = Modifier.padding(top = 8.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                    ) {
+                                        if (autoWorkerSaveStatus == "saving") {
+                                            CircularProgressIndicator(
+                                                modifier = Modifier.size(14.dp),
+                                                color = CN.ink,
+                                                trackColor = CN.well,
+                                                strokeWidth = 2.dp,
+                                            )
+                                            Text(
+                                                text = t("auto_saving"),
+                                                fontFamily = CornerNookFonts.Body,
+                                                fontWeight = FontWeight.Medium,
+                                                fontSize = 12.sp,
+                                                color = CN.secondary,
+                                            )
+                                        } else {
+                                            LcCheckCircle(size = 14.dp, tint = CN.ink)
+                                            Text(
+                                                text = t("auto_saved"),
+                                                fontFamily = CornerNookFonts.Rounded,
+                                                fontWeight = FontWeight.Bold,
+                                                fontSize = 12.sp,
+                                                color = CN.ink,
+                                            )
+                                        }
+                                    }
                                 }
                             }
                         }
@@ -3314,10 +3425,12 @@ fun TodayLamCongPage(
 
     if (editingSlotIdx != null) {
         val idx = editingSlotIdx!!
+        val latestSlot = loadSlots(prefs, activeDate).getOrNull(idx) ?: slots.getOrNull(idx) ?: DEFAULT_SLOT
         WorkerSlotDialog(
             prefs = prefs,
             slotIdx = idx,
-            slot = slots.getOrNull(idx) ?: DEFAULT_SLOT,
+            activeDate = activeDate,
+            slot = latestSlot,
             onSave = { updateSlot(idx, it) },
             onClose = { editingSlotIdx = null },
             t = t,

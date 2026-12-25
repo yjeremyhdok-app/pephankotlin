@@ -636,16 +636,6 @@ fun MobileLayout(
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis,
                                     )
-                                    if (!wcLabel.isNullOrEmpty()) {
-                                        Text(
-                                            text = wcLabel,
-                                            color = CN.accent,
-                                            fontSize = 10.5.sp,
-                                            lineHeight = 12.sp,
-                                            fontWeight = FontWeight.Bold,
-                                            modifier = Modifier.padding(top = 2.dp),
-                                        )
-                                    }
                                 }
                             }
 

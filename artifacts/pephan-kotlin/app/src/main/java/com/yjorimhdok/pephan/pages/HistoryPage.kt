@@ -86,7 +86,7 @@ import com.yjorimhdok.pephan.components.icons.IcoTrendingUp
 import com.yjorimhdok.pephan.components.icons.IconKhoan
 import com.yjorimhdok.pephan.components.icons.IconLich
 import com.yjorimhdok.pephan.components.icons.IconLichSu
-import com.yjorimhdok.pephan.components.icons.IconNguoi
+import com.yjorimhdok.pephan.components.icons.IcoNhom
 import com.yjorimhdok.pephan.components.rememberAvatarBitmap
 import com.yjorimhdok.pephan.components.rememberOwnerAvatar
 import com.yjorimhdok.pephan.components.rememberWorkerAvatar
@@ -1491,7 +1491,7 @@ private fun PeriodHistorySection(
                                             verticalAlignment = Alignment.CenterVertically,
                                             horizontalArrangement = Arrangement.spacedBy(4.dp),
                                         ) {
-                                            IconNguoi(size = 12.dp, tint = CN.secondary)
+                                            IcoNhom(size = 14.dp, tint = CN.secondary)
                                             Text(
                                                 text = when {
                                                     wc == 2 -> t("worker_count_pair")
@@ -1858,7 +1858,7 @@ private fun LamCongHistory(prefs: SharedPreferences) {
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.spacedBy(4.dp),
                                 ) {
-                                    IconNguoi(size = 12.dp, tint = CN.text)
+                                    IcoNhom(size = 14.dp, tint = CN.text)
                                     Text(
                                         text = when {
                                             wc == 2 -> t("worker_count_pair")
