@@ -37,6 +37,7 @@ import com.yjorimhdok.pephan.components.CameraDocCapturePreview
 import com.yjorimhdok.pephan.components.CameraQrScannerPreview
 import com.yjorimhdok.pephan.components.DrivePromptDialog
 import com.yjorimhdok.pephan.components.IntroScreen
+import com.yjorimhdok.pephan.components.LamCongQrSyncModal
 import com.yjorimhdok.pephan.components.QrDataSyncModal
 import com.yjorimhdok.pephan.components.SeasonalOverlay
 import com.yjorimhdok.pephan.components.SplashScreen
@@ -49,6 +50,7 @@ import com.yjorimhdok.pephan.components.ui.useDynamicIsland
 import com.yjorimhdok.pephan.hooks.useAppState
 import com.yjorimhdok.pephan.hooks.useLamCong
 import com.yjorimhdok.pephan.hooks.useLocalData
+import com.yjorimhdok.pephan.hooks.useT
 import com.yjorimhdok.pephan.lib.AutoFileBackupManager
 import com.yjorimhdok.pephan.lib.AutoFileBackupUiState
 import com.yjorimhdok.pephan.lib.DriveSyncUiState
@@ -169,6 +171,7 @@ private fun PephanRouter(
     val appState = useAppState()
     val localData = useLocalData()
     val lamCong = useLamCong()
+    val t = useT()
     val island = useDynamicIsland()
 
     val driveState by (driveSyncManager?.state?.collectAsState() ?: remember { mutableStateOf(DriveSyncUiState(authMode = "guest")) })
@@ -380,6 +383,23 @@ private fun PephanRouter(
                     docCaptureController.capture(context, onBitmapReady)
                 },
                 onPickDocImage = pickDocImage,
+            )
+        },
+        lamCongQrSyncModalContent = { open, onClose, workerId, ownerId ->
+            LamCongQrSyncModal(
+                open = open,
+                prefs = prefs,
+                localData = localData,
+                workers = localData.workers,
+                gardenOwners = localData.gardenOwners,
+                currentWorkerId = workerId,
+                currentOwnerId = ownerId,
+                adminSalary = lamCong.adminSalary,
+                overtimeRate = lamCong.overtimeRate,
+                onClose = onClose,
+                onImported = { lamCong.reload() },
+                onShowToast = { msg -> onToast?.invoke(msg, false) },
+                t = t,
             )
         },
     ) {

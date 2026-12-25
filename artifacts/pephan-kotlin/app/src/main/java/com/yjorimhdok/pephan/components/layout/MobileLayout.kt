@@ -290,6 +290,12 @@ fun MobileLayout(
         workerId: Int?,
         ownerId: Int?,
     ) -> Unit)? = null,
+    lamCongQrSyncModalContent: (@Composable (
+        open: Boolean,
+        onClose: () -> Unit,
+        workerId: Int?,
+        ownerId: Int?,
+    ) -> Unit)? = null,
     mainScrollState: ScrollState = rememberScrollState(),
     content: @Composable () -> Unit,
 ) {
@@ -389,6 +395,13 @@ fun MobileLayout(
 
     val isEffectiveLamCong = isLamCong || isHaiNgayMode
     val canShowQrSync = !isEffectiveLamCong && (khoanCalcType == null || khoanCalcType == "kg")
+    val canShowLamCongQrSync = isLamCong && lamCongQrSyncModalContent != null
+
+    LaunchedEffect(canShowQrSync, canShowLamCongQrSync) {
+        if (!canShowQrSync && !canShowLamCongQrSync) {
+            showQrSyncModal = false
+        }
+    }
 
     val wcLabel = when {
         isLamCong && appState.workerCount == 2 -> t("worker_count_pair")
@@ -569,7 +582,7 @@ fun MobileLayout(
                                 }
                             }
 
-                            if (canShowQrSync) {
+                            if (canShowQrSync || canShowLamCongQrSync) {
                                 NookCircleButton(
                                     onClick = { showQrSyncModal = true },
                                     size = 44.dp,
@@ -1313,6 +1326,13 @@ fun MobileLayout(
                 { showQrSyncModal = false },
                 jobType,
                 khoanCalcType,
+                appState.workerId,
+                appState.gardenOwnerId,
+            )
+        } else if (canShowLamCongQrSync && showQrSyncModal && lamCongQrSyncModalContent != null) {
+            lamCongQrSyncModalContent(
+                showQrSyncModal,
+                { showQrSyncModal = false },
                 appState.workerId,
                 appState.gardenOwnerId,
             )

@@ -1078,11 +1078,11 @@ internal object TranslationsEde {
         m["drive_signout_desc"] = "Kbrang mâo hlăm kmrang anei ăt srăng bi kriê kơ akŭn anei. Ih bi mƀri êlâo yơh êlâo kơ kbŭn čiăng kơ dêč klei kƀah kbrang tơ êdei ih mlih kmrang."
         m["drive_signout_backup_btn"] = "Mƀri êlâo"
 
-        // Làm công QR sync (no document scan) — draft Êđê for review
+        // Làm công QR sync (no document scan)
         m["lc_qr_title"] = "Kañ & Mkra QR čih yap hruê"
         m["lc_qr_btn"] = "Kañ QR"
         m["lc_qr_scan_desc"] = "Kañ kôd QR čih yap hruê PEPHAN čiăng kơ bi mmŭt hruê mă bruă adôk kƀah"
-        m["lc_qr_err_is_khoan"] = "Anei jing kôd pĕ phăn. Kañ wĕ hlăm alŭ Pĕ phăn."
+        m["lc_qr_err_is_khoan"] = "Anei jing kôd pĕ phăn. Kañ wĕ hlăm anôk Pĕ phăn."
         m["lc_qr_no_data"] = "Ka mâo hruê čih yap ôh kơ klei ruah anei"
         m["lc_qr_new_worker_badge"] = "Pô mrâo"
         m["lc_qr_days_added_toast"] = "Leh bi mŭt mthiăm hruê mă bruă"

@@ -54,11 +54,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.yjorimhdok.pephan.components.GuestGate
 import com.yjorimhdok.pephan.components.JobTypeBadge
-import com.yjorimhdok.pephan.components.LamCongQrSyncModal
 import com.yjorimhdok.pephan.components.icons.IcoCart
 import com.yjorimhdok.pephan.components.icons.IcoDollar
 import com.yjorimhdok.pephan.components.icons.IcoPrint
-import com.yjorimhdok.pephan.components.icons.IcoQrScan
 import com.yjorimhdok.pephan.components.icons.IcoTrophy
 import com.yjorimhdok.pephan.components.icons.IconLich
 import com.yjorimhdok.pephan.components.icons.IconLichSu
@@ -133,7 +131,6 @@ internal fun LamCongTotals(
     var showRankingDatePicker by remember { mutableStateOf(false) }
     var showDayDeductDialog by remember { mutableStateOf(false) }
     var showHistoryDialog by remember { mutableStateOf(false) }
-    var showLcQrDialog by remember { mutableStateOf(false) }
     var deductedDayKeys by remember { mutableStateOf(emptySet<String>()) }
     var customDayAmounts by remember { mutableStateOf(emptyMap<String, String>()) }
     var customAmountDialogKey by remember { mutableStateOf<String?>(null) }
@@ -657,7 +654,7 @@ internal fun LamCongTotals(
                 }
             }
 
-            // Row 2: Hạng | Quét QR | Trừ tiền ứng
+            // Row 2: Hạng | Trừ tiền ứng
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -666,7 +663,7 @@ internal fun LamCongTotals(
             ) {
                 Row(
                     modifier = Modifier
-                        .weight(1.0f)
+                        .weight(1.80f)
                         .fillMaxHeight()
                         .heightIn(min = 38.dp)
                         .clip(CircleShape)
@@ -679,27 +676,6 @@ internal fun LamCongTotals(
                     IcoTrophy(modifier = Modifier.size(13.dp), tint = CN.accent)
                     AutoFitText(
                         text = t("ranking_btn"),
-                        color = CN.ink,
-                        maxFontSize = 11.5.sp,
-                        minFontSize = 7.5.sp,
-                        maxLines = 2,
-                    )
-                }
-                Row(
-                    modifier = Modifier
-                        .weight(0.95f)
-                        .fillMaxHeight()
-                        .heightIn(min = 38.dp)
-                        .clip(CircleShape)
-                        .background(CN.surface)
-                        .clickable { showLcQrDialog = true }
-                        .padding(horizontal = 8.dp, vertical = 7.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally),
-                ) {
-                    IcoQrScan(size = 13.dp, tint = CN.ink, accentTint = CN.accent)
-                    AutoFitText(
-                        text = t("lc_qr_btn"),
                         color = CN.ink,
                         maxFontSize = 11.5.sp,
                         minFontSize = 7.5.sp,
@@ -1135,22 +1111,6 @@ internal fun LamCongTotals(
         advancesTotal = advancesTotal,
         netIncome = netIncome,
         onPrint = ::handlePrint,
-        t = t,
-    )
-
-    LamCongQrSyncModal(
-        open = showLcQrDialog,
-        prefs = prefs,
-        localData = localData,
-        workers = workers,
-        gardenOwners = gardenOwners,
-        currentWorkerId = workerId,
-        currentOwnerId = gardenOwnerId,
-        adminSalary = adminSalary,
-        overtimeRate = overtimeRate,
-        onClose = { showLcQrDialog = false },
-        onImported = { lamCong.reload() },
-        onShowToast = onShowToast,
         t = t,
     )
 }

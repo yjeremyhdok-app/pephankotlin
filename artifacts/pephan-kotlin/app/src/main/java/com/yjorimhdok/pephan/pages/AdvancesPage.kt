@@ -1062,74 +1062,139 @@ fun AdvancesPage(
                 }
             }
 
-            // Summary Cards Grid (2 columns + full-width shared card)
+            // Summary Cards Grid (compact cards, preserving all text)
             if (workerSummaries.isNotEmpty() || sharedCount > 0) {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     workerSummaries.chunked(2).forEach { pair ->
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
                             pair.forEach { g ->
-                                Column(
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .clip(RoundedCornerShape(24.dp))
-                                        .background(CN.surface)
-                                        .padding(14.dp),
-                                    verticalArrangement = Arrangement.SpaceBetween,
-                                ) {
+                                val isSingleInRow = pair.size == 1
+                                val itemsSummaryText = buildString {
+                                    append("${g.unpaidCount} ${t("adv_items_count")}")
+                                    if (g.paidCount > 0) append(" · ${g.paidCount} ${t("adv_paid_count_label")}")
+                                }
+                                if (isSingleInRow) {
                                     Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .clip(RoundedCornerShape(18.dp))
+                                            .background(CN.surface)
+                                            .padding(horizontal = 12.dp, vertical = 9.dp),
                                         verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
                                     ) {
-                                        AdvWorkerFabIcon(prefs = prefs, size = 28.dp, workerId = g.id)
-                                        Text(
-                                            text = g.name,
-                                            color = CN.ink,
-                                            fontSize = 14.sp,
-                                            fontWeight = FontWeight.ExtraBold,
-                                            fontFamily = CN.fontRounded,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis,
-                                        )
-                                    }
-                                    Column(modifier = Modifier.padding(top = 8.dp)) {
+                                        Row(
+                                            modifier = Modifier
+                                                .weight(1f)
+                                                .padding(end = 10.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                        ) {
+                                            AdvWorkerFabIcon(prefs = prefs, size = 28.dp, workerId = g.id)
+                                            Column(modifier = Modifier.weight(1f)) {
+                                                Text(
+                                                    text = g.name,
+                                                    color = CN.ink,
+                                                    fontSize = 14.sp,
+                                                    lineHeight = 16.sp,
+                                                    fontWeight = FontWeight.ExtraBold,
+                                                    fontFamily = CN.fontRounded,
+                                                )
+                                                FlowRow(
+                                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                                                ) {
+                                                    Text(
+                                                        text = itemsSummaryText,
+                                                        color = CN.secondary,
+                                                        fontSize = 11.5.sp,
+                                                        lineHeight = 14.sp,
+                                                        fontWeight = FontWeight.SemiBold,
+                                                        fontFamily = CN.fontBody,
+                                                    )
+                                                    if (g.sharedCount > 0) {
+                                                        Text(
+                                                            text = "${t("adv_shared_badge")}: ${g.sharedCount} ${t("advances_count")}",
+                                                            color = CN.accent,
+                                                            fontSize = 11.sp,
+                                                            lineHeight = 13.sp,
+                                                            fontWeight = FontWeight.Bold,
+                                                            fontFamily = CN.fontBody,
+                                                            style = androidx.compose.material3.LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
+                                                        )
+                                                    }
+                                                }
+                                            }
+                                        }
                                         Text(
                                             text = advShortMoney(g.individualTotal),
                                             color = CN.ink,
-                                            fontSize = 22.sp,
-                                            lineHeight = 22.sp,
+                                            fontSize = 18.sp,
+                                            lineHeight = 20.sp,
                                             fontWeight = FontWeight.ExtraBold,
                                             fontFamily = CN.fontRounded,
                                             style = androidx.compose.material3.LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
                                         )
+                                    }
+                                } else {
+                                    Column(
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .clip(RoundedCornerShape(18.dp))
+                                            .background(CN.surface)
+                                            .padding(horizontal = 10.dp, vertical = 8.dp),
+                                        verticalArrangement = Arrangement.spacedBy(3.dp),
+                                    ) {
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                        ) {
+                                            AdvWorkerFabIcon(prefs = prefs, size = 22.dp, workerId = g.id)
+                                            Text(
+                                                text = g.name,
+                                                color = CN.ink,
+                                                fontSize = 13.sp,
+                                                lineHeight = 15.sp,
+                                                fontWeight = FontWeight.ExtraBold,
+                                                fontFamily = CN.fontRounded,
+                                                modifier = Modifier.weight(1f),
+                                            )
+                                            Text(
+                                                text = advShortMoney(g.individualTotal),
+                                                color = CN.ink,
+                                                fontSize = 15.sp,
+                                                lineHeight = 16.sp,
+                                                fontWeight = FontWeight.ExtraBold,
+                                                fontFamily = CN.fontRounded,
+                                                style = androidx.compose.material3.LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
+                                            )
+                                        }
                                         Text(
-                                            text = buildString {
-                                                append("${g.unpaidCount} ${t("adv_items_count")}")
-                                                if (g.paidCount > 0) append(" · ${g.paidCount} ${t("adv_paid_count_label")}")
-                                            },
+                                            text = itemsSummaryText,
                                             color = CN.secondary,
-                                            fontSize = 12.sp,
+                                            fontSize = 11.sp,
+                                            lineHeight = 13.sp,
                                             fontWeight = FontWeight.SemiBold,
                                             fontFamily = CN.fontBody,
-                                            modifier = Modifier.padding(top = 4.dp),
                                         )
                                         if (g.sharedCount > 0) {
                                             Text(
                                                 text = "${t("adv_shared_badge")}: ${g.sharedCount} ${t("advances_count")}",
                                                 color = CN.accent,
-                                                fontSize = 11.sp,
+                                                fontSize = 10.5.sp,
+                                                lineHeight = 12.sp,
                                                 fontWeight = FontWeight.Bold,
                                                 fontFamily = CN.fontBody,
                                                 style = androidx.compose.material3.LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
-                                                modifier = Modifier.padding(top = 2.dp),
                                             )
                                         }
                                     }
                                 }
                             }
-                            if (pair.size == 1) Spacer(modifier = Modifier.weight(1f))
                         }
                     }
 
