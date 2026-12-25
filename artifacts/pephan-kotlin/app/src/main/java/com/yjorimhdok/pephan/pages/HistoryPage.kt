@@ -90,7 +90,14 @@ import com.yjorimhdok.pephan.components.icons.IcoNhom
 import com.yjorimhdok.pephan.components.rememberAvatarBitmap
 import com.yjorimhdok.pephan.components.rememberOwnerAvatar
 import com.yjorimhdok.pephan.components.rememberWorkerAvatar
+import com.yjorimhdok.pephan.components.ui.DayTypeFilter
+import com.yjorimhdok.pephan.components.ui.DayTypeFilterButton
+import com.yjorimhdok.pephan.components.ui.DayTypeFilterCounts
+import com.yjorimhdok.pephan.components.ui.DayTypeFilterDialog
 import com.yjorimhdok.pephan.components.ui.EmptyState
+import com.yjorimhdok.pephan.components.ui.FilterFunnelIcon
+import com.yjorimhdok.pephan.components.ui.matchesDayRecordFilter
+import com.yjorimhdok.pephan.components.ui.matchesKhoanFilter
 import com.yjorimhdok.pephan.hooks.DayRecord
 import com.yjorimhdok.pephan.hooks.DayStatus
 import com.yjorimhdok.pephan.hooks.WorkPeriod
@@ -715,6 +722,7 @@ private fun MonthlySummaryCard(
 
     val stats = remember(mode, lcEntries, harvestEntries, targetMonth, prevMonth, adminSalary, overtimeRate, selectedPrice, showKg, jobType, workerId, gardenOwnerId) {
         var worked = 0
+        var actualWorked = 0.0
         var absent = 0
         var income = 0.0
         var totalKg: Double? = null
@@ -724,6 +732,14 @@ private fun MonthlySummaryCard(
         if (mode == "lam_cong" && lcEntries != null) {
             val month = lcEntries.filter { it.date.startsWith(targetMonth) }
             worked = month.count { it.status == "worked" }
+            actualWorked = month.sumOf { e ->
+                when {
+                    e.status != "worked" -> 0.0
+                    e.customHours == null -> 1.0
+                    e.customHours == 4.0 -> 0.5
+                    else -> e.customHours / 8.0
+                }
+            }
             absent = month.count { it.status == "absent" }
             income = month.sumOf { e ->
                 if (e.status != "worked") 0.0
@@ -767,6 +783,11 @@ private fun MonthlySummaryCard(
                         val entry = e.entry
                         if (entry.status == DayStatus.Worked) {
                             worked++
+                            actualWorked += when {
+                                entry.customHours == null -> 1.0
+                                entry.customHours == 4.0 -> 0.5
+                                else -> entry.customHours / 8.0
+                            }
                             val wc = entry.workerCount ?: 1
                             val sal = entry.adminSalarySnapshot ?: adminSalary.toDouble()
                             val ot = entry.overtimeRateSnapshot ?: overtimeRate.toDouble()
@@ -789,7 +810,7 @@ private fun MonthlySummaryCard(
                     .sumOf { (it as HistMergedEntry.Khoan).record.totalKg }
             }
         }
-        arrayOf(worked, absent, income, totalKg, prevKg, totalBags)
+        arrayOf(worked, absent, income, totalKg, prevKg, totalBags, actualWorked)
     }
 
     val worked = stats[0] as Int
@@ -798,6 +819,13 @@ private fun MonthlySummaryCard(
     val totalKg = stats[3] as Double?
     val prevKg = stats[4] as Double?
     val totalBags = stats[5] as Double
+    val actualWorked = stats[6] as Double
+    val actualWorkedDisplay = round(actualWorked * 100.0) / 100.0
+    val hasPartialDays = actualWorkedDisplay != worked.toDouble()
+    val actualWorkedText = NumberFormat.getNumberInstance(Locale("vi", "VN")).apply {
+        minimumFractionDigits = 0
+        maximumFractionDigits = 2
+    }.format(actualWorkedDisplay)
 
     val breakdownRows = remember(showBreakdown, mode, harvestEntries, targetMonth, jobType, workerId, gardenOwnerId, selectedPrice, adminSalary, overtimeRate) {
         if (!showBreakdown || mode != "harvest" || harvestEntries == null) emptyList()
@@ -980,6 +1008,17 @@ private fun MonthlySummaryCard(
                                 lineHeight = 21.sp,
                                 color = CN.surface,
                             )
+                            if (hasPartialDays) {
+                                Text(
+                                    text = "($actualWorkedText)",
+                                    fontFamily = CornerNookFonts.Rounded,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 9.5.sp,
+                                    lineHeight = 10.sp,
+                                    color = CN.surface.copy(alpha = 0.72f),
+                                    modifier = Modifier.padding(top = 1.dp),
+                                )
+                            }
                             Text(
                                 text = t("month_summary_worked"),
                                 fontFamily = CornerNookFonts.Body,
@@ -1188,6 +1227,17 @@ private fun MonthlySummaryCard(
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
                         Text("$worked", fontFamily = CornerNookFonts.Rounded, fontWeight = FontWeight.Black, fontSize = 24.sp, lineHeight = 24.sp, color = CN.surface)
+                        if (hasPartialDays) {
+                            Text(
+                                text = "($actualWorkedText)",
+                                fontFamily = CornerNookFonts.Rounded,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 10.5.sp,
+                                lineHeight = 11.sp,
+                                color = CN.surface.copy(alpha = 0.72f),
+                                modifier = Modifier.padding(top = 2.dp),
+                            )
+                        }
                         Text(t("month_summary_worked"), fontFamily = CornerNookFonts.Body, fontWeight = FontWeight.SemiBold, fontSize = 11.sp, color = CN.surface.copy(alpha = 0.7f), textAlign = TextAlign.Center)
                     }
                     Column(
@@ -2456,6 +2506,8 @@ private fun HistoryHeader(
     isHarvestJob: Boolean,
     jobType: String?,
     hasEntries: Boolean,
+    filterActiveCount: Int,
+    onOpenFilter: () -> Unit,
     onExport: () -> Unit,
     t: (String) -> String,
 ) {
@@ -2464,7 +2516,7 @@ private fun HistoryHeader(
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.Top,
     ) {
-        Column {
+        Column(modifier = Modifier.weight(1f)) {
             Text(
                 if (isCustomJob) t("history_title_lc") else t("history_title_hai"),
                 fontFamily = CornerNookFonts.Rounded,
@@ -2489,18 +2541,29 @@ private fun HistoryHeader(
                 }
             }
         }
-        if (isCustomJob && jobType != null) {
-            Row(
-                modifier = Modifier.padding(top = 4.dp).clip(CircleShape).background(CN.surface).padding(horizontal = 12.dp, vertical = 4.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                IconKhoan(size = 14.dp, tint = CN.ink)
-                Text(histGetCustomJobLabel(prefs, jobType), fontFamily = CornerNookFonts.Rounded, fontWeight = FontWeight.Bold, fontSize = 11.sp, color = CN.ink)
-            }
-        } else if (isHarvestJob) {
-            Box(modifier = Modifier.padding(top = 4.dp)) {
+        Column(
+            modifier = Modifier.padding(top = 4.dp),
+            horizontalAlignment = Alignment.End,
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            if (isCustomJob && jobType != null) {
+                Row(
+                    modifier = Modifier.clip(CircleShape).background(CN.surface).padding(horizontal = 12.dp, vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    IconKhoan(size = 14.dp, tint = CN.ink)
+                    Text(histGetCustomJobLabel(prefs, jobType), fontFamily = CornerNookFonts.Rounded, fontWeight = FontWeight.Bold, fontSize = 11.sp, color = CN.ink)
+                }
+            } else if (isHarvestJob) {
                 JobTypeBadge(jobType = jobType)
+            }
+            if (hasEntries) {
+                DayTypeFilterButton(
+                    activeCount = filterActiveCount,
+                    onClick = onOpenFilter,
+                    t = t,
+                )
             }
         }
     }
@@ -3399,6 +3462,71 @@ fun HistoryPage(
         }
     }
 
+    var selectedDayFilters by remember { mutableStateOf<Set<DayTypeFilter>>(emptySet()) }
+    var showDayFilterDialog by remember { mutableStateOf(false) }
+
+    val entryHasSecJob: (HistMergedEntry) -> Boolean = { item ->
+        when (item) {
+            is HistMergedEntry.SecOnly -> calcSecondaryTotal(item.secJob.columns) > 0.0
+            is HistMergedEntry.Khoan -> {
+                if (item.secIncome > 0.0) true
+                else if (workerId != null && gardenOwnerId != null) {
+                    val jt = item.record.jobType ?: jobType
+                    if (jt != null) {
+                        getSecondaryJob(prefs, workerId, gardenOwnerId, item.record.date, jt)
+                            ?.let { calcSecondaryTotal(it.columns) > 0.0 } == true
+                    } else false
+                } else false
+            }
+            is HistMergedEntry.Ngay -> false
+        }
+    }
+
+    val dayFilterCounts = remember(visibleMergedEntries, secVersion, workerId, gardenOwnerId, jobType) {
+        var secondaryJob = 0
+        var halfDay = 0
+        var belowAdminHours = 0
+        var noOvertime = 0
+        var hasOvertime = 0
+
+        visibleMergedEntries.forEach { item ->
+            when (item) {
+                is HistMergedEntry.SecOnly -> {
+                    if (calcSecondaryTotal(item.secJob.columns) > 0.0) secondaryJob++
+                }
+                is HistMergedEntry.Khoan -> {
+                    if (entryHasSecJob(item)) secondaryJob++
+                }
+                is HistMergedEntry.Ngay -> {
+                    if (item.entry.status == DayStatus.Worked) {
+                        if (item.entry.customHours == 4.0) halfDay++
+                        if (item.entry.customHours != null && item.entry.customHours < 8.0) belowAdminHours++
+                        if (item.entry.overtimeHours <= 0.0) noOvertime++
+                        if (item.entry.overtimeHours > 0.0) hasOvertime++
+                    }
+                }
+            }
+        }
+        DayTypeFilterCounts(
+            secondaryJob = secondaryJob,
+            halfDay = halfDay,
+            belowAdminHours = belowAdminHours,
+            noOvertime = noOvertime,
+            hasOvertime = hasOvertime,
+        )
+    }
+
+    val displayedEntries = remember(visibleMergedEntries, selectedDayFilters, secVersion, workerId, gardenOwnerId, jobType) {
+        if (selectedDayFilters.isEmpty()) visibleMergedEntries
+        else visibleMergedEntries.filter { item ->
+            when (item) {
+                is HistMergedEntry.SecOnly -> DayTypeFilter.SecondaryJob in selectedDayFilters && calcSecondaryTotal(item.secJob.columns) > 0.0
+                is HistMergedEntry.Khoan -> matchesKhoanFilter(entryHasSecJob(item), selectedDayFilters)
+                is HistMergedEntry.Ngay -> matchesDayRecordFilter(item.entry, false, selectedDayFilters)
+            }
+        }
+    }
+
     var pendingDeleteId by remember { mutableStateOf<Int?>(null) }
     var showPinVerify by remember { mutableStateOf(false) }
     var showReport by remember { mutableStateOf(false) }
@@ -3493,6 +3621,8 @@ fun HistoryPage(
                         isHarvestJob = isHarvestJob,
                         jobType = jobType,
                         hasEntries = visibleMergedEntries.isNotEmpty(),
+                        filterActiveCount = selectedDayFilters.size,
+                        onOpenFilter = { showDayFilterDialog = true },
                         onExport = handleExport,
                         t = t,
                     )
@@ -3534,20 +3664,24 @@ fun HistoryPage(
                     }
 
                     if (lamCong.periods.isEmpty() || selectedPeriodId == "current") {
-                        if (visibleMergedEntries.isEmpty()) {
+                        if (displayedEntries.isEmpty()) {
                             Column(
                                 modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(30.dp)).background(CN.surface).padding(32.dp),
                                 horizontalAlignment = Alignment.CenterHorizontally,
                             ) {
                                 Box(Modifier.size(56.dp).clip(CircleShape).background(CN.well), contentAlignment = Alignment.Center) {
-                                    IconLich(size = 28.dp, tint = CN.secondary)
+                                    if (selectedDayFilters.isNotEmpty()) {
+                                        FilterFunnelIcon(size = 24.dp, tint = CN.secondary)
+                                    } else {
+                                        IconLich(size = 28.dp, tint = CN.secondary)
+                                    }
                                 }
                                 Spacer(Modifier.height(12.dp))
                                 Text(t("no_data"), fontFamily = CornerNookFonts.Body, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = CN.secondary)
                             }
                         } else {
                             Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                                visibleMergedEntries.forEach { item ->
+                                displayedEntries.forEach { item ->
                                     when (item) {
                                         is HistMergedEntry.SecOnly -> HistorySecOnlyCard(item = item, t = t)
                                         is HistMergedEntry.Ngay -> HistoryNgayCard(
@@ -3641,6 +3775,23 @@ fun HistoryPage(
             copied = copied,
             onDismiss = { showReport = false },
             onCopiedChange = { copied = it },
+            t = t,
+        )
+    }
+
+    if (showDayFilterDialog) {
+        DayTypeFilterDialog(
+            selected = selectedDayFilters,
+            counts = dayFilterCounts,
+            onToggle = { filter ->
+                selectedDayFilters = if (filter in selectedDayFilters) {
+                    selectedDayFilters - filter
+                } else {
+                    selectedDayFilters + filter
+                }
+            },
+            onClear = { selectedDayFilters = emptySet() },
+            onDismiss = { showDayFilterDialog = false },
             t = t,
         )
     }

@@ -23,6 +23,10 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -36,7 +40,15 @@ import com.yjorimhdok.pephan.components.icons.IcoHopTac
 import com.yjorimhdok.pephan.components.icons.IconKhoan
 import com.yjorimhdok.pephan.components.icons.IconLich
 import com.yjorimhdok.pephan.components.icons.IconNguoi
+import com.yjorimhdok.pephan.components.ui.DayTypeFilter
+import com.yjorimhdok.pephan.components.ui.DayTypeFilterButton
+import com.yjorimhdok.pephan.components.ui.DayTypeFilterCounts
+import com.yjorimhdok.pephan.components.ui.DayTypeFilterDialog
+import com.yjorimhdok.pephan.components.ui.FilterFunnelIcon
+import com.yjorimhdok.pephan.components.ui.matchesDayRecordFilter
+import com.yjorimhdok.pephan.components.ui.matchesKhoanFilter
 import com.yjorimhdok.pephan.hooks.DayRecord
+import com.yjorimhdok.pephan.hooks.DayStatus
 import com.yjorimhdok.pephan.hooks.calcDayIncome
 import com.yjorimhdok.pephan.lib.LocalRecord
 import com.yjorimhdok.pephan.lib.LocalWorker
@@ -74,21 +86,103 @@ internal fun TotalsHkDayRecordsList(
     t: (String) -> String,
 ) {
     val tabularStyle = TextStyle(fontFeatureSettings = "tnum")
+    var selectedFilters by remember { mutableStateOf<Set<DayTypeFilter>>(emptySet()) }
+    var showFilterDialog by remember { mutableStateOf(false) }
+
+    val filterCounts = remember(sortedRecords, secJobByDate, ngayWorkedEntries) {
+        var secondaryJob = 0
+        var halfDay = 0
+        var belowAdminHours = 0
+        var noOvertime = 0
+        var hasOvertime = 0
+
+        sortedRecords.forEach { record ->
+            val hasSec = secJobByDate[record.date]?.let { calcSecondaryTotal(it.columns) > 0.0 } == true
+            if (hasSec) secondaryJob++
+        }
+        ngayWorkedEntries.forEach { (date, entry) ->
+            val hasSec = secJobByDate[date]?.let { calcSecondaryTotal(it.columns) > 0.0 } == true
+            if (hasSec) secondaryJob++
+            if (entry.status == DayStatus.Worked) {
+                if (entry.customHours == 4.0) halfDay++
+                if (entry.customHours != null && entry.customHours < 8.0) belowAdminHours++
+                if (entry.overtimeHours <= 0.0) noOvertime++
+                if (entry.overtimeHours > 0.0) hasOvertime++
+            }
+        }
+        DayTypeFilterCounts(
+            secondaryJob = secondaryJob,
+            halfDay = halfDay,
+            belowAdminHours = belowAdminHours,
+            noOvertime = noOvertime,
+            hasOvertime = hasOvertime,
+        )
+    }
+
+    val displayedRecords = remember(sortedRecords, secJobByDate, selectedFilters) {
+        if (selectedFilters.isEmpty()) sortedRecords
+        else sortedRecords.filter { record ->
+            val hasSec = secJobByDate[record.date]?.let { calcSecondaryTotal(it.columns) > 0.0 } == true
+            matchesKhoanFilter(hasSec, selectedFilters)
+        }
+    }
+
+    val displayedNgayEntries = remember(ngayWorkedEntries, secJobByDate, selectedFilters) {
+        if (selectedFilters.isEmpty()) ngayWorkedEntries
+        else ngayWorkedEntries.filter { (date, entry) ->
+            val hasSec = secJobByDate[date]?.let { calcSecondaryTotal(it.columns) > 0.0 } == true
+            matchesDayRecordFilter(entry, hasSec, selectedFilters)
+        }
+    }
 
     Column(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Text(
-            text = t("day_detail"),
-            color = CN.secondary,
-            fontFamily = CN.fontRounded,
-            fontWeight = FontWeight.Bold,
-            fontSize = 13.sp,
-            modifier = Modifier.padding(horizontal = 4.dp),
-        )
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 4.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = t("day_detail"),
+                color = CN.secondary,
+                fontFamily = CN.fontRounded,
+                fontWeight = FontWeight.Bold,
+                fontSize = 13.sp,
+                modifier = Modifier.weight(1f),
+            )
+            DayTypeFilterButton(
+                activeCount = selectedFilters.size,
+                onClick = { showFilterDialog = true },
+                t = t,
+            )
+        }
 
-        sortedRecords.forEach { record ->
+        if (selectedFilters.isNotEmpty() && displayedRecords.isEmpty() && displayedNgayEntries.isEmpty()) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(24.dp))
+                    .background(CN.surface)
+                    .padding(horizontal = 20.dp, vertical = 24.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                FilterFunnelIcon(size = 24.dp, tint = CN.secondary)
+                Text(
+                    text = t("no_data"),
+                    color = CN.secondary,
+                    fontFamily = CN.fontRounded,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 13.5.sp,
+                )
+            }
+        }
+
+        displayedRecords.forEach { record ->
             val dateObj = totalsParseIsoDate(record.date)
             val dateStr = record.date
             val isExpanded = expandedId == dateStr
@@ -684,7 +778,7 @@ internal fun TotalsHkDayRecordsList(
             }
         }
 
-        ngayWorkedEntries.forEach { (date, entry) ->
+        displayedNgayEntries.forEach { (date, entry) ->
             val dateObj = totalsParseIsoDate(date)
             val isExpanded = expandedId == "ngay_$date"
             val wc = entry.workerCount ?: 1
@@ -812,6 +906,23 @@ internal fun TotalsHkDayRecordsList(
                 }
             }
         }
+    }
+
+    if (showFilterDialog) {
+        DayTypeFilterDialog(
+            selected = selectedFilters,
+            counts = filterCounts,
+            onToggle = { filter ->
+                selectedFilters = if (filter in selectedFilters) {
+                    selectedFilters - filter
+                } else {
+                    selectedFilters + filter
+                }
+            },
+            onClear = { selectedFilters = emptySet() },
+            onDismiss = { showFilterDialog = false },
+            t = t,
+        )
     }
 }
 

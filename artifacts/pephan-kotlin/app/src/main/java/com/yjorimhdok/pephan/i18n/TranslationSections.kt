@@ -482,4 +482,12 @@ val TRANSLATION_SECTIONS: List<TranslationSection> = listOf(
             "lc_qr_no_data", "lc_qr_new_worker_badge", "lc_qr_days_added_toast",
         ),
     ),
+    TranslationSection(
+        "Lọc loại ngày",
+        listOf(
+            "filter_btn", "filter_day_title", "filter_secondary_job", "filter_half_day",
+            "filter_below_admin_hours", "filter_no_overtime", "filter_has_overtime",
+            "filter_clear", "filter_apply",
+        ),
+    ),
 )

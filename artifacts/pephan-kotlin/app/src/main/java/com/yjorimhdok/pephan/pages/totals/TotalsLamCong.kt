@@ -675,9 +675,20 @@ internal fun LamCongTotals(
                         modifier = Modifier.weight(1f),
                     )
                     if (deductedDayKeys.isNotEmpty()) {
-                        Text("-${totalsFormatVnd(dayDeductTotal)}đ", color = CN.accent, fontWeight = FontWeight.ExtraBold, fontSize = 9.5.sp, maxLines = 1)
-                    } else if (workedEntries.isNotEmpty()) {
-                        Text("${workedEntries.size}", color = CN.tertiary, fontWeight = FontWeight.SemiBold, fontSize = 10.5.sp, maxLines = 1)
+                        Box(
+                            modifier = Modifier
+                                .clip(CircleShape)
+                                .background(CN.accentSoft)
+                                .padding(horizontal = 5.dp, vertical = 2.dp),
+                        ) {
+                            Text(
+                                text = "${deductedDayKeys.size}",
+                                color = CN.accent,
+                                fontWeight = FontWeight.ExtraBold,
+                                fontSize = 10.sp,
+                                maxLines = 1,
+                            )
+                        }
                     }
                     TotalsChevronRightIcon(12.dp, CN.tertiary)
                 }

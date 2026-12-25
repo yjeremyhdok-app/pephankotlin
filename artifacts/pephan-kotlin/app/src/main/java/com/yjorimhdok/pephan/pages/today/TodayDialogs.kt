@@ -19,8 +19,10 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -705,6 +707,7 @@ fun TodaySecondaryJobDialog(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
+                            .height(IntrinsicSize.Min)
                             .horizontalScroll(rememberScrollState()),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalAlignment = Alignment.Top,
@@ -713,6 +716,7 @@ fun TodaySecondaryJobDialog(
                             Column(
                                 modifier = Modifier
                                     .width(92.dp)
+                                    .fillMaxHeight()
                                     .clip(RoundedCornerShape(20.dp))
                                     .background(CN.canvas)
                                     .padding(8.dp),
@@ -800,10 +804,11 @@ fun TodaySecondaryJobDialog(
                                 Spacer(Modifier.height(6.dp))
                                 HorizontalDivider(thickness = 1.dp, color = CN.hairline)
                                 Spacer(Modifier.height(6.dp))
+                                val colSum = col.sum()
                                 Text(
                                     text = buildAnnotatedString {
                                         withStyle(SpanStyle(color = CN.ink, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold)) {
-                                            append(formatTodayNum(col.sum()))
+                                            append(formatTodayNum(colSum))
                                             append(" ")
                                         }
                                         withStyle(SpanStyle(color = CN.secondary, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)) {
@@ -814,6 +819,22 @@ fun TodaySecondaryJobDialog(
                                     textAlign = TextAlign.Center,
                                     modifier = Modifier.fillMaxWidth(),
                                 )
+                                if (price != null && colSum > 0.0) {
+                                    Text(
+                                        text = "${formatTodayVnd((colSum * price!! * 1000.0).roundToLong())} đ",
+                                        color = CN.accent,
+                                        fontSize = 10.5.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        fontFamily = CN.fontRounded,
+                                        textAlign = TextAlign.Center,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        style = androidx.compose.material3.LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(top = 2.dp),
+                                    )
+                                }
                             }
                         }
 
@@ -821,6 +842,7 @@ fun TodaySecondaryJobDialog(
                         Column(
                             modifier = Modifier
                                 .width(84.dp)
+                                .fillMaxHeight()
                                 .heightIn(min = 140.dp)
                                 .clip(RoundedCornerShape(20.dp))
                                 .drawBehind {
@@ -858,14 +880,23 @@ fun TodaySecondaryJobDialog(
                             )
                         }
                     }
+                }
 
-                    // Total Ink card
+                // Pinned Footer: Total Ink card + Save button (always visible, never clipped)
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(CN.surface)
+                        .navigationBarsPadding()
+                        .padding(start = 20.dp, end = 20.dp, top = 10.dp, bottom = 24.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(24.dp))
+                            .clip(RoundedCornerShape(22.dp))
                             .background(CN.cardInkBg)
-                            .padding(horizontal = 16.dp, vertical = 14.dp),
+                            .padding(horizontal = 16.dp, vertical = 12.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
@@ -881,8 +912,8 @@ fun TodaySecondaryJobDialog(
                                 Text(
                                     text = "= ${formatTodayVnd(income.roundToLong())} đ",
                                     color = CN.accent,
-                                    fontSize = 13.sp,
-                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 13.5.sp,
+                                    fontWeight = FontWeight.ExtraBold,
                                     fontFamily = CN.fontRounded,
                                     style = androidx.compose.material3.LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
                                     modifier = Modifier.padding(top = 2.dp),
@@ -891,27 +922,18 @@ fun TodaySecondaryJobDialog(
                         }
                         Text(
                             text = buildAnnotatedString {
-                                withStyle(SpanStyle(color = CN.cardInkFg, fontSize = 26.sp, fontWeight = FontWeight.ExtraBold)) {
+                                withStyle(SpanStyle(color = CN.cardInkFg, fontSize = 24.sp, fontWeight = FontWeight.ExtraBold)) {
                                     append(formatTodayNum(totalKg))
                                     append(" ")
                                 }
-                                withStyle(SpanStyle(color = CN.cardInkMuted, fontSize = 14.sp, fontWeight = FontWeight.Bold)) {
+                                withStyle(SpanStyle(color = CN.cardInkMuted, fontSize = 13.sp, fontWeight = FontWeight.Bold)) {
                                     append("kg")
                                 }
                             },
                             fontFamily = CN.fontRounded,
                         )
                     }
-                }
 
-                // Footer save button
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .background(CN.surface)
-                        .navigationBarsPadding()
-                        .padding(start = 20.dp, end = 20.dp, top = 10.dp, bottom = 28.dp),
-                ) {
                     val enabled = selJobType != null
                     Box(
                         modifier = Modifier

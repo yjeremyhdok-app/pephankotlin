@@ -53,7 +53,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import com.yjorimhdok.pephan.components.icons.IcoBox
+import com.yjorimhdok.pephan.components.icons.IcoCheck
+import com.yjorimhdok.pephan.components.icons.IcoDockClock
+import com.yjorimhdok.pephan.components.icons.IcoDollar
 import com.yjorimhdok.pephan.components.icons.IcoPrint
+import com.yjorimhdok.pephan.components.icons.IcoSua
 import com.yjorimhdok.pephan.components.icons.IcoTrophy
 import com.yjorimhdok.pephan.components.icons.IconKhoan
 import com.yjorimhdok.pephan.components.icons.IconLich
@@ -918,19 +923,23 @@ internal fun TotalsHkDayDeductSheet(
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .clip(RoundedCornerShape(22.dp))
-                                        .background(if (checked) CN.accentSoft else CN.canvas),
+                                        .background(if (checked) CN.well else CN.canvas)
+                                        .then(
+                                            if (checked) Modifier.border(1.5.dp, CN.accent.copy(alpha = 0.7f), RoundedCornerShape(22.dp))
+                                            else Modifier.border(1.dp, CN.hairline.copy(alpha = 0.55f), RoundedCornerShape(22.dp))
+                                        ),
                                 ) {
                                     Row(
                                         modifier = Modifier
                                             .fillMaxWidth()
                                             .clickable { onToggleDay(item.key) }
-                                            .padding(horizontal = 16.dp, vertical = 14.dp),
+                                            .padding(horizontal = 14.dp, vertical = 13.dp),
                                         verticalAlignment = Alignment.CenterVertically,
                                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                                     ) {
                                         Box(
                                             modifier = Modifier
-                                                .size(22.dp)
+                                                .size(24.dp)
                                                 .clip(CircleShape)
                                                 .background(if (checked) CN.accent else CN.surface)
                                                 .then(
@@ -938,7 +947,7 @@ internal fun TotalsHkDayDeductSheet(
                                                 ),
                                             contentAlignment = Alignment.Center,
                                         ) {
-                                            if (checked) TotalsCheckIcon(size = 14.dp, color = Color.White, strokeWidth = 3f)
+                                            if (checked) IcoCheck(size = 14.dp, tint = Color.White)
                                         }
                                         Column(modifier = Modifier.weight(1f)) {
                                             Row(
@@ -949,14 +958,14 @@ internal fun TotalsHkDayDeductSheet(
                                                     text = item.label,
                                                     color = CN.ink,
                                                     fontFamily = CN.fontRounded,
-                                                    fontWeight = FontWeight.Bold,
+                                                    fontWeight = FontWeight.ExtraBold,
                                                     fontSize = 14.5.sp,
                                                     style = tabularStyle,
                                                 )
                                                 Row(
                                                     modifier = Modifier
                                                         .clip(CircleShape)
-                                                        .background(if (checked) CN.surface else CN.well)
+                                                        .background(if (checked) CN.accentSoft else CN.surface)
                                                         .padding(horizontal = 8.dp, vertical = 2.dp),
                                                     verticalAlignment = Alignment.CenterVertically,
                                                     horizontalArrangement = Arrangement.spacedBy(4.dp),
@@ -984,61 +993,89 @@ internal fun TotalsHkDayDeductSheet(
                                                 color = CN.secondary,
                                                 fontSize = 12.sp,
                                                 fontWeight = FontWeight.Medium,
+                                                modifier = Modifier.padding(top = 1.dp),
                                             )
                                         }
-                                        Text(
-                                            text = "${totalsFormatVnd(displayInc)} đ",
-                                            color = if (checked) CN.accent else CN.ink,
-                                            fontFamily = CN.fontRounded,
-                                            fontWeight = FontWeight.ExtraBold,
-                                            fontSize = 14.5.sp,
-                                            style = tabularStyle,
-                                        )
+                                        Box(
+                                            modifier = Modifier
+                                                .clip(CircleShape)
+                                                .background(if (checked) CN.accent else Color.Transparent)
+                                                .padding(
+                                                    horizontal = if (checked) 10.dp else 0.dp,
+                                                    vertical = if (checked) 4.dp else 0.dp,
+                                                ),
+                                            contentAlignment = Alignment.Center,
+                                        ) {
+                                            Text(
+                                                text = "${totalsFormatVnd(displayInc)} đ",
+                                                color = if (checked) Color.White else CN.ink,
+                                                fontFamily = CN.fontRounded,
+                                                fontWeight = FontWeight.ExtraBold,
+                                                fontSize = if (checked) 13.sp else 14.5.sp,
+                                                style = tabularStyle,
+                                            )
+                                        }
                                     }
 
                                     if (checked) {
                                         Column(
                                             modifier = Modifier
                                                 .fillMaxWidth()
-                                                .padding(start = 14.dp, end = 14.dp, bottom = 12.dp),
-                                            verticalArrangement = Arrangement.spacedBy(6.dp),
+                                                .padding(start = 12.dp, end = 12.dp, bottom = 12.dp),
+                                            verticalArrangement = Arrangement.spacedBy(7.dp),
                                         ) {
                                             if (item.secIncome > 0.0) {
                                                 Row(
                                                     modifier = Modifier
                                                         .fillMaxWidth()
-                                                        .clip(RoundedCornerShape(14.dp))
-                                                        .background(if (secChecked) CN.ink else CN.surface)
+                                                        .clip(RoundedCornerShape(16.dp))
+                                                        .background(if (secChecked) CN.accentSoft else CN.surface)
+                                                        .then(
+                                                            if (secChecked) Modifier.border(1.dp, CN.accent.copy(alpha = 0.55f), RoundedCornerShape(16.dp))
+                                                            else Modifier.border(1.dp, CN.hairline.copy(alpha = 0.5f), RoundedCornerShape(16.dp))
+                                                        )
                                                         .clickable { onToggleSecondary(item.key) }
-                                                        .padding(horizontal = 12.dp, vertical = 8.dp),
+                                                        .padding(horizontal = 10.dp, vertical = 9.dp),
                                                     verticalAlignment = Alignment.CenterVertically,
                                                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                                                 ) {
                                                     Box(
                                                         modifier = Modifier
-                                                            .size(16.dp)
+                                                            .size(18.dp)
+                                                            .clip(CircleShape)
+                                                            .background(if (secChecked) CN.accent else CN.well)
+                                                            .then(
+                                                                if (!secChecked) Modifier.border(1.2.dp, CN.hairline, CircleShape) else Modifier
+                                                            ),
+                                                        contentAlignment = Alignment.Center,
+                                                    ) {
+                                                        if (secChecked) IcoCheck(size = 11.dp, tint = Color.White)
+                                                    }
+                                                    Box(
+                                                        modifier = Modifier
+                                                            .size(24.dp)
                                                             .clip(CircleShape)
                                                             .background(if (secChecked) CN.surface else CN.well),
                                                         contentAlignment = Alignment.Center,
                                                     ) {
-                                                        if (secChecked) TotalsCheckIcon(size = 10.dp, color = CN.ink, strokeWidth = 3f)
+                                                        IcoBox(size = 13.dp, tint = if (secChecked) CN.accent else CN.secondary)
                                                     }
                                                     Text(
                                                         text = t("secondary_job_label"),
-                                                        color = if (secChecked) CN.inkInverse else CN.secondary,
+                                                        color = if (secChecked) CN.ink else CN.secondary,
                                                         fontFamily = CN.fontRounded,
                                                         fontWeight = FontWeight.Bold,
-                                                        fontSize = 12.sp,
+                                                        fontSize = 12.5.sp,
                                                         modifier = Modifier.weight(1f),
                                                         maxLines = 1,
                                                         overflow = TextOverflow.Ellipsis,
                                                     )
                                                     Text(
                                                         text = "+${totalsFormatVnd(item.secIncome)} đ",
-                                                        color = if (secChecked) CN.inkInverse else CN.secondary,
+                                                        color = if (secChecked) CN.accent else CN.ink,
                                                         fontFamily = CN.fontRounded,
-                                                        fontWeight = FontWeight.Bold,
-                                                        fontSize = 12.sp,
+                                                        fontWeight = FontWeight.ExtraBold,
+                                                        fontSize = 12.5.sp,
                                                         style = tabularStyle,
                                                     )
                                                 }
@@ -1047,25 +1084,41 @@ internal fun TotalsHkDayDeductSheet(
                                                 Row(
                                                     modifier = Modifier
                                                         .fillMaxWidth()
-                                                        .clip(RoundedCornerShape(14.dp))
-                                                        .background(if (otChecked) CN.ink else CN.surface)
+                                                        .clip(RoundedCornerShape(16.dp))
+                                                        .background(if (otChecked) CN.accentSoft else CN.surface)
+                                                        .then(
+                                                            if (otChecked) Modifier.border(1.dp, CN.accent.copy(alpha = 0.55f), RoundedCornerShape(16.dp))
+                                                            else Modifier.border(1.dp, CN.hairline.copy(alpha = 0.5f), RoundedCornerShape(16.dp))
+                                                        )
                                                         .clickable { onToggleOt(item.key) }
-                                                        .padding(horizontal = 12.dp, vertical = 8.dp),
+                                                        .padding(horizontal = 10.dp, vertical = 9.dp),
                                                     verticalAlignment = Alignment.CenterVertically,
                                                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                                                 ) {
                                                     Box(
                                                         modifier = Modifier
-                                                            .size(16.dp)
+                                                            .size(18.dp)
+                                                            .clip(CircleShape)
+                                                            .background(if (otChecked) CN.accent else CN.well)
+                                                            .then(
+                                                                if (!otChecked) Modifier.border(1.2.dp, CN.hairline, CircleShape) else Modifier
+                                                            ),
+                                                        contentAlignment = Alignment.Center,
+                                                    ) {
+                                                        if (otChecked) IcoCheck(size = 11.dp, tint = Color.White)
+                                                    }
+                                                    Box(
+                                                        modifier = Modifier
+                                                            .size(24.dp)
                                                             .clip(CircleShape)
                                                             .background(if (otChecked) CN.surface else CN.well),
                                                         contentAlignment = Alignment.Center,
                                                     ) {
-                                                        if (otChecked) TotalsCheckIcon(size = 10.dp, color = CN.ink, strokeWidth = 3f)
+                                                        IcoDockClock(size = 13.dp, tint = if (otChecked) CN.accent else CN.secondary)
                                                     }
                                                     Text(
                                                         text = "${t("overtime_btn")} (${totalsFormatNumCompact(item.overtimeHours)}h × ${totalsFormatNumCompact(item.otRate)}k)",
-                                                        color = if (otChecked) CN.inkInverse else CN.secondary,
+                                                        color = if (otChecked) CN.ink else CN.secondary,
                                                         fontFamily = CN.fontRounded,
                                                         fontWeight = FontWeight.Bold,
                                                         fontSize = 12.sp,
@@ -1075,10 +1128,10 @@ internal fun TotalsHkDayDeductSheet(
                                                     )
                                                     Text(
                                                         text = "+${totalsFormatVnd(item.overtimeIncome)} đ",
-                                                        color = if (otChecked) CN.inkInverse else CN.secondary,
+                                                        color = if (otChecked) CN.accent else CN.ink,
                                                         fontFamily = CN.fontRounded,
-                                                        fontWeight = FontWeight.Bold,
-                                                        fontSize = 12.sp,
+                                                        fontWeight = FontWeight.ExtraBold,
+                                                        fontSize = 12.5.sp,
                                                         style = tabularStyle,
                                                     )
                                                 }
@@ -1086,40 +1139,48 @@ internal fun TotalsHkDayDeductSheet(
                                             Row(
                                                 modifier = Modifier
                                                     .fillMaxWidth()
-                                                    .clip(RoundedCornerShape(14.dp))
-                                                    .background(if (customAmtVnd != null) CN.ink else CN.surface)
+                                                    .clip(RoundedCornerShape(16.dp))
+                                                    .background(if (customAmtVnd != null) CN.accentSoft else CN.surface)
+                                                    .then(
+                                                        if (customAmtVnd != null) Modifier.border(1.dp, CN.accent.copy(alpha = 0.55f), RoundedCornerShape(16.dp))
+                                                        else Modifier.border(1.dp, CN.hairline.copy(alpha = 0.5f), RoundedCornerShape(16.dp))
+                                                    )
                                                     .clickable { onOpenCustomAmount(item.key, customK) }
-                                                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                                                    .padding(horizontal = 10.dp, vertical = 9.dp),
                                                 verticalAlignment = Alignment.CenterVertically,
-                                                horizontalArrangement = Arrangement.SpaceBetween,
+                                                horizontalArrangement = Arrangement.spacedBy(8.dp),
                                             ) {
-                                                Row(
-                                                    verticalAlignment = Alignment.CenterVertically,
-                                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                                    modifier = Modifier.weight(1f),
+                                                Box(
+                                                    modifier = Modifier
+                                                        .size(24.dp)
+                                                        .clip(CircleShape)
+                                                        .background(if (customAmtVnd != null) CN.surface else CN.well),
+                                                    contentAlignment = Alignment.Center,
                                                 ) {
-                                                    TotalsPencilIcon(
-                                                        size = 12.dp,
-                                                        color = if (customAmtVnd != null) CN.inkInverse else CN.secondary,
-                                                    )
-                                                    Text(
-                                                        text = if (customAmtVnd != null) {
-                                                            "${t("custom_amount_taken_label")}: ${customK}k"
-                                                        } else t("custom_amount_placeholder"),
-                                                        color = if (customAmtVnd != null) CN.inkInverse else CN.secondary,
-                                                        fontFamily = CN.fontRounded,
-                                                        fontWeight = FontWeight.Bold,
-                                                        fontSize = 12.sp,
-                                                        maxLines = 1,
-                                                        overflow = TextOverflow.Ellipsis,
-                                                    )
+                                                    if (customAmtVnd != null) {
+                                                        IcoDollar(size = 13.dp, tint = CN.accent)
+                                                    } else {
+                                                        IcoSua(size = 12.dp, tint = CN.secondary)
+                                                    }
                                                 }
+                                                Text(
+                                                    text = if (customAmtVnd != null) {
+                                                        "${t("custom_amount_taken_label")}: ${customK}k"
+                                                    } else t("custom_amount_placeholder"),
+                                                    color = if (customAmtVnd != null) CN.ink else CN.secondary,
+                                                    fontFamily = CN.fontRounded,
+                                                    fontWeight = FontWeight.Bold,
+                                                    fontSize = 12.5.sp,
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis,
+                                                    modifier = Modifier.weight(1f),
+                                                )
                                                 if (customAmtVnd != null) {
                                                     Text(
                                                         text = "${t("custom_amount_remaining")} ${totalsFormatVnd(remainingVnd)} đ",
-                                                        color = CN.inkInverse.copy(alpha = 0.85f),
+                                                        color = CN.accent,
                                                         fontFamily = CN.fontRounded,
-                                                        fontWeight = FontWeight.Bold,
+                                                        fontWeight = FontWeight.ExtraBold,
                                                         fontSize = 12.sp,
                                                         style = tabularStyle,
                                                     )

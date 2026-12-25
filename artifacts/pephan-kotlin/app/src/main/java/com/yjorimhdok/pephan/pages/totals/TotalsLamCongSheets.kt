@@ -1047,18 +1047,15 @@ internal fun TotalsLcPrintSheet(
                                 modifier = Modifier.fillMaxWidth().heightIn(max = 160.dp).verticalScroll(rememberScrollState()).padding(vertical = 4.dp),
                                 verticalArrangement = Arrangement.spacedBy(6.dp),
                             ) {
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .clip(RoundedCornerShape(16.dp))
-                                        .background(if (printWorkerId == null) CN.ink else CN.canvas)
-                                        .clickable { onSelectWorker(null) }
-                                        .padding(horizontal = 14.dp, vertical = 8.dp),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically,
-                                ) {
-                                    Text(t("not_selected"), color = if (printWorkerId == null) CN.inkInverse else CN.secondary, fontFamily = CN.fontRounded, fontWeight = FontWeight.Bold, fontSize = 13.5.sp)
-                                    if (printWorkerId == null) TotalsCheckIcon(16.dp, CN.inkInverse, 2.8f)
+                                if (workers.isEmpty()) {
+                                    Text(
+                                        text = t("not_selected"),
+                                        color = CN.tertiary,
+                                        fontFamily = CN.fontRounded,
+                                        fontWeight = FontWeight.Medium,
+                                        fontSize = 13.sp,
+                                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+                                    )
                                 }
                                 workers.forEach { w ->
                                     val active = printWorkerId == w.id
@@ -1104,18 +1101,15 @@ internal fun TotalsLcPrintSheet(
                                 modifier = Modifier.fillMaxWidth().heightIn(max = 160.dp).verticalScroll(rememberScrollState()).padding(vertical = 4.dp),
                                 verticalArrangement = Arrangement.spacedBy(6.dp),
                             ) {
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .clip(RoundedCornerShape(16.dp))
-                                        .background(if (printOwnerId == null) CN.ink else CN.canvas)
-                                        .clickable { onSelectOwner(null) }
-                                        .padding(horizontal = 14.dp, vertical = 8.dp),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically,
-                                ) {
-                                    Text(t("not_selected"), color = if (printOwnerId == null) CN.inkInverse else CN.secondary, fontFamily = CN.fontRounded, fontWeight = FontWeight.Bold, fontSize = 13.5.sp)
-                                    if (printOwnerId == null) TotalsCheckIcon(16.dp, CN.inkInverse, 2.8f)
+                                if (gardenOwners.isEmpty()) {
+                                    Text(
+                                        text = t("not_selected"),
+                                        color = CN.tertiary,
+                                        fontFamily = CN.fontRounded,
+                                        fontWeight = FontWeight.Medium,
+                                        fontSize = 13.sp,
+                                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+                                    )
                                 }
                                 gardenOwners.forEach { g ->
                                     val active = printOwnerId == g.id

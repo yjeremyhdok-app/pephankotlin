@@ -1087,6 +1087,17 @@ internal object TranslationsVi {
         m["lc_qr_no_data"] = "Chưa có ngày chấm công cho lựa chọn này"
         m["lc_qr_new_worker_badge"] = "Người mới"
         m["lc_qr_days_added_toast"] = "Đã nhập thêm ngày công"
+
+        // Day type filter
+        m["filter_btn"] = "Lọc"
+        m["filter_day_title"] = "Lọc loại ngày"
+        m["filter_secondary_job"] = "Ngày phụ"
+        m["filter_half_day"] = "Làm nửa ngày"
+        m["filter_below_admin_hours"] = "Thấp hơn giờ hành chính"
+        m["filter_no_overtime"] = "Không tăng ca"
+        m["filter_has_overtime"] = "Có tăng ca"
+        m["filter_clear"] = "Xem tất cả"
+        m["filter_apply"] = "Áp dụng"
     }
 
     val map: Map<String, String> = LinkedHashMap<String, String>().apply {
