@@ -736,10 +736,21 @@ fun ScanPage(
                 ticker.cancel()
                 val label = if (method == ScanAiMethod.Gemini) "Gemini" else "DeepSeek"
                 val rawMsg = err.message.orEmpty()
-                ocrError = if (rawMsg == "MISSING_API_KEY") {
-                    t("api_setup_required")
-                } else {
-                    "$label gặp lỗi: ${rawMsg.take(120)}"
+                val lowerMsg = rawMsg.lowercase()
+                ocrError = when {
+                    rawMsg == "MISSING_API_KEY" -> t("api_setup_required")
+                    rawMsg == "SCAN_NO_INTERNET" ||
+                        err is java.net.UnknownHostException ||
+                        err is java.net.ConnectException ||
+                        lowerMsg.contains("unable to resolve host") ||
+                        lowerMsg.contains("no address associated") ||
+                        lowerMsg.contains("network is unreachable") ->
+                        t("scan_err_no_internet")
+                    rawMsg == "SCAN_NETWORK_TIMEOUT" || err is java.net.SocketTimeoutException ->
+                        t("scan_err_timeout")
+                    rawMsg == "SCAN_NETWORK_ERROR" || err is javax.net.ssl.SSLException ->
+                        t("scan_err_network")
+                    else -> "$label gặp lỗi: ${rawMsg.take(120)}"
                 }
                 if (rawMsg == "MISSING_API_KEY") {
                     toast(t("api_setup_required"), true)

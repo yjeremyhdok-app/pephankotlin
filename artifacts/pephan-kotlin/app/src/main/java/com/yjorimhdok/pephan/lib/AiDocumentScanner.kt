@@ -4,15 +4,21 @@ import android.content.SharedPreferences
 import android.graphics.Bitmap
 import android.util.Base64
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.BufferedReader
 import java.io.ByteArrayOutputStream
+import java.io.IOException
 import java.io.InputStreamReader
 import java.io.OutputStreamWriter
+import java.net.ConnectException
 import java.net.HttpURLConnection
+import java.net.SocketTimeoutException
 import java.net.URL
+import java.net.UnknownHostException
+import javax.net.ssl.SSLException
 import kotlin.math.max
 import kotlin.math.min
 
@@ -103,7 +109,7 @@ suspend fun callGeminiVision(
 
     for (candidate in initialCandidates) {
         if (!tried.add(candidate)) continue
-        val response = performGeminiVisionRequest(
+        val response = performGeminiVisionRequestWithRetry(
             apiKey = cleanKey,
             imageBase64 = imageBase64,
             mimeType = mimeType,
@@ -122,7 +128,7 @@ suspend fun callGeminiVision(
             .take(3)
         for (candidate in discovered) {
             tried.add(candidate)
-            val response = performGeminiVisionRequest(
+            val response = performGeminiVisionRequestWithRetry(
                 apiKey = cleanKey,
                 imageBase64 = imageBase64,
                 mimeType = mimeType,
@@ -170,6 +176,7 @@ private fun discoverAvailableGeminiVisionModels(apiKey: String): List<String> {
         requestMethod = "GET"
         connectTimeout = 10_000
         readTimeout = 15_000
+        setRequestProperty("Connection", "close")
         setRequestProperty("x-goog-api-key", apiKey)
     }
     return try {
@@ -223,6 +230,53 @@ private fun discoverAvailableGeminiVisionModels(apiKey: String): List<String> {
     }
 }
 
+private suspend fun performGeminiVisionRequestWithRetry(
+    apiKey: String,
+    imageBase64: String,
+    mimeType: String,
+    prompt: String,
+    model: String,
+): GeminiRawHttpResponse {
+    var attempt = 0
+    while (true) {
+        try {
+            return performGeminiVisionRequest(
+                apiKey = apiKey,
+                imageBase64 = imageBase64,
+                mimeType = mimeType,
+                prompt = prompt,
+                model = model,
+            )
+        } catch (e: UnknownHostException) {
+            if (attempt == 0) {
+                attempt++
+                delay(600L)
+                continue
+            }
+            throw IllegalStateException("SCAN_NO_INTERNET", e)
+        } catch (e: SocketTimeoutException) {
+            if (attempt == 0) {
+                attempt++
+                delay(600L)
+                continue
+            }
+            throw IllegalStateException("SCAN_NETWORK_TIMEOUT", e)
+        } catch (e: ConnectException) {
+            throw IllegalStateException("SCAN_NO_INTERNET", e)
+        } catch (e: SSLException) {
+            throw IllegalStateException("SCAN_NETWORK_ERROR", e)
+        } catch (e: IOException) {
+            val msg = e.message.orEmpty().lowercase()
+            val code = if (msg.contains("unable to resolve host") || msg.contains("no address associated") || msg.contains("network is unreachable")) {
+                "SCAN_NO_INTERNET"
+            } else {
+                "SCAN_NETWORK_ERROR"
+            }
+            throw IllegalStateException(code, e)
+        }
+    }
+}
+
 private fun performGeminiVisionRequest(
     apiKey: String,
     imageBase64: String,
@@ -237,6 +291,7 @@ private fun performGeminiVisionRequest(
         readTimeout = 45_000
         doOutput = true
         setRequestProperty("Content-Type", "application/json; charset=UTF-8")
+        setRequestProperty("Connection", "close")
         setRequestProperty("x-goog-api-key", apiKey)
     }
 

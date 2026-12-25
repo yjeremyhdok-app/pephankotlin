@@ -321,6 +321,7 @@ val TRANSLATION_SECTIONS: List<TranslationSection> = listOf(
             "sync_qr_pick_fewer_dates", "sync_qr_dense_hint", "sync_qr_show_hint", "sync_qr_doc_desc",
             "sync_qr_doc_upload_hint", "sync_qr_doc_capture_btn", "sync_qr_doc_pick_photo",
             "sync_qr_doc_scanning", "sync_qr_doc_ocr_failed", "sync_qr_doc_rescan",
+            "scan_err_no_internet", "scan_err_timeout", "scan_err_network",
             "sync_qr_doc_worker_ph", "sync_qr_doc_date_label", "sync_qr_doc_grid_title",
             "sync_qr_doc_add_col", "sync_qr_doc_raw_text", "sync_qr_doc_confirm_btn",
             "sync_qr_doc_no_nums", "sync_qr_doc_pick_worker", "sync_qr_doc_saved",
