@@ -586,6 +586,7 @@ fun MobileLayout(
                             }
                         }
 
+                        val topBtnBorder = if (CN.style == AppDesignStyle.CornerNook) CN.hairline else null
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(6.dp), // gap-1.5
@@ -593,6 +594,7 @@ fun MobileLayout(
                             NookCircleButton(
                                 onClick = { showSearchOverlay = true },
                                 size = 44.dp,
+                                borderColor = topBtnBorder,
                                 modifier = Modifier.tourStep(TourStepIds.SEARCH),
                             ) {
                                 IcoSearch(size = 19.dp, tint = CN.ink)
@@ -602,6 +604,7 @@ fun MobileLayout(
                                 NookCircleButton(
                                     onClick = { notif.isOpen = true },
                                     size = 44.dp,
+                                    borderColor = topBtnBorder,
                                 ) {
                                     Text("•", color = CN.accent)
                                 }
@@ -610,6 +613,7 @@ fun MobileLayout(
                             NookCircleButton(
                                 onClick = { themeState.toggleTheme() },
                                 size = 44.dp,
+                                borderColor = topBtnBorder,
                             ) {
                                 if (themeState.theme == AppThemeMode.Dark) {
                                     IcoDockSun(size = 20.dp, tint = CN.ink)
@@ -622,6 +626,7 @@ fun MobileLayout(
                                 NookCircleButton(
                                     onClick = { showQrSyncModal = true },
                                     size = 44.dp,
+                                    borderColor = topBtnBorder,
                                 ) {
                                     IcoQrScan(size = 19.dp, tint = CN.ink)
                                 }
@@ -643,6 +648,13 @@ fun MobileLayout(
                                     .weight(1f)
                                     .tourStep(TourStepIds.WORKER)
                                     .themeSurface(shape = headerPillShape, elevation = 6.dp)
+                                    .then(
+                                        if (CN.style == AppDesignStyle.CornerNook) {
+                                            Modifier.border(1.dp, CN.hairline, headerPillShape)
+                                        } else {
+                                            Modifier
+                                        },
+                                    )
                                     .padding(horizontal = 12.dp, vertical = 10.dp), // px-3 py-2.5
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -680,6 +692,13 @@ fun MobileLayout(
                                     .weight(1f)
                                     .tourStep(TourStepIds.GARDEN)
                                     .themeSurface(shape = headerPillShape, elevation = 6.dp)
+                                    .then(
+                                        if (CN.style == AppDesignStyle.CornerNook) {
+                                            Modifier.border(1.dp, CN.hairline, headerPillShape)
+                                        } else {
+                                            Modifier
+                                        },
+                                    )
                                     .padding(horizontal = 12.dp, vertical = 10.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -1007,6 +1026,7 @@ fun MobileLayout(
                             .weight(1f)
                             .height(dockHeight)
                             .themeSurface(shape = dockShape, elevation = CN.dockShadowElevation, strongGlass = true)
+                            .border(1.dp, CN.hairline, dockShape)
                             .padding(6.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
@@ -1050,6 +1070,7 @@ fun MobileLayout(
                                 .shadow(elevation = CN.dockShadowElevation, shape = CircleShape)
                                 .clip(CircleShape)
                                 .background(if (isMenuSheetOpen) CN.accent else CN.ink)
+                                .border(1.dp, CN.hairline, CircleShape)
                                 .clickable(
                                     interactionSource = remember { MutableInteractionSource() },
                                     indication = null,

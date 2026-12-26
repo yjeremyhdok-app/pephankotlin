@@ -609,6 +609,7 @@ fun NookCircleButton(
     size: Dp = 44.dp,
     tone: NookCircleTone = NookCircleTone.Surface,
     enabled: Boolean = true,
+    borderColor: Color? = null,
     content: @Composable BoxScope.() -> Unit,
 ) {
     val bg = when (tone) {
@@ -653,6 +654,7 @@ fun NookCircleButton(
                 scaleY = scale
             }
             .then(themedBgModifier)
+            .then(if (borderColor != null) Modifier.border(1.dp, borderColor, shape) else Modifier)
             .clickable(
                 enabled = enabled,
                 interactionSource = interactionSource,

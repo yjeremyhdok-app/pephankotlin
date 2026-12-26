@@ -395,7 +395,7 @@ internal object TranslationsVi {
         m["del_irreversible_badge"] = "Không thể hoàn tác"
         m["del_active_badge"] = "Đang chọn"
         m["del_stat_days"] = "Ngày đã ghi"
-        m["del_stat_kg"] = "Tổng khối lượng"
+        m["del_stat_kg"] = "Tổng tất cả số kg"
         m["del_stat_records"] = "lượt ghi"
         m["del_stat_workers"] = "người làm"
         m["del_stat_gardens"] = "chủ vườn"

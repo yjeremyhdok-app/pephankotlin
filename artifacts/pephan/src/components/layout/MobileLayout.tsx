@@ -582,6 +582,7 @@ export function MobileLayout({ children }: { children: React.ReactNode }) {
                   size={44}
                   onClick={() => (window.history.length > 1 ? window.history.back() : navigate("/"))}
                   aria-label="Quay lại"
+                  style={{ border: `1px solid ${CN.hairline}` }}
                 >
                   <IcoBack className="w-[19px] h-[19px]" />
                 </NookCircleButton>
@@ -605,6 +606,7 @@ export function MobileLayout({ children }: { children: React.ReactNode }) {
                 data-tour-step="step-search"
                 onClick={() => setShowSearchOverlay(true)}
                 aria-label={t("search_placeholder")}
+                style={{ border: `1px solid ${CN.hairline}` }}
               >
                 <IcoSearch className="w-[19px] h-[19px]" />
               </NookCircleButton>
@@ -618,6 +620,7 @@ export function MobileLayout({ children }: { children: React.ReactNode }) {
                       if (firstReminder) setDismissedBubbleId(firstReminder.id);
                     }}
                     aria-label="Thông báo"
+                    style={{ border: `1px solid ${CN.hairline}` }}
                   >
                     <Bell className="w-[18px] h-[18px]" strokeWidth={2.3} />
                     {hasUnread && (
@@ -691,6 +694,7 @@ export function MobileLayout({ children }: { children: React.ReactNode }) {
                 size={44}
                 onClick={toggleTheme}
                 aria-label="Đổi giao diện"
+                style={{ border: `1px solid ${CN.hairline}` }}
               >
                 {theme === "dark" ? (
                   <IcoDockSun className="w-[20px] h-[20px]" />
@@ -704,6 +708,7 @@ export function MobileLayout({ children }: { children: React.ReactNode }) {
                   size={44}
                   onClick={() => setShowQrSyncModal(true)}
                   aria-label={t("sync_qr_title")}
+                  style={{ border: `1px solid ${CN.hairline}` }}
                 >
                   <IcoQrScan className="w-[19px] h-[19px]" />
                 </NookCircleButton>
@@ -727,7 +732,7 @@ export function MobileLayout({ children }: { children: React.ReactNode }) {
               <div
                 data-tour-step="step-worker"
                 className="pephan-worker-pill flex-1 min-w-0 rounded-[24px] px-3 py-2.5 flex items-center gap-2.5"
-                style={{ backgroundColor: CN.surface }}
+                style={{ backgroundColor: CN.surface, border: `1px solid ${CN.hairline}` }}
               >
                 <div className={cn("shrink-0 transition-opacity", activeWorker ? "opacity-100" : "opacity-45")}>
                   <WorkerAvatarIcon size={36} workerId={activeWorker?.id ?? null} />
@@ -756,7 +761,7 @@ export function MobileLayout({ children }: { children: React.ReactNode }) {
               <div
                 data-tour-step="step-garden"
                 className="pephan-worker-pill flex-1 min-w-0 rounded-[24px] px-3 py-2.5 flex items-center gap-2.5"
-                style={{ backgroundColor: CN.surface }}
+                style={{ backgroundColor: CN.surface, border: `1px solid ${CN.hairline}` }}
               >
                 <div className={cn("shrink-0 transition-opacity", activeGarden ? "opacity-100" : "opacity-45")}>
                   <OwnerAvatarIcon size={36} ownerId={activeGarden?.id ?? null} />
@@ -821,6 +826,7 @@ export function MobileLayout({ children }: { children: React.ReactNode }) {
                 height: 64,
                 backgroundColor: CN.surface,
                 boxShadow: CN.dockShadow,
+                border: `1px solid ${CN.hairline}`,
               }}
             >
               {dockTabs.map(({ path, label, Icon, tour }) => {
@@ -858,6 +864,7 @@ export function MobileLayout({ children }: { children: React.ReactNode }) {
                 backgroundColor: isMenuSheetOpen ? CN.accent : CN.ink,
                 color: CN.inkInverse,
                 boxShadow: CN.dockShadow,
+                border: `1px solid ${CN.hairline}`,
               }}
               aria-label={t("nav_menu")}
             >
