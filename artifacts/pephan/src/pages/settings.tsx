@@ -129,12 +129,6 @@ function DeleteEntityConfirmModal({
             >
               <IcoClose className="w-[15px] h-[15px]" />
             </button>
-            <span
-              className="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-extrabold"
-              style={{ backgroundColor: "var(--cn-accent-soft)", color: "var(--cn-accent)", fontFamily: "var(--font-display)" }}
-            >
-              {t("del_irreversible_badge")}
-            </span>
             <h3
               className="font-extrabold text-[19px] leading-tight tracking-[-0.02em]"
               style={{ color: "var(--cn-ink)", fontFamily: "var(--font-display)" }}
@@ -164,19 +158,9 @@ function DeleteEntityConfirmModal({
               </span>
             </div>
             <div className="flex-1 min-w-0">
-              <div className="flex items-center gap-1.5 mb-0.5">
-                <span className="text-[11.5px] font-bold truncate" style={{ color: "var(--cn-secondary)", fontFamily: "var(--font-display)" }}>
-                  {roleLabel}
-                </span>
-                {isActiveSelection && (
-                  <span
-                    className="px-1.5 py-0.5 rounded-full text-[10px] font-extrabold shrink-0"
-                    style={{ backgroundColor: "var(--cn-ink)", color: "var(--cn-ink-inverse)", fontFamily: "var(--font-display)" }}
-                  >
-                    {t("del_active_badge")}
-                  </span>
-                )}
-              </div>
+              <p className="text-[11.5px] font-bold truncate mb-0.5" style={{ color: "var(--cn-secondary)", fontFamily: "var(--font-display)" }}>
+                {roleLabel}
+              </p>
               <p className="text-[17px] font-extrabold truncate leading-tight" style={{ color: "var(--cn-ink)", fontFamily: "var(--font-display)" }}>
                 {itemName}
               </p>
@@ -204,10 +188,11 @@ function DeleteEntityConfirmModal({
                   </p>
                 </div>
               </div>
-              <p className="text-[12px] font-semibold text-center" style={{ color: "var(--cn-secondary)", fontFamily: "var(--font-display)" }}>
-                {stats.recordCount} {t("del_stat_records")}
-                {stats.relatedCount > 0 ? ` · ${stats.relatedCount} ${stats.relatedLabel}` : ""}
-              </p>
+              {stats.relatedCount > 0 && (
+                <p className="text-[12px] font-semibold text-center" style={{ color: "var(--cn-secondary)", fontFamily: "var(--font-display)" }}>
+                  {stats.relatedCount} {stats.relatedLabel}
+                </p>
+              )}
             </div>
           ) : (
             <div

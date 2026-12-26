@@ -1070,7 +1070,6 @@ fun MobileLayout(
                                 .shadow(elevation = CN.dockShadowElevation, shape = CircleShape)
                                 .clip(CircleShape)
                                 .background(if (isMenuSheetOpen) CN.accent else CN.ink)
-                                .border(1.dp, CN.hairline, CircleShape)
                                 .clickable(
                                     interactionSource = remember { MutableInteractionSource() },
                                     indication = null,

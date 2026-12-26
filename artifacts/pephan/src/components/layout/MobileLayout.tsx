@@ -864,7 +864,6 @@ export function MobileLayout({ children }: { children: React.ReactNode }) {
                 backgroundColor: isMenuSheetOpen ? CN.accent : CN.ink,
                 color: CN.inkInverse,
                 boxShadow: CN.dockShadow,
-                border: `1px solid ${CN.hairline}`,
               }}
               aria-label={t("nav_menu")}
             >

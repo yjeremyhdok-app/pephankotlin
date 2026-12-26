@@ -616,7 +616,7 @@ function MonthlySummaryCard({
 /** Collapsible section for a single closed work period in the history view. */
 function PeriodHistorySection({
   period, periodIndex, entries, adminSalary, overtimeRate, workerName, employerName,
-  rowRefs, t,
+  rowRefs, activeHighlight, t,
 }: {
   period: WorkPeriod;
   periodIndex: number;
@@ -626,9 +626,15 @@ function PeriodHistorySection({
   workerName: string;
   employerName: string;
   rowRefs: React.MutableRefObject<Map<string, HTMLDivElement>>;
+  activeHighlight?: string | null;
   t: (k: any) => string;
 }) {
-  const [open, setOpen] = useState(false);
+  const highlightDate = activeHighlight ? activeHighlight.replace(/^ngay-/, "").slice(0, 10) : null;
+  const shouldAutoOpen = !!highlightDate && periodContainsDate(period, highlightDate);
+  const [open, setOpen] = useState(shouldAutoOpen);
+  useEffect(() => {
+    if (shouldAutoOpen) setOpen(true);
+  }, [shouldAutoOpen]);
   const color = PERIOD_RAINBOW[periodIndex % PERIOD_RAINBOW.length];
   const periodEntries = entries.filter(e => periodContainsDate(period, e.date));
   const workedCount = periodEntries.filter(e => e.status === "worked").length;
@@ -681,7 +687,12 @@ function PeriodHistorySection({
             return (
               <div
                 key={entry.date}
-                ref={el => { if (el) rowRefs.current.set(entry.date, el); }}
+                ref={el => {
+                  if (el) {
+                    rowRefs.current.set(`ngay-${entry.date}`, el);
+                    rowRefs.current.set(entry.date, el);
+                  }
+                }}
                 className={cn("px-3.5 py-3 rounded-[20px] flex justify-between items-center", !isWorked && "opacity-75")}
                 style={{ backgroundColor: CN.well }}
               >
@@ -977,16 +988,23 @@ function LamCongHistory() {
 
   useEffect(() => {
     if (!historyHighlight) return;
-    const el = rowRefs.current.get(historyHighlight);
-    if (!el) return;
-    el.scrollIntoView({ behavior: "smooth", block: "center" });
-    el.classList.add("animate-glow-ring");
-    const timer = setTimeout(() => {
-      el.classList.remove("animate-glow-ring");
-      setHistoryHighlight(null);
-    }, 3700);
-    return () => clearTimeout(timer);
-  }, [historyHighlight, entries]);
+    const targetDate = historyHighlight.replace(/^ngay-/, "").slice(0, 10);
+    let glowTimer: ReturnType<typeof setTimeout> | undefined;
+    const runTimer = setTimeout(() => {
+      const el = rowRefs.current.get(historyHighlight) ?? rowRefs.current.get(targetDate);
+      if (!el) return;
+      el.scrollIntoView({ behavior: "smooth", block: "center" });
+      el.classList.add("animate-glow-ring");
+      glowTimer = setTimeout(() => {
+        el.classList.remove("animate-glow-ring");
+        setHistoryHighlight(null);
+      }, 3700);
+    }, 120);
+    return () => {
+      clearTimeout(runTimer);
+      if (glowTimer) clearTimeout(glowTimer);
+    };
+  }, [historyHighlight, entries, periods, setHistoryHighlight]);
 
   if (entries.length === 0 && periods.length === 0) {
     return (
@@ -1024,6 +1042,7 @@ function LamCongHistory() {
                 workerName={workerName}
                 employerName={employerName}
                 rowRefs={rowRefs}
+                activeHighlight={historyHighlight}
                 t={t}
               />
             );
@@ -1045,7 +1064,12 @@ function LamCongHistory() {
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: Math.min(index * 0.03, 0.25) }}
             key={entry.date}
-            ref={el => { if (el) rowRefs.current.set(entry.date, el); }}
+            ref={el => {
+              if (el) {
+                rowRefs.current.set(`ngay-${entry.date}`, el);
+                rowRefs.current.set(entry.date, el);
+              }
+            }}
             className="rounded-[26px] overflow-hidden"
             style={{ backgroundColor: CN.surface }}
           >
@@ -1148,12 +1172,13 @@ function LamCongHistory() {
 
 // ─── CombineHistory component ─────────────────────────────────────────────────
 function CombineHistory() {
-  const { workerId, gardenOwnerId, selectedPrice } = useAppState();
+  const { workerId, gardenOwnerId, selectedPrice, historyHighlight, setHistoryHighlight } = useAppState();
   const { attendance, adminSalary, overtimeRate } = useLamCong();
   const { allRecords } = useLocalData();
   const { data: gardenOwners } = useGetGardenOwners();
   const { data: workers } = useGetWorkers();
   const t = useT();
+  const rowRefs = useRef<Map<string, HTMLDivElement>>(new Map());
 
   const [combineMode, setCombineMode] = useState(loadCombineMode);
   useEffect(() => {
@@ -1272,6 +1297,26 @@ function CombineHistory() {
     return result.sort((a, b) => b.date.localeCompare(a.date));
   }, [combineMode.jobs, attendance, allRecords, workerId, gardenOwnerId, selectedPrice, adminSalary, overtimeRate]);
 
+  useEffect(() => {
+    if (!historyHighlight) return;
+    const targetDate = historyHighlight.replace(/^ngay-/, "").slice(0, 10);
+    let glowTimer: ReturnType<typeof setTimeout> | undefined;
+    const runTimer = setTimeout(() => {
+      const el = rowRefs.current.get(historyHighlight) ?? rowRefs.current.get(targetDate);
+      if (!el) return;
+      el.scrollIntoView({ behavior: "smooth", block: "center" });
+      el.classList.add("animate-glow-ring");
+      glowTimer = setTimeout(() => {
+        el.classList.remove("animate-glow-ring");
+        setHistoryHighlight(null);
+      }, 3700);
+    }, 120);
+    return () => {
+      clearTimeout(runTimer);
+      if (glowTimer) clearTimeout(glowTimer);
+    };
+  }, [historyHighlight, entries.length, setHistoryHighlight]);
+
   if (entries.length === 0) {
     return (
       <div className="space-y-3">
@@ -1333,6 +1378,13 @@ function CombineHistory() {
         return (
           <motion.div
             key={`${entry.jobType}-${entry.isNgay ? "ngay" : "khoan"}-${entry.date}`}
+            ref={el => {
+              if (!el) return;
+              if (entry.isNgay || entry.jobType === "lam_cong") {
+                rowRefs.current.set(`ngay-${entry.date}`, el);
+              }
+              rowRefs.current.set(entry.date, el);
+            }}
             initial={{ opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: Math.min(idx * 0.03, 0.25) }}
@@ -1476,16 +1528,25 @@ export default function HistoryPage() {
     return ([...khoanItems, ...ngayItems, ...secOnlyItems] as (KhoanEntry | NgayEntry | SecOnlyEntry)[]).sort((a, b) => b.date.localeCompare(a.date));
   }, [isHarvestJob, sortedRecords, attendance, activeGardenName, jobType, workerId, gardenOwnerId, secVersion]);
 
+  const historyHighlightRef = useRef(historyHighlight);
+  historyHighlightRef.current = historyHighlight;
   const [selectedPeriodId, setSelectedPeriodId] = useState<string | "current">("current");
   useEffect(() => {
+    if (historyHighlightRef.current) return;
     setSelectedPeriodId("current");
   }, [workerId, gardenOwnerId, jobType]);
   // Hái khoán opens the newest closed period automatically, matching the
   // date-by-date history flow. Once the user closes it, keep it closed.
   useEffect(() => {
-    if (periods.length === 0) return;
+    if (historyHighlightRef.current || periods.length === 0) return;
     setSelectedPeriodId(current => current === "current" ? periods[periods.length - 1].id : current);
   }, [periods]);
+  useEffect(() => {
+    if (!historyHighlight || periods.length === 0) return;
+    const targetDate = historyHighlight.replace(/^ngay-/, "").slice(0, 10);
+    const matching = periods.find(p => periodContainsDate(p, targetDate));
+    setSelectedPeriodId(matching ? matching.id : "current");
+  }, [historyHighlight, periods]);
   // The summary and daily list must use the same view: a selected closed
   // period shows only that period, while "current" shows only dates after the
   // latest closed period. Do not leave attendance dates unfiltered here, or
@@ -1503,19 +1564,27 @@ export default function HistoryPage() {
   }, [mergedEntries, periods, selectedPeriodId]);
   useEffect(() => {
     if (!historyHighlight || isLoading) return;
+    const targetDate = historyHighlight.replace(/^ngay-/, "").slice(0, 10);
+    let glow: ReturnType<typeof setTimeout> | undefined;
     const run = setTimeout(() => {
-      const el = rowRefs.current.get(historyHighlight);
+      const el =
+        rowRefs.current.get(historyHighlight) ??
+        rowRefs.current.get(targetDate) ??
+        rowRefs.current.get(`sec-only-${targetDate}`) ??
+        rowRefs.current.get(`ngay-${targetDate}`);
       if (!el) return;
       el.scrollIntoView({ behavior: "smooth", block: "center" });
       el.classList.add("animate-glow-ring");
-      const glow = setTimeout(() => {
+      glow = setTimeout(() => {
         el.classList.remove("animate-glow-ring");
         setHistoryHighlight(null);
       }, 3700);
-      return () => clearTimeout(glow);
-    }, 80);
-    return () => clearTimeout(run);
-  }, [historyHighlight, isLoading, mergedEntries.length]);
+    }, 150);
+    return () => {
+      clearTimeout(run);
+      if (glow) clearTimeout(glow);
+    };
+  }, [historyHighlight, isLoading, mergedEntries.length, selectedPeriodId, setHistoryHighlight]);
 
   if (combineMode.enabled && combineMode.jobs.length > 0) {
     return (
@@ -1875,15 +1944,25 @@ export default function HistoryPage() {
                       <p className="px-4 py-4 text-xs text-center" style={{ color: CN.tertiary }}>{t("no_data")}</p>
                     ) : (
                       periodEntries.map(item => (
-                        <HarvestPeriodEntryPreview
+                        <div
                           key={`${item.type}-${item.date}-${item.type === "khoan" ? item.record.id : ""}`}
-                          item={item}
-                          isCustomJob={isCustomJob}
-                          selectedPrice={selectedPrice}
-                          gardenOwners={gardenOwners}
-                          workers={workers}
-                          t={t}
-                        />
+                          ref={el => {
+                            if (!el) return;
+                            if (item.type === "ngay") rowRefs.current.set(`ngay-${item.date}`, el);
+                            if (item.type === "sec_only") rowRefs.current.set(`sec-only-${item.date}`, el);
+                            rowRefs.current.set(item.date, el);
+                          }}
+                          className="rounded-[20px]"
+                        >
+                          <HarvestPeriodEntryPreview
+                            item={item}
+                            isCustomJob={isCustomJob}
+                            selectedPrice={selectedPrice}
+                            gardenOwners={gardenOwners}
+                            workers={workers}
+                            t={t}
+                          />
+                        </div>
                       ))
                     )}
                   </div>

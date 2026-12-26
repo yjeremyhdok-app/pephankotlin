@@ -504,6 +504,7 @@ export function SwitchFAB() {
             backgroundColor: CN.ink,
             color: CN.inkInverse,
             boxShadow: CN.dockShadow,
+            border: `1px solid ${CN.hairline}`,
           }}
           aria-label={workerLabel}
         >
@@ -627,6 +628,7 @@ export function GardenSwitchFAB() {
             backgroundColor: CN.surface,
             color: CN.ink,
             boxShadow: CN.dockShadow,
+            border: `1px solid ${CN.hairline}`,
           }}
           aria-label={gardenLabel}
         >
@@ -743,6 +745,7 @@ export function CombineModeFAB() {
             backgroundColor: CN.accent,
             color: "#FFFFFF",
             boxShadow: CN.dockShadow,
+            border: "1px solid rgba(255,255,255,0.35)",
           }}
           aria-label={t("combine_today_title")}
         >

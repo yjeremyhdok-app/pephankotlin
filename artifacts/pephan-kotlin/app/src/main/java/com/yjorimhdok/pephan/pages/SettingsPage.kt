@@ -1931,21 +1931,6 @@ private fun SettingsConfirmDeleteModal(
                                     horizontalAlignment = Alignment.CenterHorizontally,
                                     verticalArrangement = Arrangement.spacedBy(6.dp),
                                 ) {
-                                    Box(
-                                        modifier = Modifier
-                                            .clip(CircleShape)
-                                            .background(CN.accentSoft)
-                                            .padding(horizontal = 10.dp, vertical = 4.dp),
-                                    ) {
-                                        Text(
-                                            text = t("del_irreversible_badge"),
-                                            color = CN.accent,
-                                            fontSize = 11.sp,
-                                            fontWeight = FontWeight.ExtraBold,
-                                            fontFamily = CN.fontRounded,
-                                            maxLines = 1,
-                                        )
-                                    }
                                     Text(
                                         text = title,
                                         color = CN.ink,
@@ -2011,38 +1996,15 @@ private fun SettingsConfirmDeleteModal(
                                     modifier = Modifier.weight(1f),
                                     verticalArrangement = Arrangement.spacedBy(3.dp),
                                 ) {
-                                    if (!roleLabel.isNullOrEmpty() || isActiveSelection) {
-                                        Row(
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                        ) {
-                                            if (!roleLabel.isNullOrEmpty()) {
-                                                Text(
-                                                    text = roleLabel,
-                                                    color = CN.secondary,
-                                                    fontSize = 11.5.sp,
-                                                    fontWeight = FontWeight.Bold,
-                                                    fontFamily = CN.fontRounded,
-                                                    maxLines = 1,
-                                                )
-                                            }
-                                            if (isActiveSelection) {
-                                                Box(
-                                                    modifier = Modifier
-                                                        .clip(CircleShape)
-                                                        .background(CN.ink)
-                                                        .padding(horizontal = 7.dp, vertical = 2.dp),
-                                                ) {
-                                                    Text(
-                                                        text = t("del_active_badge"),
-                                                        color = CN.inkInverse,
-                                                        fontSize = 10.sp,
-                                                        fontWeight = FontWeight.ExtraBold,
-                                                        fontFamily = CN.fontRounded,
-                                                    )
-                                                }
-                                            }
-                                        }
+                                    if (!roleLabel.isNullOrEmpty()) {
+                                        Text(
+                                            text = roleLabel,
+                                            color = CN.secondary,
+                                            fontSize = 11.5.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            fontFamily = CN.fontRounded,
+                                            maxLines = 1,
+                                        )
                                     }
                                     Text(
                                         text = itemName,
@@ -2115,16 +2077,17 @@ private fun SettingsConfirmDeleteModal(
                                             )
                                         }
                                     }
-                                    Text(
-                                        text = "${stats.recordCount} ${t("del_stat_records")}" +
-                                            if (stats.relatedCount > 0) " · ${stats.relatedCount} ${stats.relatedLabel}" else "",
-                                        color = CN.secondary,
-                                        fontSize = 12.sp,
-                                        fontWeight = FontWeight.SemiBold,
-                                        fontFamily = CN.fontRounded,
-                                        textAlign = TextAlign.Center,
-                                        modifier = Modifier.fillMaxWidth(),
-                                    )
+                                    if (stats.relatedCount > 0) {
+                                        Text(
+                                            text = "${stats.relatedCount} ${stats.relatedLabel}",
+                                            color = CN.secondary,
+                                            fontSize = 12.sp,
+                                            fontWeight = FontWeight.SemiBold,
+                                            fontFamily = CN.fontRounded,
+                                            textAlign = TextAlign.Center,
+                                            modifier = Modifier.fillMaxWidth(),
+                                        )
+                                    }
                                 }
                             } else if (stats != null) {
                                 Box(

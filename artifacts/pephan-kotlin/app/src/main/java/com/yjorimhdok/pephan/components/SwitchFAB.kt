@@ -429,6 +429,7 @@ fun SwitchFabInlineButton(
                     elevation = CN.dockShadowElevation,
                     borderColor = Color.White.copy(alpha = 0.20f),
                 )
+                .border(1.dp, CN.hairline, CircleShape)
                 .clickable(
                     interactionSource = fabInteraction,
                     indication = null,
@@ -479,6 +480,7 @@ fun GardenSwitchFabInlineButton(
             .size(48.dp)
             .scale(fabScale)
             .themeSurface(CircleShape, elevation = CN.dockShadowElevation)
+            .border(1.dp, CN.hairline, CircleShape)
             .clickable(
                 interactionSource = fabInteraction,
                 indication = null,
@@ -1015,6 +1017,7 @@ fun SwitchFAB(
                             elevation = CN.dockShadowElevation,
                             borderColor = Color.White.copy(alpha = 0.20f),
                         )
+                        .border(1.dp, CN.hairline, CircleShape)
                         .clickable(
                             interactionSource = fabInteraction,
                             indication = null,
@@ -1312,6 +1315,7 @@ fun GardenSwitchFAB(
                     modifier = Modifier
                         .fillMaxSize()
                         .themeSurface(CircleShape, elevation = CN.dockShadowElevation)
+                        .border(1.dp, CN.hairline, CircleShape)
                         .clickable(
                             interactionSource = fabInteraction,
                             indication = null,
@@ -1460,6 +1464,7 @@ fun CombineModeFAB(
                         elevation = CN.dockShadowElevation,
                         borderColor = Color.White.copy(alpha = 0.28f),
                     )
+                    .border(1.dp, Color.White.copy(alpha = 0.35f), CircleShape)
                     .clickable(
                         interactionSource = fabInteraction,
                         indication = null,
