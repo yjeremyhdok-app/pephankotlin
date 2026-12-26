@@ -1,5 +1,5 @@
 import type { LocalGardenOwner, LocalWorker } from "@/lib/local-db";
-import { findBestLocalOwnerMatch, findBestLocalWorkerMatch, foldDiacritics, roundKg } from "@/lib/reconcile-qr";
+import { findBestLocalOwnerMatch, foldDiacritics, guessLocalWorkerMatch, roundKg } from "@/lib/reconcile-qr";
 
 export const DOC_ROWS_PER_COL = 5;
 
@@ -198,9 +198,9 @@ export function parseDocumentOcrText(params: {
     rawLines,
     /^(?:tên|ten|người\s*làm|nguoi\s*lam|tốp\s*hái|top\s*hai|tốp|top|nhân\s*công|nhan\s*cong)\s*[:\-]\s*(.+)$/i
   );
-  let matchedWorker = labeledWorker ? findBestLocalWorkerMatch(labeledWorker, workers) : null;
+  let matchedWorker = labeledWorker ? guessLocalWorkerMatch(labeledWorker, workers) : null;
   if (!matchedWorker) {
-    matchedWorker = findMentionedEntity(text, workers, findBestLocalWorkerMatch);
+    matchedWorker = findMentionedEntity(text, workers, guessLocalWorkerMatch);
   }
 
   let fallbackHeaderName = "";
@@ -212,14 +212,15 @@ export function parseDocumentOcrText(params: {
       const cleaned = cleanCandidateName(line);
       if (cleaned.length >= 2 && /[a-zA-ZÀ-ỹ]{2,}/.test(cleaned)) {
         fallbackHeaderName = cleaned;
+        matchedWorker = guessLocalWorkerMatch(cleaned, workers);
         break;
       }
     }
   }
 
   const workerName =
-    labeledWorker ||
     matchedWorker?.name ||
+    labeledWorker ||
     fallbackHeaderName ||
     (fallbackWorkerId ? workers.find((w) => w.id === fallbackWorkerId)?.name || "" : "");
 

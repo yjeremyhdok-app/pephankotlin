@@ -94,6 +94,7 @@ import com.yjorimhdok.pephan.lib.JOB_TYPES
 import com.yjorimhdok.pephan.lib.KEYS
 import com.yjorimhdok.pephan.lib.LocalWorker
 import com.yjorimhdok.pephan.lib.RecordInput
+import com.yjorimhdok.pephan.lib.guessLocalWorkerMatch
 import com.yjorimhdok.pephan.lib.hasGeminiApiKey
 import com.yjorimhdok.pephan.theme.CN
 import kotlinx.coroutines.Dispatchers
@@ -227,11 +228,7 @@ private fun compressBitmapForAi(bitmap: Bitmap, maxSize: Int = 1024): Pair<Strin
 
 private fun matchScanWorker(name: String, workers: List<LocalWorker>): LocalWorker? {
     if (name.trim().isEmpty()) return null
-    val normName = normVietnamese(name)
-    return workers.firstOrNull { w ->
-        val wn = normVietnamese(w.name)
-        wn == normName || wn.contains(normName) || normName.contains(wn)
-    }
+    return guessLocalWorkerMatch(name, workers)
 }
 
 private fun formatNumTrim(v: Double): String =
@@ -250,7 +247,7 @@ fun aiResponseToScanState(data: ScanAiParsedResponse, existingWorkers: List<Loca
         val matched = if (name.isNotEmpty()) matchScanWorker(name, existingWorkers) else null
         ScanRow(
             id = newScanRowId(),
-            rawName = name,
+            rawName = matched?.name ?: name,
             workerId = matched?.id,
             kgs = kgs,
             isNewWorker = name.isNotEmpty() && matched == null,

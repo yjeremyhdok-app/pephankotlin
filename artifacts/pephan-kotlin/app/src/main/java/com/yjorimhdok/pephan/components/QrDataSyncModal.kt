@@ -118,6 +118,7 @@ import com.yjorimhdok.pephan.lib.decodeSyncPayload
 import com.yjorimhdok.pephan.lib.encodeSyncPayload
 import com.yjorimhdok.pephan.lib.findBestLocalOwnerMatch
 import com.yjorimhdok.pephan.lib.findBestLocalWorkerMatch
+import com.yjorimhdok.pephan.lib.guessLocalWorkerMatch
 import com.yjorimhdok.pephan.lib.getKhoanRecordsForPair
 import com.yjorimhdok.pephan.lib.hasGeminiApiKey
 import com.yjorimhdok.pephan.lib.importSyncPayloadIntoLocalDb
@@ -807,7 +808,11 @@ fun QrDataSyncModal(
                 val text = if (onRunDocOcr != null) {
                     onRunDocOcr(bitmap) { pct -> docProgress = pct }
                 } else {
-                    scanDocumentWithGemini(prefs, bitmap) { pct -> docProgress = pct }
+                    scanDocumentWithGemini(
+                        prefs = prefs,
+                        bitmap = bitmap,
+                        knownWorkerNames = localData.workers.map { it.name },
+                    ) { pct -> docProgress = pct }
                 }
                 val parsed = parseAiDocumentOrOcrText(
                     text = text,
@@ -947,7 +952,7 @@ fun QrDataSyncModal(
                 onToast?.invoke(t("sync_qr_doc_pick_worker"), true)
                 return
             }
-            val existing = findBestLocalWorkerMatch(trimmedWorker, localData.db.getWorkers())
+            val existing = guessLocalWorkerMatch(trimmedWorker, localData.db.getWorkers())
             finalWorkerId = existing?.id ?: localData.createWorker(trimmedWorker).id
         }
         val finalWorkerNameDisplay = localData.db.getWorkers().find { it.id == finalWorkerId }?.name ?: trimmedWorker
@@ -1096,7 +1101,7 @@ fun QrDataSyncModal(
         val workersNow = localData.db.getWorkers()
         var finalWorkerId: Int? = entry.workerId?.takeIf { id -> workersNow.any { it.id == id } }
         if (finalWorkerId == null && entry.workerName.isNotBlank()) {
-            finalWorkerId = findBestLocalWorkerMatch(entry.workerName, workersNow)?.id
+            finalWorkerId = guessLocalWorkerMatch(entry.workerName, workersNow)?.id
         }
         if (finalWorkerId == null && workersNow.isEmpty() && entry.workerName.isNotBlank()) {
             finalWorkerId = localData.createWorker(entry.workerName.trim()).id
@@ -3444,32 +3449,6 @@ private fun DocReviewSection(
                 }
             }
 
-            if (docRawText.trim().isNotEmpty()) {
-                Column {
-                    Text(
-                        text = t("sync_qr_doc_raw_text"),
-                        color = CN.secondary,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold,
-                        modifier = Modifier
-                            .clickable { onShowRawTextChange(!showRawText) }
-                            .padding(vertical = 2.dp),
-                    )
-                    if (showRawText) {
-                        Text(
-                            text = docRawText,
-                            color = CN.secondary,
-                            fontSize = 10.5.sp,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .heightIn(max = 96.dp)
-                                .themeSurface(RoundedCornerShape(12.dp), elevation = 2.dp)
-                                .verticalScroll(rememberScrollState())
-                                .padding(8.dp),
-                        )
-                    }
-                }
-            }
         }
 
         Column(

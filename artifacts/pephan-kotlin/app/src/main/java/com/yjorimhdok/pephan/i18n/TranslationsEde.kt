@@ -817,7 +817,7 @@ internal object TranslationsEde {
         m["scan_hist_del_entry_msg"] = "Rup leh dŏ leh kañ anei srăng bi lăm"
         m["scan_hist_deleted"] = "Lăm leh bliư̆ kañ"
         m["scan_hist_date_deleted"] = "Lăm leh jih bliư̆ kañ hlăm hruê"
-        m["scan_worker_not_recognized"] = "Amâo mâo dưi krâo anăn pô mă bruă. Akâo čŏng tui ruah hjăn."
+        m["scan_worker_not_recognized"] = "Amâo dưi krâo anăn pô mă bruă"
         m["scan_worker_pick_manual_toast"] = "Akâo ih pô čŏng ruah pô mă bruă"
         m["scan_date_detected_badge"] = "Leh krâo"
         m["scan_add_new_worker"] = "Thiăm pô mă bruă mrâo"

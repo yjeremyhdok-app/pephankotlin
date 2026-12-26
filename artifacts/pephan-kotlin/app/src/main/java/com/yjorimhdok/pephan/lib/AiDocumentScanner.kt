@@ -322,6 +322,7 @@ private fun unwrapGeminiResponse(response: GeminiRawHttpResponse): String {
 suspend fun scanDocumentWithGemini(
     prefs: SharedPreferences,
     bitmap: Bitmap,
+    knownWorkerNames: List<String> = emptyList(),
     onProgress: (Int) -> Unit = {},
 ): String {
     val apiKey = getSavedGeminiApiKey(prefs)
@@ -332,11 +333,18 @@ suspend fun scanDocumentWithGemini(
         compressBitmapForGemini(bitmap, maxDim = 1400)
     }
     onProgress(48)
+    val cleanedNames = knownWorkerNames.map { it.trim() }.filter { it.isNotEmpty() }.distinct().take(40)
+    val prompt = if (cleanedNames.isNotEmpty()) {
+        DOC_SYNC_AI_PROMPT + "\n\nDanh sách tên người làm đã lưu trong ứng dụng (chỉ dùng để đối chiếu khi chữ viết trên phiếu bị mờ/không rõ, TUYỆT ĐỐI KHÔNG tự bịa tên nếu trên phiếu hoàn toàn không có tên người): " +
+            cleanedNames.joinToString(", ")
+    } else {
+        DOC_SYNC_AI_PROMPT
+    }
     val raw = callGeminiVision(
         apiKey = apiKey,
         imageBase64 = base64,
         mimeType = mimeType,
-        prompt = DOC_SYNC_AI_PROMPT,
+        prompt = prompt,
     )
     onProgress(92)
     return raw
@@ -471,21 +479,26 @@ fun parseAiDocumentOrOcrText(
 
             val rawWorkerName = obj.optString("workerName").trim()
             val rawOwnerName = obj.optString("ownerName").trim()
-            val matchedWorker = if (rawWorkerName.isNotEmpty()) {
-                findBestLocalWorkerMatch(rawWorkerName, workers)
+            var matchedWorker = if (rawWorkerName.isNotEmpty()) {
+                guessLocalWorkerMatch(rawWorkerName, workers)
             } else null
+            if (matchedWorker == null && rawWorkerName.isEmpty() && rawTextField.isNotEmpty()) {
+                matchedWorker = findBestLocalWorkerMatch(rawTextField, workers)
+            }
             val matchedOwner = if (rawOwnerName.isNotEmpty()) {
                 findBestLocalOwnerMatch(rawOwnerName, gardenOwners)
             } else null
 
             val resolvedWorkerId = matchedWorker?.id ?: fallbackWorkerId
-            val resolvedWorkerName = rawWorkerName.ifEmpty {
-                workers.find { it.id == resolvedWorkerId }?.name.orEmpty()
-            }
+            val resolvedWorkerName = matchedWorker?.name
+                ?: rawWorkerName.ifEmpty {
+                    workers.find { it.id == resolvedWorkerId }?.name.orEmpty()
+                }
             val resolvedOwnerId = matchedOwner?.id ?: fallbackOwnerId ?: gardenOwners.firstOrNull()?.id
-            val resolvedOwnerName = rawOwnerName.ifEmpty {
-                gardenOwners.find { it.id == resolvedOwnerId }?.name.orEmpty()
-            }
+            val resolvedOwnerName = matchedOwner?.name
+                ?: rawOwnerName.ifEmpty {
+                    gardenOwners.find { it.id == resolvedOwnerId }?.name.orEmpty()
+                }
 
             val colsJson = obj.optJSONArray("columns")
             val parsedColumns = mutableListOf<List<String>>()

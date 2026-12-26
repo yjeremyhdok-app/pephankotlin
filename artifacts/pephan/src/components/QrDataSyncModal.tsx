@@ -39,7 +39,7 @@ import {
   getWorkers,
   upsertRecord,
 } from "@/lib/local-db";
-import { findBestLocalOwnerMatch, findBestLocalWorkerMatch, roundKg } from "@/lib/reconcile-qr";
+import { findBestLocalOwnerMatch, findBestLocalWorkerMatch, guessLocalWorkerMatch, roundKg } from "@/lib/reconcile-qr";
 import {
   SYNC_QR_MAX_HARD_BYTES,
   SYNC_QR_MAX_RECOMMENDED_BYTES,
@@ -646,7 +646,7 @@ export function QrDataSyncModal({
         toast.error(t("sync_qr_doc_pick_worker"));
         return;
       }
-      const existing = findBestLocalWorkerMatch(trimmedWorker, getWorkers());
+      const existing = guessLocalWorkerMatch(trimmedWorker, getWorkers());
       finalWorkerId = existing ? existing.id : createWorker(trimmedWorker).id;
     }
 
@@ -1573,19 +1573,6 @@ export function QrDataSyncModal({
                           ))}
                         </div>
 
-                        {docRawText.trim().length > 0 && (
-                          <details className="px-1">
-                            <summary className="text-[11px] font-bold cursor-pointer" style={{ color: CN.secondary }}>
-                              {t("sync_qr_doc_raw_text")}
-                            </summary>
-                            <pre
-                              className="mt-1.5 text-[10.5px] whitespace-pre-wrap rounded-[12px] p-2 max-h-24 overflow-y-auto"
-                              style={{ backgroundColor: CN.surface, color: CN.secondary }}
-                            >
-                              {docRawText}
-                            </pre>
-                          </details>
-                        )}
                       </div>
 
                       <button

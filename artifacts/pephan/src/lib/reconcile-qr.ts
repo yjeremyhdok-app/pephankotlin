@@ -135,6 +135,169 @@ export function findBestLocalWorkerMatch(
   return localWorkers.find((w) => foldDiacritics(w.name) === foldedKey) ?? null;
 }
 
+function foldOcrConfusables(s: string): string {
+  return s
+    .replace(/rn/g, "m")
+    .replace(/nn/g, "m")
+    .replace(/cl/g, "d")
+    .replace(/vv/g, "w")
+    .replace(/1/g, "i")
+    .replace(/0/g, "o")
+    .replace(/5/g, "s")
+    .replace(/8/g, "b");
+}
+
+function damerauLevenshtein(a: string, b: string): number {
+  const m = a.length;
+  const n = b.length;
+  if (m === 0) return n;
+  if (n === 0) return m;
+  const dp: number[][] = Array.from({ length: m + 1 }, () => new Array<number>(n + 1).fill(0));
+  for (let i = 0; i <= m; i++) dp[i][0] = i;
+  for (let j = 0; j <= n; j++) dp[0][j] = j;
+  for (let i = 1; i <= m; i++) {
+    for (let j = 1; j <= n; j++) {
+      const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+      let v = Math.min(dp[i - 1][j] + 1, dp[i][j - 1] + 1, dp[i - 1][j - 1] + cost);
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) {
+        v = Math.min(v, dp[i - 2][j - 2] + 1);
+      }
+      dp[i][j] = v;
+    }
+  }
+  return dp[m][n];
+}
+
+const OCR_CONFUSABLE_GROUPS = [
+  "mnw",
+  "ilj1",
+  "uvy",
+  "oae0",
+  "ceg",
+  "dbp",
+  "hkn",
+  "sz5",
+  "rvn",
+];
+
+function isOcrSingleSubstConfusable(a: string, b: string): boolean {
+  if (a.length !== b.length) return false;
+  const diffs: number[] = [];
+  for (let i = 0; i < a.length; i++) {
+    if (a[i] !== b[i]) diffs.push(i);
+  }
+  if (diffs.length !== 1) return false;
+  const i = diffs[0];
+  const c1 = a[i];
+  const c2 = b[i];
+  return OCR_CONFUSABLE_GROUPS.some((g) => g.includes(c1) && g.includes(c2));
+}
+
+function cleanMatchToken(s: string): string {
+  return foldDiacritics(s)
+    .replace(/[^a-z0-9\s]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function scoreNamePair(query: string, candidate: string): number {
+  if (query.length < 2 || candidate.length < 2) return 0;
+  if (query === candidate) return 0.98;
+
+  const qo = foldOcrConfusables(query);
+  const co = foldOcrConfusables(candidate);
+  if (qo === co) return 0.95;
+
+  const maxLen = Math.max(qo.length, co.length);
+  const minLen = Math.min(qo.length, co.length);
+
+  // Strong prefix match (e.g. "Ri" -> "Rim", "Min" -> "Minh")
+  if (co.startsWith(qo) || qo.startsWith(co)) {
+    const ratio = minLen / maxLen;
+    if (ratio >= 0.48) {
+      return 0.78 + 0.16 * ratio;
+    }
+  }
+
+  const dist = damerauLevenshtein(qo, co);
+  const sim = 1 - dist / maxLen;
+  const sameFirst = qo[0] === co[0];
+
+  if (maxLen <= 2) return 0;
+  if (maxLen === 3) {
+    if (dist === 1 && sameFirst) return 0.86;
+    if (dist === 1 && isOcrSingleSubstConfusable(qo, co)) return 0.82;
+    return 0;
+  }
+  if (maxLen >= 4 && maxLen <= 5) {
+    if (dist === 1) return sameFirst ? 0.86 : 0.80;
+    if (dist === 2 && sameFirst && (isOcrSingleSubstConfusable(qo, co) || sim >= 0.55)) {
+      return 0.70 + 0.10 * sim;
+    }
+    return 0;
+  }
+  return sim >= 0.62 ? 0.65 + 0.25 * sim : 0;
+}
+
+/**
+ * Matches a scanned/OCR worker name to the closest saved worker in the app.
+ * 1. Exact case/whitespace normalized match
+ * 2. Exact diacritic-folded match
+ * 3. Fuzzy guess (OCR digraphs, prefixes like "Ri"->"Rim", typos like "Rin"->"Rim")
+ * Returns null when no saved worker is close enough or when there is an exact tie.
+ */
+export function guessLocalWorkerMatch<T extends { id: number; name: string }>(
+  scannedName: string,
+  localWorkers: T[]
+): T | null {
+  if (!scannedName.trim() || localWorkers.length === 0) return null;
+  const exact = findBestLocalWorkerMatch(scannedName, localWorkers as unknown as LocalWorker[]);
+  if (exact) return exact as unknown as T;
+
+  const qClean = cleanMatchToken(scannedName);
+  if (qClean.length < 2) return null;
+
+  let bestWorker: T | null = null;
+  let bestScore = 0;
+  let tied = false;
+
+  for (const w of localWorkers) {
+    const wClean = cleanMatchToken(w.name);
+    if (wClean.length < 2) continue;
+
+    let score = scoreNamePair(qClean, wClean);
+    const qRawTokens = qClean.split(" ").filter(Boolean);
+    const wRawTokens = wClean.split(" ").filter(Boolean);
+    const qTokensLocal = qRawTokens.filter((t) => t.length >= 2);
+    const wTokens = wRawTokens.filter((t) => t.length >= 2);
+
+    // Also compare single-word scans against tokens of multi-word saved names (e.g. "Rin" -> "Y Rim")
+    if (wRawTokens.length > 1 && qRawTokens.length === 1 && wTokens.length > 0) {
+      const tokenBest = Math.max(...wTokens.map((t) => scoreNamePair(qClean, t)));
+      if (tokenBest > 0) score = Math.max(score, tokenBest - 0.02);
+    } else if (qRawTokens.length > 1 && wRawTokens.length === 1 && qTokensLocal.length > 0) {
+      const tokenBest = Math.max(...qTokensLocal.map((t) => scoreNamePair(t, wClean)));
+      if (tokenBest > 0) score = Math.max(score, tokenBest - 0.03);
+    } else if (qRawTokens.length > 1 && wRawTokens.length > 1 && qTokensLocal.length > 0 && wTokens.length > 0) {
+      // Compare last given-name tokens too (e.g. "Y Rin" -> "Y Rim")
+      const lastScore = scoreNamePair(qTokensLocal[qTokensLocal.length - 1], wTokens[wTokens.length - 1]);
+      if (lastScore >= 0.80) score = Math.max(score, lastScore - 0.04);
+    }
+
+    if (score >= 0.70) {
+      if (score > bestScore + 0.005) {
+        bestScore = score;
+        bestWorker = w;
+        tied = false;
+      } else if (Math.abs(score - bestScore) <= 0.005 && bestWorker?.id !== w.id) {
+        tied = true;
+      }
+    }
+  }
+
+  return tied ? null : bestWorker;
+}
+
 export function findBestLocalOwnerMatch(
   remoteOwnerName: string | null,
   localOwners: LocalGardenOwner[]

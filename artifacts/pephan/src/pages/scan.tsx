@@ -11,6 +11,7 @@ import { format } from "date-fns";
 import { CN } from "@/theme/cornerNook";
 import { CornerNookDatePicker, formatDisplayDate } from "@/components/ui/CornerNookDatePicker";
 import { Calendar, ChevronRight } from "lucide-react";
+import { guessLocalWorkerMatch } from "@/lib/reconcile-qr";
 
 const DEFAULT_COLS = 2;
 
@@ -260,11 +261,7 @@ function extractNameFromLine(text: string): string {
 
 function matchWorker(name: string, workers: { id: number; name: string }[]): { id: number; name: string } | null {
   if (!name.trim()) return null;
-  const normName = normVietnamese(name);
-  return workers.find(w => {
-    const wn = normVietnamese(w.name);
-    return wn === normName || wn.includes(normName) || normName.includes(wn);
-  }) ?? null;
+  return guessLocalWorkerMatch(name, workers);
 }
 
 function parseOCR(text: string, existingWorkers: { id: number; name: string }[]): ScanState {
@@ -293,7 +290,7 @@ function parseOCR(text: string, existingWorkers: { id: number; name: string }[])
       const matched = contextName ? matchWorker(contextName, existingWorkers) : null;
       rows.push({
         id: Math.random().toString(36).slice(2),
-        rawName: contextName,
+        rawName: matched?.name || contextName,
         workerId: matched?.id ?? null,
         kgs,
         isNewWorker: !!contextName && !matched,
@@ -316,7 +313,7 @@ function parseOCR(text: string, existingWorkers: { id: number; name: string }[])
           const matched = matchWorker(name, existingWorkers);
           rows.push({
             id: Math.random().toString(36).slice(2),
-            rawName: name,
+            rawName: matched?.name || name,
             workerId: matched?.id ?? null,
             kgs,
             isNewWorker: !matched,

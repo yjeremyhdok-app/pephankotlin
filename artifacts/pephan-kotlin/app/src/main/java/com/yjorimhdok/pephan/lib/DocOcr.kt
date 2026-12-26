@@ -186,7 +186,7 @@ fun parseDocumentOcrText(
         rawLines,
         Regex("^(?:tên|ten|người\\s*làm|nguoi\\s*lam|tốp\\s*hái|top\\s*hai|tốp|top|nhân\\s*công|nhan\\s*cong)\\s*[:\\-]\\s*(.+)$", RegexOption.IGNORE_CASE),
     )
-    var matchedWorker = if (labeledWorker.isNotEmpty()) findBestLocalWorkerMatch(labeledWorker, workers) else null
+    var matchedWorker = if (labeledWorker.isNotEmpty()) guessLocalWorkerMatch(labeledWorker, workers) else null
     if (matchedWorker == null) {
         matchedWorker = findMentionedEntity(text, workers, { it.name }, ::findBestLocalWorkerMatch)
     }
@@ -200,17 +200,18 @@ fun parseDocumentOcrText(
             val cleaned = cleanCandidateName(line)
             if (cleaned.length >= 2 && Regex("[a-zA-ZÀ-ỹ]{2,}").containsMatchIn(cleaned)) {
                 fallbackHeaderName = cleaned
+                matchedWorker = guessLocalWorkerMatch(cleaned, workers)
                 break
             }
         }
     }
 
-    val workerName = labeledWorker.ifEmpty {
-        matchedWorker?.name
-            ?: fallbackHeaderName.ifEmpty {
+    val workerName = matchedWorker?.name
+        ?: labeledWorker.ifEmpty {
+            fallbackHeaderName.ifEmpty {
                 fallbackWorkerId?.let { id -> workers.find { it.id == id }?.name }.orEmpty()
             }
-    }
+        }
 
     // 3) Extract numeric groups
     val rowArrays = mutableListOf<List<Double>>()

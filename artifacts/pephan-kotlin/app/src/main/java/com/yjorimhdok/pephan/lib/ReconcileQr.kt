@@ -104,6 +104,175 @@ fun findBestLocalWorkerMatch(remoteName: String, localWorkers: List<LocalWorker>
     return localWorkers.find { foldDiacritics(it.name) == foldedKey }
 }
 
+private fun foldOcrConfusables(s: String): String =
+    s.replace("rn", "m")
+        .replace("nn", "m")
+        .replace("cl", "d")
+        .replace("vv", "w")
+        .replace("1", "i")
+        .replace("0", "o")
+        .replace("5", "s")
+        .replace("8", "b")
+
+private fun damerauLevenshtein(a: String, b: String): Int {
+    val m = a.length
+    val n = b.length
+    if (m == 0) return n
+    if (n == 0) return m
+    val dp = Array(m + 1) { IntArray(n + 1) }
+    for (i in 0..m) dp[i][0] = i
+    for (j in 0..n) dp[0][j] = j
+    for (i in 1..m) {
+        for (j in 1..n) {
+            val cost = if (a[i - 1] == b[j - 1]) 0 else 1
+            var v = minOf(
+                dp[i - 1][j] + 1,
+                dp[i][j - 1] + 1,
+                dp[i - 1][j - 1] + cost,
+            )
+            if (i > 1 && j > 1 && a[i - 1] == b[j - 2] && a[i - 2] == b[j - 1]) {
+                v = minOf(v, dp[i - 2][j - 2] + 1)
+            }
+            dp[i][j] = v
+        }
+    }
+    return dp[m][n]
+}
+
+private val OCR_CONFUSABLE_GROUPS = listOf(
+    setOf('m', 'n', 'w'),
+    setOf('i', 'l', 'j', '1'),
+    setOf('u', 'v', 'y'),
+    setOf('o', 'a', 'e', '0'),
+    setOf('c', 'e', 'g'),
+    setOf('d', 'b', 'p'),
+    setOf('h', 'k', 'n'),
+    setOf('s', 'z', '5'),
+    setOf('r', 'v', 'n'),
+)
+
+private fun isOcrSingleSubstConfusable(a: String, b: String): Boolean {
+    if (a.length != b.length) return false
+    val diffs = a.indices.filter { a[it] != b[it] }
+    if (diffs.size != 1) return false
+    val i = diffs[0]
+    val c1 = a[i]
+    val c2 = b[i]
+    return OCR_CONFUSABLE_GROUPS.any { c1 in it && c2 in it }
+}
+
+private fun cleanMatchToken(s: String): String =
+    foldDiacritics(s)
+        .replace(Regex("[^a-z0-9\\s]"), " ")
+        .replace(Regex("\\s+"), " ")
+        .trim()
+
+private fun scoreNamePair(query: String, candidate: String): Double {
+    if (query.length < 2 || candidate.length < 2) return 0.0
+    if (query == candidate) return 0.98
+
+    val qo = foldOcrConfusables(query)
+    val co = foldOcrConfusables(candidate)
+    if (qo == co) return 0.95
+
+    val maxLen = maxOf(qo.length, co.length)
+    val minLen = minOf(qo.length, co.length)
+
+    // Strong prefix match (e.g. "Ri" -> "Rim", "Min" -> "Minh")
+    if (co.startsWith(qo) || qo.startsWith(co)) {
+        val ratio = minLen.toDouble() / maxLen.toDouble()
+        if (ratio >= 0.48) {
+            return 0.78 + 0.16 * ratio
+        }
+    }
+
+    val dist = damerauLevenshtein(qo, co)
+    val sim = 1.0 - dist.toDouble() / maxLen.toDouble()
+    val sameFirst = qo[0] == co[0]
+
+    return when {
+        maxLen <= 2 -> 0.0
+        maxLen == 3 -> {
+            when {
+                dist == 1 && sameFirst -> 0.86
+                dist == 1 && isOcrSingleSubstConfusable(qo, co) -> 0.82
+                else -> 0.0
+            }
+        }
+        maxLen in 4..5 -> {
+            when {
+                dist == 1 -> if (sameFirst) 0.86 else 0.80
+                dist == 2 && sameFirst && (isOcrSingleSubstConfusable(qo, co) || sim >= 0.55) -> 0.70 + 0.10 * sim
+                else -> 0.0
+            }
+        }
+        else -> {
+            if (sim >= 0.62) 0.65 + 0.25 * sim else 0.0
+        }
+    }
+}
+
+/**
+ * Matches a scanned/OCR worker name to the closest saved worker in the app.
+ * 1. Exact case/whitespace normalized match
+ * 2. Exact diacritic-folded match
+ * 3. Fuzzy guess (OCR digraphs, prefixes like "Ri"->"Rim", typos like "Rin"->"Rim")
+ * Returns null when no saved worker is close enough or when there is an exact tie.
+ */
+fun guessLocalWorkerMatch(scannedName: String, localWorkers: List<LocalWorker>): LocalWorker? {
+    if (scannedName.isBlank() || localWorkers.isEmpty()) return null
+    findBestLocalWorkerMatch(scannedName, localWorkers)?.let { return it }
+
+    val qClean = cleanMatchToken(scannedName)
+    if (qClean.length < 2) return null
+
+    var bestWorker: LocalWorker? = null
+    var bestScore = 0.0
+    var tied = false
+
+    for (w in localWorkers) {
+        val wClean = cleanMatchToken(w.name)
+        if (wClean.length < 2) continue
+
+        var score = scoreNamePair(qClean, wClean)
+        val qRawTokens = qClean.split(" ").filter { it.isNotEmpty() }
+        val wRawTokens = wClean.split(" ").filter { it.isNotEmpty() }
+        val qTokens = qRawTokens.filter { it.length >= 2 }
+        val wTokens = wRawTokens.filter { it.length >= 2 }
+
+        // Also compare single-word scans against tokens of multi-word saved names (e.g. "Rin" -> "Y Rim")
+        if (wRawTokens.size > 1 && qRawTokens.size == 1 && wTokens.isNotEmpty()) {
+            val tokenBest = wTokens.maxOfOrNull { scoreNamePair(qClean, it) } ?: 0.0
+            if (tokenBest > 0.0) {
+                score = maxOf(score, tokenBest - 0.02)
+            }
+        } else if (qRawTokens.size > 1 && wRawTokens.size == 1 && qTokens.isNotEmpty()) {
+            val tokenBest = qTokens.maxOfOrNull { scoreNamePair(it, wClean) } ?: 0.0
+            if (tokenBest > 0.0) {
+                score = maxOf(score, tokenBest - 0.03)
+            }
+        } else if (qRawTokens.size > 1 && wRawTokens.size > 1 && qTokens.isNotEmpty() && wTokens.isNotEmpty()) {
+            // Compare last given-name tokens too (e.g. "Y Rin" -> "Y Rim")
+            val lastScore = scoreNamePair(qTokens.last(), wTokens.last())
+            if (lastScore >= 0.80) {
+                score = maxOf(score, lastScore - 0.04)
+            }
+        }
+
+        if (score >= 0.70) {
+            if (score > bestScore + 0.005) {
+                bestScore = score
+                bestWorker = w
+                tied = false
+            } else if (kotlin.math.abs(score - bestScore) <= 0.005 && bestWorker?.id != w.id) {
+                tied = true
+            }
+        }
+    }
+
+    return if (tied) null else bestWorker
+}
+
 fun findBestLocalOwnerMatch(remoteOwnerName: String?, localOwners: List<LocalGardenOwner>): LocalGardenOwner? {
     if (remoteOwnerName.isNullOrEmpty() || localOwners.isEmpty()) return null
     val exactKey = normalizeNameKey(remoteOwnerName)
