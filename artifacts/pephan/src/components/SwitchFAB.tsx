@@ -503,7 +503,7 @@ export function SwitchFAB() {
           style={{
             backgroundColor: CN.ink,
             color: CN.inkInverse,
-            boxShadow: CN.dockShadow,
+            boxShadow: "0 10px 24px rgba(15, 18, 26, 0.24), 0 3px 8px rgba(15, 18, 26, 0.14)",
             border: `1px solid ${CN.hairline}`,
           }}
           aria-label={workerLabel}
@@ -627,7 +627,7 @@ export function GardenSwitchFAB() {
           style={{
             backgroundColor: CN.surface,
             color: CN.ink,
-            boxShadow: CN.dockShadow,
+            boxShadow: "0 10px 24px rgba(15, 18, 26, 0.24), 0 3px 8px rgba(15, 18, 26, 0.14)",
             border: `1px solid ${CN.hairline}`,
           }}
           aria-label={gardenLabel}
@@ -744,7 +744,7 @@ export function CombineModeFAB() {
           style={{
             backgroundColor: CN.accent,
             color: "#FFFFFF",
-            boxShadow: CN.dockShadow,
+            boxShadow: "0 10px 24px rgba(15, 18, 26, 0.24), 0 3px 8px rgba(15, 18, 26, 0.14)",
             border: "1px solid rgba(255,255,255,0.35)",
           }}
           aria-label={t("combine_today_title")}

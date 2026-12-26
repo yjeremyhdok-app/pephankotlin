@@ -423,6 +423,13 @@ fun SwitchFabInlineButton(
         Box(
             modifier = Modifier
                 .fillMaxSize()
+                .shadow(
+                    elevation = 10.dp,
+                    shape = CircleShape,
+                    clip = false,
+                    ambientColor = Color.Black.copy(alpha = 0.24f),
+                    spotColor = Color.Black.copy(alpha = 0.34f),
+                )
                 .nookElevatedSurface(
                     shape = CircleShape,
                     backgroundColor = CN.ink,
@@ -479,7 +486,14 @@ fun GardenSwitchFabInlineButton(
         modifier = Modifier
             .size(48.dp)
             .scale(fabScale)
-            .themeSurface(CircleShape, elevation = CN.dockShadowElevation)
+            .shadow(
+                elevation = 10.dp,
+                shape = CircleShape,
+                clip = false,
+                ambientColor = Color.Black.copy(alpha = 0.24f),
+                spotColor = Color.Black.copy(alpha = 0.34f),
+            )
+            .themeSurface(CircleShape, elevation = 0.dp)
             .border(1.dp, CN.hairline, CircleShape)
             .clickable(
                 interactionSource = fabInteraction,
@@ -1011,6 +1025,13 @@ fun SwitchFAB(
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
+                        .shadow(
+                            elevation = 12.dp,
+                            shape = CircleShape,
+                            clip = false,
+                            ambientColor = Color.Black.copy(alpha = 0.28f),
+                            spotColor = Color.Black.copy(alpha = 0.40f),
+                        )
                         .nookElevatedSurface(
                             shape = CircleShape,
                             backgroundColor = CN.ink,
@@ -1314,7 +1335,14 @@ fun GardenSwitchFAB(
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .themeSurface(CircleShape, elevation = CN.dockShadowElevation)
+                        .shadow(
+                            elevation = 12.dp,
+                            shape = CircleShape,
+                            clip = false,
+                            ambientColor = Color.Black.copy(alpha = 0.28f),
+                            spotColor = Color.Black.copy(alpha = 0.40f),
+                        )
+                        .themeSurface(CircleShape, elevation = 0.dp)
                         .border(1.dp, CN.hairline, CircleShape)
                         .clickable(
                             interactionSource = fabInteraction,
@@ -1458,6 +1486,13 @@ fun CombineModeFAB(
                 modifier = Modifier
                     .size(48.dp)
                     .scale(fabScale)
+                    .shadow(
+                        elevation = 12.dp,
+                        shape = CircleShape,
+                        clip = false,
+                        ambientColor = Color.Black.copy(alpha = 0.28f),
+                        spotColor = Color.Black.copy(alpha = 0.40f),
+                    )
                     .nookElevatedSurface(
                         shape = CircleShape,
                         backgroundColor = CN.accent,
