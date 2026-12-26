@@ -12,6 +12,8 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -42,10 +44,12 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -61,6 +65,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -74,6 +81,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import com.yjorimhdok.pephan.components.BagTypePickerDialog
+import com.yjorimhdok.pephan.components.CellBagPickerDialog
 import com.yjorimhdok.pephan.components.cornernook.PephanLogoMark
 import com.yjorimhdok.pephan.components.ui.consumeAndDismissKeyboard
 import com.yjorimhdok.pephan.components.cornernook.PephanLogoVariant
@@ -86,21 +95,40 @@ import com.yjorimhdok.pephan.components.icons.IcoTieuLogo
 import com.yjorimhdok.pephan.components.icons.IcoTinhHecta
 import com.yjorimhdok.pephan.components.icons.IcoTinhHo
 import com.yjorimhdok.pephan.components.icons.IcoTinhKg
+import com.yjorimhdok.pephan.components.icons.IcoVolumeOff
+import com.yjorimhdok.pephan.components.icons.IcoVolumeOn
 import com.yjorimhdok.pephan.components.icons.IcoXoa
+import com.yjorimhdok.pephan.i18n.AppTranslations
+import com.yjorimhdok.pephan.lib.BagTypePreset
 import com.yjorimhdok.pephan.lib.SecondaryJobData
+import com.yjorimhdok.pephan.lib.SpeechRateScope
+import com.yjorimhdok.pephan.lib.SpeechReader
+import com.yjorimhdok.pephan.lib.SpeechSequenceItem
+import com.yjorimhdok.pephan.lib.SpeechVoiceGender
 import com.yjorimhdok.pephan.lib.clearSecondaryJob
+import com.yjorimhdok.pephan.lib.computeColBagsFromCells
+import com.yjorimhdok.pephan.lib.computeTotalBags
 import com.yjorimhdok.pephan.lib.formatBagCount
+import com.yjorimhdok.pephan.lib.formatNumberForSpeech
 import com.yjorimhdok.pephan.lib.getLatestSecondaryJob
 import com.yjorimhdok.pephan.lib.getSecondaryJob
 import com.yjorimhdok.pephan.lib.hasCellSeparator
+import com.yjorimhdok.pephan.lib.loadSelectedBagTypePreset
 import com.yjorimhdok.pephan.lib.nextCellCoord
+import com.yjorimhdok.pephan.lib.normalizeBagValue
+import com.yjorimhdok.pephan.lib.normalizeColCellBags
+import com.yjorimhdok.pephan.lib.saveSelectedBagTypePreset
 import com.yjorimhdok.pephan.lib.setSecondaryJob
 import com.yjorimhdok.pephan.lib.stripNonDigits
 import com.yjorimhdok.pephan.theme.CN
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONArray
 import java.text.SimpleDateFormat
 import java.util.Locale
+import kotlin.math.hypot
 import kotlin.math.roundToLong
 import com.yjorimhdok.pephan.components.ui.themeSurface
 import com.yjorimhdok.pephan.components.ui.nookElevatedSurface
@@ -420,7 +448,13 @@ fun TodaySecondaryJobDialog(
     onClose: () -> Unit,
     onSaved: () -> Unit,
     t: (String) -> String,
+    speechRate: Double = SpeechReader.loadSpeechRate(prefs, SpeechRateScope.Today),
+    voiceGender: SpeechVoiceGender = SpeechReader.loadVoiceGender(prefs),
+    customBagPresets: List<Double> = loadCustomBagPresets(prefs),
+    onCustomBagPresetsChange: (List<Double>) -> Unit = {},
 ) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     val customJobsList = remember(prefs) { getTodayCustomJobList(prefs) }
     val allKhoanTypes = remember(mainJobType, customJobsList) {
         (listOf(
@@ -431,12 +465,188 @@ fun TodaySecondaryJobDialog(
 
     var selJobType by remember { mutableStateOf(allKhoanTypes.firstOrNull()?.first) }
     var columns by remember { mutableStateOf(listOf(List(5) { 0.0 })) }
+    var colCellBags by remember { mutableStateOf(listOf(List(5) { 1.0 })) }
+    var pendingBagWeight by remember { mutableStateOf<Double?>(null) }
+    var localCustomBagPresets by remember(customBagPresets) { mutableStateOf(customBagPresets) }
+    var showAddBagDialog by remember { mutableStateOf(false) }
+    var newBagDraft by remember { mutableStateOf("") }
+    var bagPresetError by remember { mutableStateOf<String?>(null) }
+    var selectedBagType by remember(prefs) { mutableStateOf<BagTypePreset?>(loadSelectedBagTypePreset(prefs)) }
+    var showBagTypeDialog by remember { mutableStateOf(false) }
+    var longPressCell by remember { mutableStateOf<Pair<Int, Int>?>(null) }
+    var focusedCell by remember { mutableStateOf<Pair<Int, Int>?>(null) }
+    val allBagPresets = remember(localCustomBagPresets) { DEFAULT_BAG_PRESETS + localCustomBagPresets }
+
     var price by remember { mutableStateOf<Double?>(null) }
     var jobName by remember { mutableStateOf("") }
     var showPriceDialog by remember { mutableStateOf(false) }
+    var validationMsg by remember { mutableStateOf<String?>(null) }
     val suggestions = remember(prefs) { getSecJobNameSuggestions(prefs) }
     val focusMap = remember { mutableMapOf<Pair<Int, Int>, FocusRequester>() }
     var pendingFocus by remember { mutableStateOf<Pair<Int, Int>?>(null) }
+
+    // Speech reader state for secondary job
+    var readNumbersMode by remember { mutableStateOf(false) }
+    var speakingCellKey by remember { mutableStateOf<String?>(null) }
+    var readingScope by remember { mutableStateOf<Any?>(null) } // null | "all" | "total" | Int
+    var stopSeqFn by remember { mutableStateOf<(() -> Unit)?>(null) }
+    var speakFlashJob by remember { mutableStateOf<Job?>(null) }
+    var speakDebounceJob by remember { mutableStateOf<Job?>(null) }
+    var pendingSpeakCell by remember { mutableStateOf<Pair<String, Double>?>(null) }
+
+    fun clearPendingSpeak() {
+        speakDebounceJob?.cancel()
+        speakDebounceJob = null
+        pendingSpeakCell = null
+    }
+
+    fun stopAllReading() {
+        clearPendingSpeak()
+        speakFlashJob?.cancel()
+        speakFlashJob = null
+        val fn = stopSeqFn
+        stopSeqFn = null
+        if (fn != null) fn() else SpeechReader.stopSpeaking()
+        readingScope = null
+        speakingCellKey = null
+    }
+
+    DisposableEffect(Unit) {
+        onDispose { stopAllReading() }
+    }
+
+    fun flashSpeakingKey(key: String, durationMs: Long = 750L) {
+        speakingCellKey = key
+        speakFlashJob?.cancel()
+        speakFlashJob = scope.launch {
+            delay(durationMs)
+            if (speakingCellKey == key) speakingCellKey = null
+        }
+    }
+
+    fun speakSingleText(key: String, text: String, scopeTag: Any? = null) {
+        stopSeqFn?.invoke()
+        stopSeqFn = null
+        readingScope = scopeTag
+        flashSpeakingKey(key, 1400L)
+        SpeechReader.speakSingle(
+            context = context,
+            prefs = prefs,
+            text = text,
+            rate = speechRate,
+            gender = voiceGender,
+            onEnd = {
+                if (speakingCellKey == key) speakingCellKey = null
+                if (readingScope == scopeTag) readingScope = null
+            },
+        )
+    }
+
+    fun speakValueNow(key: String, value: Double) {
+        if (value <= 0.0) return
+        speakSingleText(key, formatNumberForSpeech(value), null)
+    }
+
+    fun buildColumnSpeechItems(cIdx: Int, includeHeader: Boolean = true): List<SpeechSequenceItem> {
+        val col = columns.getOrNull(cIdx) ?: return emptyList()
+        val nonZero = col.mapIndexedNotNull { rIdx, v -> if (v > 0.0) rIdx to v else null }
+        if (nonZero.isEmpty()) return emptyList()
+        val items = mutableListOf<SpeechSequenceItem>()
+        if (includeHeader) {
+            items.add(SpeechSequenceItem("${AppTranslations.vi["read_col_word"] ?: "Cột"} ${cIdx + 1}", "col-head-$cIdx", 220L))
+        }
+        nonZero.forEach { (rIdx, v) ->
+            items.add(SpeechSequenceItem(formatNumberForSpeech(v), "$cIdx-$rIdx", 160L))
+        }
+        val colSum = nonZero.sumOf { it.second }
+        items.add(SpeechSequenceItem("${AppTranslations.vi["read_equals_word"] ?: "bằng"} ${formatNumberForSpeech(colSum)}", "col-sum-$cIdx", 260L))
+        return items
+    }
+
+    fun runSpeechSequence(items: List<SpeechSequenceItem>, scopeTag: Any) {
+        stopAllReading()
+        if (items.isEmpty()) return
+        readingScope = scopeTag
+        stopSeqFn = SpeechReader.speakSequence(
+            context = context,
+            prefs = prefs,
+            items = items,
+            rate = speechRate,
+            gender = voiceGender,
+            onItem = { key, _ -> speakingCellKey = key },
+            onDone = {
+                stopSeqFn = null
+                readingScope = null
+                speakingCellKey = null
+            },
+        )
+    }
+
+    fun handleToggleReadColumn(cIdx: Int) {
+        if (readingScope == cIdx) {
+            stopAllReading()
+            return
+        }
+        val items = buildColumnSpeechItems(cIdx, true)
+        if (items.isEmpty()) {
+            validationMsg = t("read_col_empty")
+            return
+        }
+        runSpeechSequence(items, cIdx)
+    }
+
+    fun handleToggleRereadAll() {
+        if (readingScope == "all") {
+            stopAllReading()
+            return
+        }
+        val nonEmptyCount = columns.count { col -> col.any { it > 0.0 } }
+        if (nonEmptyCount == 0) {
+            validationMsg = t("read_no_nums")
+            return
+        }
+        val hasMultiple = nonEmptyCount > 1
+        val items = mutableListOf<SpeechSequenceItem>()
+        var grandTotalKg = 0.0
+        columns.forEachIndexed { cIdx, col ->
+            val colItems = buildColumnSpeechItems(cIdx, hasMultiple)
+            if (colItems.isNotEmpty()) {
+                items.addAll(colItems)
+                grandTotalKg += col.sumOf { if (it > 0.0) it else 0.0 }
+            }
+        }
+        if (hasMultiple) {
+            val totalBagsNow = computeTotalBags(computeColBagsFromCells(columns, colCellBags))
+            val bagPart = if (totalBagsNow > 0.0) ", ${formatNumberForSpeech(totalBagsNow)} ${AppTranslations.vi["bao_unit"] ?: "bao"}" else ""
+            items.add(SpeechSequenceItem("${AppTranslations.vi["read_total_word"] ?: "Tổng"} ${formatNumberForSpeech(grandTotalKg)} ki lô gam$bagPart", "grand-total", 200L))
+        }
+        runSpeechSequence(items, "all")
+    }
+
+    fun flushPendingSpeak(onlyKey: String? = null) {
+        val pending = pendingSpeakCell ?: return
+        if (onlyKey != null && pending.first != onlyKey) return
+        clearPendingSpeak()
+        if (readNumbersMode && pending.second > 0.0) {
+            speakValueNow(pending.first, pending.second)
+        }
+    }
+
+    fun scheduleSpeakOnInput(cIdx: Int, rIdx: Int, value: Double) {
+        if (!readNumbersMode) return
+        val key = "$cIdx-$rIdx"
+        clearPendingSpeak()
+        if (value <= 0.0) return
+        pendingSpeakCell = key to value
+        speakDebounceJob = scope.launch {
+            delay(450)
+            val current = pendingSpeakCell
+            clearPendingSpeak()
+            if (current != null && current.first == key && current.second > 0.0) {
+                speakValueNow(key, current.second)
+            }
+        }
+    }
 
     LaunchedEffect(Unit) {
         if (mainJobType == null) return@LaunchedEffect
@@ -445,7 +655,9 @@ fun TodaySecondaryJobDialog(
         if (prefill != null) {
             selJobType = allKhoanTypes.find { it.first == prefill.jobType }?.first
                 ?: allKhoanTypes.firstOrNull()?.first
-            columns = if (existing != null) prefill.columns else listOf(List(5) { 0.0 })
+            val loadedCols = if (existing != null && prefill.columns.isNotEmpty()) prefill.columns else listOf(List(5) { 0.0 })
+            columns = loadedCols
+            colCellBags = if (existing != null) normalizeColCellBags(loadedCols, prefill.colCellBags) else normalizeColCellBags(loadedCols, null)
             price = prefill.price
             jobName = prefill.name.orEmpty()
         }
@@ -459,17 +671,85 @@ fun TodaySecondaryJobDialog(
     }
 
     val totalKg = columns.sumOf { col -> col.sum() }
+    val computedColBags = computeColBagsFromCells(columns, colCellBags)
+    val totalBags = computeTotalBags(computedColBags)
+    val pendingTarget = if (pendingBagWeight != null) {
+        val preferredCol = focusedCell?.first
+        val startCol = if (preferredCol != null && preferredCol in columns.indices) preferredCol else columns.lastIndex
+        val order = listOf(startCol) + columns.indices.filter { it != startCol }
+        var found: Pair<Int, Int>? = null
+        for (c in order) {
+            val r = columns[c].indexOfFirst { it <= 0.0 }
+            if (r != -1) {
+                found = c to r
+                break
+            }
+        }
+        found
+    } else null
+    val displayTotalBags = if (pendingTarget != null && pendingBagWeight != null) {
+        ((totalBags + pendingBagWeight!!) * 100.0).roundToLong() / 100.0
+    } else {
+        totalBags
+    }
     val income = totalKg * (price ?: 0.0) * 1000.0
 
     fun addColumn() {
-        columns = columns + listOf(List(5) { 0.0 })
+        val nextCols = columns + listOf(List(5) { 0.0 })
+        val nextCellBags = normalizeColCellBags(columns, colCellBags) + listOf(List(5) { 1.0 })
+        columns = nextCols
+        colCellBags = nextCellBags
     }
 
     fun updateCell(cIdx: Int, rIdx: Int, value: Double) {
-        columns = columns.mapIndexed { ci, col ->
-            if (ci == cIdx) col.mapIndexed { ri, v -> if (ri == rIdx) (if (value.isFinite()) value else 0.0) else v }
+        val prevVal = columns.getOrNull(cIdx)?.getOrNull(rIdx) ?: 0.0
+        val nextVal = if (!value.isFinite() || value < 0.0) 0.0 else value
+        val nextCols = columns.mapIndexed { ci, col ->
+            if (ci == cIdx) col.mapIndexed { ri, v -> if (ri == rIdx) nextVal else v }
             else col
         }
+        val nextCellBags = normalizeColCellBags(nextCols, colCellBags).mapIndexed { ci, col ->
+            if (ci == cIdx) {
+                col.mapIndexed { ri, w ->
+                    if (ri == rIdx) {
+                        when {
+                            nextVal > 0.0 && prevVal <= 0.0 && pendingBagWeight != null -> pendingBagWeight!!
+                            nextVal <= 0.0 -> 1.0
+                            else -> w
+                        }
+                    } else w
+                }
+            } else col
+        }
+        if (nextVal > 0.0 && prevVal <= 0.0 && pendingBagWeight != null) pendingBagWeight = null
+        columns = nextCols
+        colCellBags = nextCellBags
+    }
+
+    fun setCellBagWeight(cIdx: Int, rIdx: Int, weight: Double) {
+        val cellKg = columns.getOrNull(cIdx)?.getOrNull(rIdx) ?: 0.0
+        if (cellKg <= 0.0) {
+            pendingBagWeight = if (weight == 1.0) null else weight
+            return
+        }
+        val norm = normalizeBagValue(weight).let { if (it > 0.0) it else 1.0 }
+        colCellBags = normalizeColCellBags(columns, colCellBags).mapIndexed { ci, col ->
+            if (ci == cIdx) col.mapIndexed { ri, w -> if (ri == rIdx) norm else w } else col
+        }
+    }
+
+    fun handleSpeakTotal() {
+        if (readingScope == "total" || speakingCellKey == "grand-total") {
+            stopAllReading()
+            return
+        }
+        if (totalKg <= 0.0) {
+            validationMsg = t("read_no_nums")
+            return
+        }
+        val bagPart = if (totalBags > 0.0) ", ${formatNumberForSpeech(totalBags)} ${AppTranslations.vi["bao_unit"] ?: "bao"}" else ""
+        val phrase = "${AppTranslations.vi["read_total_word"] ?: "Tổng"} ${formatNumberForSpeech(totalKg)} ki lô gam$bagPart"
+        speakSingleText("grand-total", phrase, "total")
     }
 
     val priceOptions = when (selJobType) {
@@ -481,6 +761,7 @@ fun TodaySecondaryJobDialog(
     fun handleSave() {
         val jt = selJobType ?: return
         val mjt = mainJobType ?: return
+        stopAllReading()
         if (jobName.isNotBlank()) saveSecJobNameSuggestion(prefs, jobName)
         setSecondaryJob(
             prefs = prefs,
@@ -493,6 +774,7 @@ fun TodaySecondaryJobDialog(
                 columns = columns,
                 price = price,
                 name = jobName.trim().takeIf { it.isNotEmpty() },
+                colCellBags = normalizeColCellBags(columns, colCellBags),
             ),
         )
         onSaved()
@@ -518,7 +800,7 @@ fun TodaySecondaryJobDialog(
                 modifier = Modifier
                     .widthIn(max = 448.dp)
                     .fillMaxWidth()
-                    .heightIn(max = 680.dp)
+                    .heightIn(max = 720.dp)
                     .shadow(CN.dockShadowElevation, RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp))
                     .clip(RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp))
                     .background(CN.surface)
@@ -548,8 +830,7 @@ fun TodaySecondaryJobDialog(
                         Box(
                             modifier = Modifier
                                 .size(32.dp)
-                                .clip(CircleShape)
-                                .background(CN.well),
+                                .nookElevatedSurface(CircleShape, CN.well, elevation = 2.dp, showTopLip = false),
                             contentAlignment = Alignment.Center,
                         ) {
                             IcoBox(size = 16.dp, tint = CN.ink)
@@ -568,8 +849,7 @@ fun TodaySecondaryJobDialog(
                     Box(
                         modifier = Modifier
                             .size(36.dp)
-                            .clip(CircleShape)
-                            .background(CN.well)
+                            .nookElevatedSurface(CircleShape, CN.well, elevation = 2.dp, showTopLip = false)
                             .clickable(onClick = onClose),
                         contentAlignment = Alignment.Center,
                     ) {
@@ -583,14 +863,13 @@ fun TodaySecondaryJobDialog(
                         .fillMaxWidth()
                         .verticalScroll(rememberScrollState())
                         .padding(start = 20.dp, end = 20.dp, bottom = 12.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     // Custom name + suggestions
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(24.dp))
-                            .background(CN.canvas)
+                            .nookElevatedSurface(RoundedCornerShape(24.dp), CN.canvas, elevation = 3.dp)
                             .padding(14.dp),
                     ) {
                         Text(
@@ -640,8 +919,13 @@ fun TodaySecondaryJobDialog(
                                     val active = jobName == s
                                     Box(
                                         modifier = Modifier
-                                            .clip(CircleShape)
-                                            .background(if (active) CN.ink else CN.surface)
+                                            .nookElevatedSurface(
+                                                shape = CircleShape,
+                                                backgroundColor = if (active) CN.ink else CN.surface,
+                                                elevation = 2.dp,
+                                                borderColor = if (active) Color.White.copy(alpha = 0.18f) else null,
+                                                showTopLip = !active,
+                                            )
                                             .clickable { jobName = s }
                                             .padding(horizontal = 12.dp, vertical = 4.dp),
                                     ) {
@@ -662,8 +946,7 @@ fun TodaySecondaryJobDialog(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(20.dp))
-                            .background(CN.canvas)
+                            .nookElevatedSurface(RoundedCornerShape(20.dp), CN.canvas, elevation = 3.dp)
                             .padding(horizontal = 14.dp, vertical = 10.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically,
@@ -677,8 +960,13 @@ fun TodaySecondaryJobDialog(
                         )
                         Row(
                             modifier = Modifier
-                                .clip(CircleShape)
-                                .background(if (price == null) CN.accentSoft else CN.ink)
+                                .nookElevatedSurface(
+                                    shape = CircleShape,
+                                    backgroundColor = if (price == null) CN.accentSoft else CN.ink,
+                                    elevation = 3.dp,
+                                    borderColor = if (price == null) CN.accent.copy(alpha = 0.25f) else Color.White.copy(alpha = 0.18f),
+                                    showTopLip = false,
+                                )
                                 .clickable { showPriceDialog = true }
                                 .padding(horizontal = 14.dp, vertical = 8.dp),
                             verticalAlignment = Alignment.CenterVertically,
@@ -696,6 +984,143 @@ fun TodaySecondaryJobDialog(
                         }
                     }
 
+                    // Audio read toggle + reread-all + total bags + col count toolbar
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            // Total bags pill
+                            Box(
+                                modifier = Modifier
+                                    .height(28.dp)
+                                    .nookElevatedSurface(
+                                        shape = CircleShape,
+                                        backgroundColor = if (displayTotalBags > 0.0) CN.accentSoft else CN.well,
+                                        elevation = 3.dp,
+                                        borderColor = if (displayTotalBags > 0.0) CN.accent.copy(alpha = 0.28f) else null,
+                                    )
+                                    .padding(horizontal = 9.dp),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Text(
+                                    text = "${formatBagCount(displayTotalBags)} ${t("bao_unit")}",
+                                    color = if (displayTotalBags > 0.0) CN.accent else CN.secondary,
+                                    fontSize = 10.5.sp,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    fontFamily = CN.fontRounded,
+                                    maxLines = 1,
+                                    style = androidx.compose.material3.LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
+                                )
+                            }
+
+                            // Split read-nums / reread-all pill
+                            val isActiveBorder = readNumbersMode || readingScope == "all"
+                            Row(
+                                modifier = Modifier
+                                    .height(28.dp)
+                                    .nookElevatedSurface(
+                                        shape = CircleShape,
+                                        backgroundColor = CN.well,
+                                        elevation = 3.dp,
+                                        borderColor = if (isActiveBorder) CN.accent else null,
+                                    ),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Row(
+                                    modifier = Modifier
+                                        .height(28.dp)
+                                        .background(if (readNumbersMode) CN.accent else Color.Transparent)
+                                        .clickable {
+                                            val next = !readNumbersMode
+                                            readNumbersMode = next
+                                            if (!next) stopAllReading()
+                                        }
+                                        .padding(start = 7.dp, end = 6.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(3.dp),
+                                ) {
+                                    val iconTint = if (readNumbersMode) Color.White else CN.secondary
+                                    if (readNumbersMode) IcoVolumeOn(size = 13.dp, tint = iconTint) else IcoVolumeOff(size = 13.dp, tint = iconTint)
+                                    Text(
+                                        text = t("read_nums_btn"),
+                                        color = iconTint,
+                                        fontSize = 10.5.sp,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        fontFamily = CN.fontRounded,
+                                        maxLines = 1,
+                                    )
+                                }
+                                Box(
+                                    modifier = Modifier
+                                        .width(1.dp)
+                                        .height(16.dp)
+                                        .background(if (readNumbersMode && readingScope == "all") Color.White.copy(alpha = 0.35f) else CN.hairline),
+                                )
+                                Box(
+                                    modifier = Modifier
+                                        .height(28.dp)
+                                        .background(
+                                            when {
+                                                readingScope == "all" -> CN.accent
+                                                readNumbersMode -> CN.accentSoft
+                                                else -> Color.Transparent
+                                            },
+                                        )
+                                        .clickable { handleToggleRereadAll() }
+                                        .padding(horizontal = 6.dp),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    if (readingScope == "all") {
+                                        TodayLucideSquareFill(size = 10.dp, color = Color.White)
+                                    } else {
+                                        TodayLucideRotateCcw(size = 11.dp, color = if (readNumbersMode) CN.accent else CN.secondary)
+                                    }
+                                }
+                            }
+                        }
+
+                        Box(
+                            modifier = Modifier
+                                .height(28.dp)
+                                .nookElevatedSurface(CircleShape, CN.well, elevation = 3.dp)
+                                .padding(horizontal = 8.dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(
+                                text = "${columns.size} ${t("col_label")}",
+                                color = CN.secondary,
+                                fontSize = 10.5.sp,
+                                fontWeight = FontWeight.Bold,
+                                fontFamily = CN.fontRounded,
+                                maxLines = 1,
+                                style = androidx.compose.material3.LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
+                            )
+                        }
+                    }
+
+                    // Bag preset selector row (2, 0.5, 2.5, + custom)
+                    TodayBagPresetsRow(
+                        allBagPresets = allBagPresets,
+                        pendingBagWeight = pendingBagWeight,
+                        readNumbersMode = readNumbersMode,
+                        onToggleWeight = { weight ->
+                            pendingBagWeight = if (pendingBagWeight == weight) null else weight
+                        },
+                        onOpenAdd = {
+                            newBagDraft = ""
+                            bagPresetError = null
+                            showAddBagDialog = true
+                        },
+                        t = t,
+                        horizontalPadding = 0.dp,
+                        bottomPadding = 2.dp,
+                    )
+
                     // Column grid
                     Row(
                         modifier = Modifier
@@ -706,45 +1131,155 @@ fun TodaySecondaryJobDialog(
                         verticalAlignment = Alignment.Top,
                     ) {
                         columns.forEachIndexed { cIdx, col ->
+                            val baseColBags = computedColBags.getOrNull(cIdx) ?: 0.0
+                            val hasPendingInCol = pendingTarget?.first == cIdx && pendingBagWeight != null
+                            val displayBagCount = if (hasPendingInCol && pendingBagWeight != null) {
+                                ((baseColBags + pendingBagWeight!!) * 100.0).roundToLong() / 100.0
+                            } else {
+                                baseColBags
+                            }
+                            val isReadingCol = readingScope == cIdx
+                            val isColHeadSpeaking = speakingCellKey == "col-head-$cIdx"
+                            val isColSumSpeaking = speakingCellKey == "col-sum-$cIdx"
+
                             Column(
                                 modifier = Modifier
-                                    .width(92.dp)
+                                    .width(96.dp)
                                     .fillMaxHeight()
-                                    .clip(RoundedCornerShape(20.dp))
-                                    .background(CN.canvas)
-                                    .padding(8.dp),
+                                    .nookElevatedSurface(RoundedCornerShape(20.dp), CN.canvas, elevation = 3.dp)
+                                    .padding(6.dp),
                             ) {
-                                Box(
+                                val headerBg = when {
+                                    isColHeadSpeaking -> CN.accent
+                                    displayBagCount > 0.0 -> CN.accentSoft
+                                    else -> CN.well
+                                }
+                                val headerFg = when {
+                                    isColHeadSpeaking -> Color.White
+                                    displayBagCount > 0.0 -> CN.accent
+                                    else -> CN.secondary
+                                }
+                                Row(
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .padding(bottom = 6.dp)
-                                        .clip(RoundedCornerShape(12.dp))
-                                        .background(CN.well)
-                                        .padding(horizontal = 6.dp, vertical = 6.dp),
-                                    contentAlignment = Alignment.Center,
+                                        .height(28.dp)
+                                        .nookElevatedSurface(
+                                            shape = RoundedCornerShape(10.dp),
+                                            backgroundColor = headerBg,
+                                            elevation = 2.dp,
+                                            borderWidth = if (isColHeadSpeaking || hasPendingInCol) 1.5.dp else 1.dp,
+                                            borderColor = when {
+                                                isColHeadSpeaking -> CN.accentSoft
+                                                hasPendingInCol -> CN.accent
+                                                else -> null
+                                            },
+                                            showTopLip = false,
+                                        )
+                                        .padding(start = 8.dp, end = 4.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp),
                                 ) {
                                     Text(
-                                        text = "${t("col_label")} ${cIdx + 1}",
-                                        color = CN.ink,
+                                        text = "${formatBagCount(displayBagCount)} ${t("bao_unit")}",
+                                        color = headerFg,
                                         fontSize = 11.sp,
                                         fontWeight = FontWeight.ExtraBold,
                                         fontFamily = CN.fontRounded,
+                                        style = androidx.compose.material3.LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
                                         maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.weight(1f),
                                     )
+                                    Box(
+                                        modifier = Modifier
+                                            .size(20.dp)
+                                            .clip(RoundedCornerShape(7.dp))
+                                            .background(
+                                                when {
+                                                    isReadingCol -> Color.White
+                                                    isColHeadSpeaking -> Color.White.copy(alpha = 0.22f)
+                                                    else -> Color.Black.copy(alpha = 0.06f)
+                                                },
+                                            )
+                                            .clickable { handleToggleReadColumn(cIdx) },
+                                        contentAlignment = Alignment.Center,
+                                    ) {
+                                        if (isReadingCol) {
+                                            TodayLucideSquareFill(size = 10.dp, color = CN.accent)
+                                        } else {
+                                            TodayLucideVolume2(
+                                                size = 12.dp,
+                                                color = when {
+                                                    isColHeadSpeaking -> Color.White
+                                                    displayBagCount > 0.0 -> CN.accent
+                                                    else -> CN.secondary
+                                                },
+                                            )
+                                        }
+                                    }
                                 }
                                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                     col.forEachIndexed { rIdx, value ->
+                                        val cellKey = "$cIdx-$rIdx"
+                                        val cellWeight = normalizeBagValue(colCellBags.getOrNull(cIdx)?.getOrNull(rIdx)).let { if (it > 0.0) it else 1.0 }
+                                        val isPendingCell = hasPendingInCol && pendingTarget?.second == rIdx
+                                        val isSpeakingThis = speakingCellKey == cellKey
+                                        val badgeWeight = when {
+                                            value > 0.0 && cellWeight != 1.0 -> cellWeight
+                                            isPendingCell && pendingBagWeight != null -> pendingBagWeight
+                                            else -> null
+                                        }
                                         val fr = focusMap.getOrPut(cIdx to rIdx) { FocusRequester() }
                                         var focused by remember { mutableStateOf(false) }
                                         Box(
                                             modifier = Modifier
                                                 .fillMaxWidth()
                                                 .height(36.dp)
-                                                .clip(RoundedCornerShape(11.dp))
-                                                .background(CN.surface)
                                                 .then(
-                                                    if (focused) Modifier.border(2.dp, CN.ink, RoundedCornerShape(11.dp))
-                                                    else Modifier,
+                                                    if (!readNumbersMode) {
+                                                        Modifier.pointerInput(cIdx, rIdx) {
+                                                            val longPressMs = viewConfiguration.longPressTimeoutMillis
+                                                            awaitEachGesture {
+                                                                val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                                                                val startPos = down.position
+                                                                var moved = false
+                                                                val releasedBeforeTimeout = withTimeoutOrNull(longPressMs) {
+                                                                    while (true) {
+                                                                        val event = awaitPointerEvent(pass = PointerEventPass.Initial)
+                                                                        val change = event.changes.firstOrNull { it.id == down.id } ?: return@withTimeoutOrNull true
+                                                                        if (!change.pressed) return@withTimeoutOrNull true
+                                                                        if (hypot(change.position.x - startPos.x, change.position.y - startPos.y) > viewConfiguration.touchSlop) {
+                                                                            moved = true
+                                                                            return@withTimeoutOrNull true
+                                                                        }
+                                                                    }
+                                                                }
+                                                                if (releasedBeforeTimeout == null && !moved) {
+                                                                    longPressCell = cIdx to rIdx
+                                                                }
+                                                            }
+                                                        }
+                                                    } else {
+                                                        Modifier
+                                                    },
+                                                )
+                                                .nookElevatedSurface(
+                                                    shape = RoundedCornerShape(11.dp),
+                                                    backgroundColor = if (isSpeakingThis) CN.accentSoft else CN.surface,
+                                                    elevation = 2.dp,
+                                                    borderWidth = when {
+                                                        isSpeakingThis || focused -> 2.dp
+                                                        isPendingCell -> 1.5.dp
+                                                        else -> 1.dp
+                                                    },
+                                                    borderColor = when {
+                                                        isSpeakingThis -> CN.accent
+                                                        focused -> if (isPendingCell) CN.accent else CN.ink
+                                                        isPendingCell -> CN.accent
+                                                        else -> null
+                                                    },
+                                                    showTopLip = false,
                                                 ),
                                             contentAlignment = Alignment.Center,
                                         ) {
@@ -762,10 +1297,14 @@ fun TodaySecondaryJobDialog(
                                                 value = display,
                                                 onValueChange = { raw ->
                                                     val digits = stripNonDigits(raw)
-                                                    updateCell(cIdx, rIdx, digits.toDoubleOrNull() ?: 0.0)
+                                                    val nextNum = digits.toDoubleOrNull() ?: 0.0
+                                                    updateCell(cIdx, rIdx, nextNum)
                                                     if (hasCellSeparator(raw)) {
+                                                        flushPendingSpeak(cellKey)
                                                         val next = nextCellCoord(cIdx, rIdx, col.size, columns.size) { addColumn() }
                                                         if (next != null) pendingFocus = next.col to next.row
+                                                    } else if (readNumbersMode) {
+                                                        scheduleSpeakOnInput(cIdx, rIdx, nextNum)
                                                     }
                                                 },
                                                 singleLine = true,
@@ -774,11 +1313,12 @@ fun TodaySecondaryJobDialog(
                                                     imeAction = ImeAction.Next,
                                                 ),
                                                 keyboardActions = KeyboardActions(onNext = {
+                                                    flushPendingSpeak(cellKey)
                                                     val next = nextCellCoord(cIdx, rIdx, col.size, columns.size) { addColumn() }
                                                     if (next != null) pendingFocus = next.col to next.row
                                                 }),
                                                 textStyle = TextStyle(
-                                                    color = CN.ink,
+                                                    color = if (isSpeakingThis) CN.accent else CN.ink,
                                                     fontSize = 15.sp,
                                                     fontWeight = FontWeight.Bold,
                                                     fontFamily = CN.fontRounded,
@@ -789,8 +1329,36 @@ fun TodaySecondaryJobDialog(
                                                 modifier = Modifier
                                                     .fillMaxWidth()
                                                     .focusRequester(fr)
-                                                    .onFocusChanged { focused = it.isFocused },
+                                                    .onFocusChanged {
+                                                        if (it.isFocused) {
+                                                            flushPendingSpeak(null)
+                                                            focusedCell = cIdx to rIdx
+                                                        } else if (focused) {
+                                                            flushPendingSpeak(cellKey)
+                                                        }
+                                                        focused = it.isFocused
+                                                    },
                                             )
+                                            if (badgeWeight != null) {
+                                                Box(
+                                                    modifier = Modifier
+                                                        .align(Alignment.TopEnd)
+                                                        .padding(top = 2.dp, end = 4.dp)
+                                                        .clip(CircleShape)
+                                                        .background(if (isPendingCell) CN.accent else CN.accentSoft)
+                                                        .padding(horizontal = 4.dp, vertical = 1.dp),
+                                                ) {
+                                                    Text(
+                                                        text = formatBagCount(badgeWeight),
+                                                        color = if (isPendingCell) Color.White else CN.accent,
+                                                        fontSize = 8.sp,
+                                                        lineHeight = 8.sp,
+                                                        fontWeight = FontWeight.Black,
+                                                        fontFamily = CN.fontRounded,
+                                                        style = androidx.compose.material3.LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
+                                                    )
+                                                }
+                                            }
                                         }
                                     }
                                 }
@@ -798,20 +1366,29 @@ fun TodaySecondaryJobDialog(
                                 HorizontalDivider(thickness = 1.dp, color = CN.hairline)
                                 Spacer(Modifier.height(6.dp))
                                 val colSum = col.sum()
-                                Text(
-                                    text = buildAnnotatedString {
-                                        withStyle(SpanStyle(color = CN.ink, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold)) {
-                                            append(formatTodayNum(colSum))
-                                            append(" ")
-                                        }
-                                        withStyle(SpanStyle(color = CN.secondary, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)) {
-                                            append("kg")
-                                        }
-                                    },
-                                    fontFamily = CN.fontRounded,
-                                    textAlign = TextAlign.Center,
-                                    modifier = Modifier.fillMaxWidth(),
-                                )
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .then(if (isColSumSpeaking) Modifier.border(1.5.dp, CN.accent, RoundedCornerShape(8.dp)) else Modifier)
+                                        .clip(RoundedCornerShape(8.dp))
+                                        .background(if (isColSumSpeaking) CN.accentSoft else Color.Transparent)
+                                        .padding(vertical = 2.dp),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    Text(
+                                        text = buildAnnotatedString {
+                                            withStyle(SpanStyle(color = if (isColSumSpeaking) CN.accent else CN.ink, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold)) {
+                                                append(formatTodayNum(colSum))
+                                                append(" ")
+                                            }
+                                            withStyle(SpanStyle(color = if (isColSumSpeaking) CN.accent else CN.secondary, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)) {
+                                                append("kg")
+                                            }
+                                        },
+                                        fontFamily = CN.fontRounded,
+                                        textAlign = TextAlign.Center,
+                                    )
+                                }
                                 if (price != null && colSum > 0.0) {
                                     Text(
                                         text = "${formatTodayVnd((colSum * price!! * 1000.0).roundToLong())} đ",
@@ -856,8 +1433,7 @@ fun TodaySecondaryJobDialog(
                             Box(
                                 modifier = Modifier
                                     .size(32.dp)
-                                    .clip(CircleShape)
-                                    .background(CN.well),
+                                    .nookElevatedSurface(CircleShape, CN.well, elevation = 3.dp, showTopLip = false),
                                 contentAlignment = Alignment.Center,
                             ) {
                                 TodayLucidePlus(size = 16.dp, color = CN.ink, strokeWidth = 2.5f)
@@ -875,7 +1451,8 @@ fun TodaySecondaryJobDialog(
                     }
                 }
 
-                // Pinned Footer: Total Ink card + Save button (always visible, never clipped)
+                // Pinned Footer: Total Ink card + Speaker + Save button (always visible, never clipped)
+                val isGrandTotalSpeaking = speakingCellKey == "grand-total"
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -887,19 +1464,50 @@ fun TodaySecondaryJobDialog(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .nookElevatedSurface(RoundedCornerShape(22.dp), CN.cardInkBg, elevation = 4.dp, borderColor = Color.White.copy(alpha = 0.18f))
+                            .nookElevatedSurface(
+                                shape = RoundedCornerShape(22.dp),
+                                backgroundColor = CN.cardInkBg,
+                                elevation = 4.dp,
+                                borderWidth = if (isGrandTotalSpeaking) 2.5.dp else 1.dp,
+                                borderColor = if (isGrandTotalSpeaking) CN.accent else Color.White.copy(alpha = 0.18f),
+                            )
                             .padding(horizontal = 16.dp, vertical = 12.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = t("secondary_job_total"),
-                                color = CN.cardInkMuted,
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                fontFamily = CN.fontBody,
-                            )
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            ) {
+                                Text(
+                                    text = t("secondary_job_total"),
+                                    color = CN.cardInkMuted,
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontFamily = CN.fontBody,
+                                )
+                                if (totalBags > 0.0) {
+                                    Row(
+                                        modifier = Modifier
+                                            .clip(CircleShape)
+                                            .background(Color.White.copy(alpha = 0.12f))
+                                            .padding(horizontal = 8.dp, vertical = 2.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                    ) {
+                                        Box(modifier = Modifier.size(5.dp).clip(CircleShape).background(CN.accent))
+                                        Text(
+                                            text = "${formatBagCount(totalBags)} ${t("bao_unit")}",
+                                            color = CN.cardInkFg,
+                                            fontSize = 10.5.sp,
+                                            fontWeight = FontWeight.ExtraBold,
+                                            fontFamily = CN.fontRounded,
+                                            style = androidx.compose.material3.LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
+                                        )
+                                    }
+                                }
+                            }
                             if (price != null && totalKg > 0.0) {
                                 Text(
                                     text = "= ${formatTodayVnd(income.roundToLong())} đ",
@@ -912,18 +1520,47 @@ fun TodaySecondaryJobDialog(
                                 )
                             }
                         }
-                        Text(
-                            text = buildAnnotatedString {
-                                withStyle(SpanStyle(color = CN.cardInkFg, fontSize = 24.sp, fontWeight = FontWeight.ExtraBold)) {
-                                    append(formatTodayNum(totalKg))
-                                    append(" ")
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        ) {
+                            Text(
+                                text = buildAnnotatedString {
+                                    withStyle(SpanStyle(color = CN.cardInkFg, fontSize = 24.sp, fontWeight = FontWeight.ExtraBold)) {
+                                        append(formatTodayNum(totalKg))
+                                        append(" ")
+                                    }
+                                    withStyle(SpanStyle(color = CN.cardInkMuted, fontSize = 13.sp, fontWeight = FontWeight.Bold)) {
+                                        append("kg")
+                                    }
+                                },
+                                fontFamily = CN.fontRounded,
+                            )
+                            val canSpeakTotal = totalKg > 0.0
+                            Box(
+                                modifier = Modifier
+                                    .size(36.dp)
+                                    .clip(CircleShape)
+                                    .background(
+                                        when {
+                                            isGrandTotalSpeaking -> CN.accent
+                                            canSpeakTotal -> Color.White.copy(alpha = 0.14f)
+                                            else -> Color.White.copy(alpha = 0.06f)
+                                        },
+                                    )
+                                    .clickable { handleSpeakTotal() },
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                if (isGrandTotalSpeaking) {
+                                    TodayLucideSquareFill(size = 11.dp, color = Color.White)
+                                } else {
+                                    IcoVolumeOn(
+                                        size = 18.dp,
+                                        tint = if (canSpeakTotal) CN.cardInkFg else CN.cardInkMuted.copy(alpha = 0.55f),
+                                    )
                                 }
-                                withStyle(SpanStyle(color = CN.cardInkMuted, fontSize = 13.sp, fontWeight = FontWeight.Bold)) {
-                                    append("kg")
-                                }
-                            },
-                            fontFamily = CN.fontRounded,
-                        )
+                            }
+                        }
                     }
 
                     val enabled = selJobType != null
@@ -947,6 +1584,8 @@ fun TodaySecondaryJobDialog(
                     }
                 }
             }
+
+            TodayValidationToast(message = validationMsg, onDismiss = { validationMsg = null })
         }
     }
 
@@ -959,6 +1598,86 @@ fun TodaySecondaryJobDialog(
             onClose = { showPriceDialog = false },
             t = t,
             jobType = selJobType ?: "custom",
+        )
+    }
+
+    if (showAddBagDialog) {
+        TodayAddBagPresetDialog(
+            newBagDraft = newBagDraft,
+            error = bagPresetError,
+            customBagPresets = localCustomBagPresets,
+            onDraftChange = {
+                newBagDraft = it
+                if (bagPresetError != null) bagPresetError = null
+            },
+            onAdd = {
+                val cleaned = newBagDraft.trim().replace(',', '.')
+                val parsed = cleaned.toDoubleOrNull()
+                if (cleaned.isEmpty() || parsed == null || !parsed.isFinite() || parsed <= 0.0) {
+                    bagPresetError = "Nhập số bao hợp lệ (lớn hơn 0)"
+                    return@TodayAddBagPresetDialog
+                }
+                val rounded = (parsed * 100.0).roundToLong() / 100.0
+                if (rounded > 50.0) {
+                    bagPresetError = "Số bao tối đa là 50"
+                    return@TodayAddBagPresetDialog
+                }
+                if (rounded in allBagPresets) {
+                    bagPresetError = "Đã có mức ${formatBagCount(rounded)} bao"
+                    return@TodayAddBagPresetDialog
+                }
+                val next = localCustomBagPresets + rounded
+                localCustomBagPresets = next
+                saveCustomBagPresets(prefs, next)
+                onCustomBagPresetsChange(next)
+                bagPresetError = null
+                newBagDraft = ""
+                showAddBagDialog = false
+                pendingBagWeight = rounded
+            },
+            onRemove = { value ->
+                val next = localCustomBagPresets.filter { it != value }
+                localCustomBagPresets = next
+                saveCustomBagPresets(prefs, next)
+                onCustomBagPresetsChange(next)
+                if (pendingBagWeight == value) pendingBagWeight = null
+            },
+            onClose = { showAddBagDialog = false },
+            t = t,
+        )
+    }
+
+    longPressCell?.let { (ci, ri) ->
+        val cKg = columns.getOrNull(ci)?.getOrNull(ri) ?: 0.0
+        val cWeight = normalizeBagValue(colCellBags.getOrNull(ci)?.getOrNull(ri)).let { if (it > 0.0) it else 1.0 }
+        CellBagPickerDialog(
+            colIdx = ci,
+            rowIdx = ri,
+            cellKg = cKg,
+            currentWeight = cWeight,
+            selectedPreset = selectedBagType,
+            bagPresets = allBagPresets,
+            onPickWeight = { w -> setCellBagWeight(ci, ri, w) },
+            onOpenBagTypePicker = { showBagTypeDialog = true },
+            onOpenAddPreset = {
+                newBagDraft = ""
+                bagPresetError = null
+                showAddBagDialog = true
+            },
+            onDismiss = { longPressCell = null },
+            t = t,
+        )
+    }
+
+    if (showBagTypeDialog) {
+        BagTypePickerDialog(
+            selectedPreset = selectedBagType,
+            onSelect = { preset ->
+                selectedBagType = preset
+                saveSelectedBagTypePreset(prefs, preset)
+            },
+            onDismiss = { showBagTypeDialog = false },
+            t = t,
         )
     }
 }

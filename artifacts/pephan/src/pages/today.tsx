@@ -411,10 +411,163 @@ function SecondaryJobDialog({
 
   const [selJobType, setSelJobType] = useState<string | null>(ALL_KHOAN_TYPES[0]?.key ?? null);
   const [columns, setColumns] = useState<number[][]>([[0,0,0,0,0]]);
+  const [colCellBags, setColCellBags] = useState<number[][]>([[1,1,1,1,1]]);
+  const [pendingBagWeight, setPendingBagWeight] = useState<number | null>(null);
+  const [customBagPresets, setCustomBagPresets] = useState<number[]>(loadCustomBagPresets);
+  const [showAddBagDialog, setShowAddBagDialog] = useState(false);
+  const [newBagDraft, setNewBagDraft] = useState("");
+  const [bagPresetError, setBagPresetError] = useState<string | null>(null);
+  const [focusedCell, setFocusedCell] = useState<{ col: number; row: number } | null>(null);
+  const allBagPresets = useMemo(() => [...DEFAULT_BAG_PRESETS, ...customBagPresets], [customBagPresets]);
+
   const [price, setPrice] = useState<number | null>(null);
   const [jobName, setJobName] = useState("");
   const [showPriceDialog, setShowPriceDialog] = useState(false);
   const [suggestions, setSuggestions] = useState<string[]>(() => getSecJobNameSuggestions());
+  const [validationMsg, setValidationMsg] = useState<string | null>(null);
+
+  const [readNumbersMode, setReadNumbersMode] = useState(false);
+  const [speakingCellKey, setSpeakingCellKey] = useState<string | null>(null);
+  const [readingScope, setReadingScope] = useState<null | "all" | "total" | number>(null);
+  const stopSeqRef = useRef<(() => void) | null>(null);
+  const speakFlashTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const speakDebounceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const pendingSpeakRef = useRef<{ key: string; value: number } | null>(null);
+  const columnsRef = useRef(columns);
+  const colCellBagsRef = useRef(colCellBags);
+  const readNumbersModeRef = useRef(readNumbersMode);
+  const speechRateRef = useRef(loadSpeechRate("today"));
+  columnsRef.current = columns;
+  colCellBagsRef.current = colCellBags;
+  readNumbersModeRef.current = readNumbersMode;
+
+  const clearPendingSpeak = useCallback(() => {
+    if (speakDebounceTimerRef.current) {
+      clearTimeout(speakDebounceTimerRef.current);
+      speakDebounceTimerRef.current = null;
+    }
+    pendingSpeakRef.current = null;
+  }, []);
+
+  const stopAllReading = useCallback(() => {
+    clearPendingSpeak();
+    if (speakFlashTimerRef.current) {
+      clearTimeout(speakFlashTimerRef.current);
+      speakFlashTimerRef.current = null;
+    }
+    if (stopSeqRef.current) {
+      stopSeqRef.current();
+      stopSeqRef.current = null;
+    } else {
+      stopSpeaking();
+    }
+    setReadingScope(null);
+    setSpeakingCellKey(null);
+  }, [clearPendingSpeak]);
+
+  useEffect(() => () => stopAllReading(), [stopAllReading]);
+
+  const flashSpeakingKey = useCallback((key: string, ms = 1100) => {
+    setSpeakingCellKey(key);
+    if (speakFlashTimerRef.current) clearTimeout(speakFlashTimerRef.current);
+    speakFlashTimerRef.current = setTimeout(() => {
+      setSpeakingCellKey(prev => (prev === key ? null : prev));
+    }, ms);
+  }, []);
+
+  const speakValueNow = useCallback((key: string, val: number) => {
+    if (val <= 0 || !isSpeechSupported()) return;
+    if (stopSeqRef.current) { stopSeqRef.current(); stopSeqRef.current = null; }
+    setReadingScope(null);
+    flashSpeakingKey(key, 1100);
+    speakSingle(formatNumberForSpeech(val), speechRateRef.current, () => {
+      setSpeakingCellKey(prev => (prev === key ? null : prev));
+    });
+  }, [flashSpeakingKey]);
+
+  const buildColumnSpeechItems = useCallback((cIdx: number, includeHeader = true): SpeechSequenceItem[] => {
+    const col = columnsRef.current[cIdx];
+    if (!col) return [];
+    const nonZero = col.map((v, rIdx) => ({ rIdx, v })).filter(x => x.v > 0);
+    if (nonZero.length === 0) return [];
+    const items: SpeechSequenceItem[] = [];
+    if (includeHeader) {
+      items.push({ text: `${translations.vi.read_col_word} ${cIdx + 1}`, key: `col-head-${cIdx}`, pauseMs: 220 });
+    }
+    for (const { rIdx, v } of nonZero) {
+      items.push({ text: formatNumberForSpeech(v), key: `${cIdx}-${rIdx}`, pauseMs: 160 });
+    }
+    const sum = nonZero.reduce((s, x) => s + x.v, 0);
+    items.push({ text: `${translations.vi.read_equals_word} ${formatNumberForSpeech(sum)}`, key: `col-sum-${cIdx}`, pauseMs: 260 });
+    return items;
+  }, []);
+
+  const runSpeechSequence = useCallback((items: SpeechSequenceItem[], scope: "all" | number) => {
+    stopAllReading();
+    if (items.length === 0) return;
+    setReadingScope(scope);
+    stopSeqRef.current = speakSequence(items, {
+      rate: speechRateRef.current,
+      onItem: (key) => setSpeakingCellKey(key ?? null),
+      onDone: () => {
+        stopSeqRef.current = null;
+        setReadingScope(null);
+        setSpeakingCellKey(null);
+      },
+    });
+  }, [stopAllReading]);
+
+  const handleToggleReadColumn = useCallback((cIdx: number) => {
+    if (readingScope === cIdx) { stopAllReading(); return; }
+    if (!isSpeechSupported()) { setValidationMsg(t("read_unsupported")); return; }
+    const items = buildColumnSpeechItems(cIdx, true);
+    if (items.length === 0) { setValidationMsg(t("read_col_empty")); return; }
+    runSpeechSequence(items, cIdx);
+  }, [buildColumnSpeechItems, readingScope, runSpeechSequence, stopAllReading, t]);
+
+  const handleToggleRereadAll = useCallback(() => {
+    if (readingScope === "all") { stopAllReading(); return; }
+    if (!isSpeechSupported()) { setValidationMsg(t("read_unsupported")); return; }
+    const cols = columnsRef.current;
+    const nonEmptyCount = cols.filter(col => col.some(v => v > 0)).length;
+    if (nonEmptyCount === 0) { setValidationMsg(t("read_no_nums")); return; }
+    const hasMultiple = nonEmptyCount > 1;
+    const items: SpeechSequenceItem[] = [];
+    let grandTotalKg = 0;
+    cols.forEach((col, cIdx) => {
+      const colItems = buildColumnSpeechItems(cIdx, hasMultiple);
+      if (colItems.length > 0) {
+        items.push(...colItems);
+        grandTotalKg += col.reduce((s, v) => s + (v > 0 ? v : 0), 0);
+      }
+    });
+    if (hasMultiple) {
+      const bags = computeTotalBags(computeColBagsFromCells(cols, colCellBagsRef.current));
+      const bagPart = bags > 0 ? `, ${formatNumberForSpeech(bags)} ${translations.vi.bao_unit}` : "";
+      items.push({ text: `${translations.vi.read_total_word} ${formatNumberForSpeech(grandTotalKg)} ki lô gam${bagPart}`, key: "grand-total", pauseMs: 200 });
+    }
+    runSpeechSequence(items, "all");
+  }, [buildColumnSpeechItems, readingScope, runSpeechSequence, stopAllReading, t]);
+
+  const flushPendingSpeak = useCallback((onlyKey?: string) => {
+    const p = pendingSpeakRef.current;
+    if (!p || (onlyKey && p.key !== onlyKey)) return;
+    clearPendingSpeak();
+    if (readNumbersModeRef.current && p.value > 0) speakValueNow(p.key, p.value);
+  }, [clearPendingSpeak, speakValueNow]);
+
+  const scheduleSpeakOnInput = useCallback((cIdx: number, rIdx: number, value: number) => {
+    if (!readNumbersModeRef.current) return;
+    const key = `${cIdx}-${rIdx}`;
+    clearPendingSpeak();
+    if (value <= 0) return;
+    pendingSpeakRef.current = { key, value };
+    speakDebounceTimerRef.current = setTimeout(() => {
+      const cur = pendingSpeakRef.current;
+      clearPendingSpeak();
+      if (cur && cur.key === key && cur.value > 0) speakValueNow(key, cur.value);
+    }, 450);
+  }, [clearPendingSpeak, speakValueNow]);
 
   useEffect(() => {
     if (!mainJobType) return;
@@ -423,18 +576,101 @@ function SecondaryJobDialog({
     if (prefill) {
       const validJobType = ALL_KHOAN_TYPES.find(j => j.key === prefill.jobType)?.key ?? ALL_KHOAN_TYPES[0]?.key ?? null;
       setSelJobType(validJobType);
-      setColumns(existing ? prefill.columns : [[0,0,0,0,0]]);
+      const loadedCols = existing && prefill.columns.length > 0 ? prefill.columns : [[0,0,0,0,0]];
+      setColumns(loadedCols);
+      setColCellBags(existing ? normalizeColCellBags(loadedCols, prefill.colCellBags) : normalizeColCellBags(loadedCols, null));
       setPrice(prefill.price);
       setJobName(prefill.name ?? "");
     }
   }, []);
 
   const totalKg = columns.reduce((s, col) => s + col.reduce((cs, v) => cs + (v || 0), 0), 0);
+  const computedColBags = computeColBagsFromCells(columns, colCellBags);
+  const totalBags = computeTotalBags(computedColBags);
+  const pendingTarget = useMemo(() => {
+    if (pendingBagWeight === null) return null;
+    const startCol = focusedCell && focusedCell.col >= 0 && focusedCell.col < columns.length ? focusedCell.col : columns.length - 1;
+    const order = [startCol, ...columns.map((_, i) => i).filter(i => i !== startCol)];
+    for (const c of order) {
+      const r = columns[c].findIndex(v => !(v > 0));
+      if (r !== -1) return { col: c, row: r };
+    }
+    return null;
+  }, [pendingBagWeight, focusedCell, columns]);
+  const displayTotalBags = pendingTarget && pendingBagWeight !== null
+    ? Math.round((totalBags + pendingBagWeight) * 100) / 100
+    : totalBags;
   const income = totalKg * (price ?? 0) * 1000;
 
-  const addColumn = () => setColumns(c => [...c, [0,0,0,0,0]]);
+  const addColumn = () => {
+    setColumns(c => [...c, [0,0,0,0,0]]);
+    setColCellBags(b => [...normalizeColCellBags(columns, b), [1,1,1,1,1]]);
+  };
   const updateCell = (cIdx: number, rIdx: number, val: number) => {
-    setColumns(prev => { const n = prev.map(c => [...c]); n[cIdx][rIdx] = isNaN(val) ? 0 : val; return n; });
+    const prevVal = columns[cIdx]?.[rIdx] ?? 0;
+    const nextVal = isNaN(val) || val < 0 ? 0 : val;
+    const nextCols = columns.map((c, ci) => ci === cIdx ? c.map((v, ri) => ri === rIdx ? nextVal : v) : c);
+    const nextBags = normalizeColCellBags(nextCols, colCellBags).map((c, ci) =>
+      ci === cIdx ? c.map((w, ri) => {
+        if (ri !== rIdx) return w;
+        if (nextVal > 0 && prevVal <= 0 && pendingBagWeight !== null) return pendingBagWeight;
+        if (nextVal <= 0) return 1;
+        return w;
+      }) : c
+    );
+    if (nextVal > 0 && prevVal <= 0 && pendingBagWeight !== null) setPendingBagWeight(null);
+    setColumns(nextCols);
+    setColCellBags(nextBags);
+  };
+
+  const handleSpeakTotal = () => {
+    if (readingScope === "total" || speakingCellKey === "grand-total") {
+      stopAllReading();
+      return;
+    }
+    if (!isSpeechSupported()) { setValidationMsg(t("read_unsupported")); return; }
+    if (totalKg <= 0) { setValidationMsg(t("read_no_nums")); return; }
+    const bagPart = totalBags > 0 ? `, ${formatNumberForSpeech(totalBags)} ${translations.vi.bao_unit}` : "";
+    const phrase = `${translations.vi.read_total_word} ${formatNumberForSpeech(totalKg)} ki lô gam${bagPart}`;
+    if (stopSeqRef.current) { stopSeqRef.current(); stopSeqRef.current = null; }
+    setReadingScope("total");
+    flashSpeakingKey("grand-total", 1400);
+    speakSingle(phrase, speechRateRef.current, () => {
+      setSpeakingCellKey(prev => (prev === "grand-total" ? null : prev));
+      setReadingScope(prev => (prev === "total" ? null : prev));
+    });
+  };
+
+  const handleAddBagPreset = () => {
+    const cleaned = newBagDraft.trim().replace(",", ".");
+    const parsed = Number(cleaned);
+    if (!cleaned || !Number.isFinite(parsed) || parsed <= 0) {
+      setBagPresetError("Nhập số bao hợp lệ (lớn hơn 0)");
+      return;
+    }
+    const rounded = Math.round(parsed * 100) / 100;
+    if (rounded > 50) {
+      setBagPresetError("Số bao tối đa là 50");
+      return;
+    }
+    if (allBagPresets.includes(rounded)) {
+      setBagPresetError(`Đã có mức ${formatBagCount(rounded)} bao`);
+      return;
+    }
+    const next = [...customBagPresets, rounded];
+    setCustomBagPresets(next);
+    saveCustomBagPresets(next);
+    setBagPresetError(null);
+    setNewBagDraft("");
+    setShowAddBagDialog(false);
+    setPendingBagWeight(rounded);
+  };
+
+  const handleRemoveBagPreset = (val: number) => {
+    const next = customBagPresets.filter(v => v !== val);
+    setCustomBagPresets(next);
+    saveCustomBagPresets(next);
+    if (pendingBagWeight === val) setPendingBagWeight(null);
   };
 
   const priceOptions = selJobType === "hai_tieu" ? PRICES_TIEU
@@ -443,12 +679,20 @@ function SecondaryJobDialog({
 
   const handleSave = () => {
     if (!selJobType || !mainJobType) return;
+    stopAllReading();
     if (jobName.trim()) saveSecJobNameSuggestion(jobName.trim());
-    setSecondaryJob(workerId, gardenOwnerId, date, mainJobType, { jobType: selJobType, columns, price, name: jobName.trim() || undefined });
+    setSecondaryJob(workerId, gardenOwnerId, date, mainJobType, {
+      jobType: selJobType,
+      columns,
+      price,
+      name: jobName.trim() || undefined,
+      colCellBags: normalizeColCellBags(columns, colCellBags),
+    });
     onSaved(); onClose();
   };
   const handleClear = () => {
     if (!mainJobType) return;
+    stopAllReading();
     clearSecondaryJob(workerId, gardenOwnerId, date, mainJobType);
     onSaved(); onClose();
   };
@@ -490,7 +734,7 @@ function SecondaryJobDialog({
         </div>
 
         {/* Scrollable content */}
-        <div className="flex-1 overflow-y-auto px-5 pb-3 space-y-3">
+        <div className="flex-1 overflow-y-auto px-5 pb-3 space-y-2.5">
           {/* Custom name input + suggestions */}
           <div className="rounded-[24px] p-3.5" style={{ background: CN.canvas }}>
             <p className="text-[12px] font-semibold mb-2 px-0.5" style={{ color: CN.secondary, fontFamily: CN.fontBody }}>
@@ -545,21 +789,156 @@ function SecondaryJobDialog({
             </button>
           </div>
 
+          {/* Toolbar: bags badge + split read/reread + column count */}
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-1.5">
+              <span
+                className="h-7 px-2.5 rounded-full inline-flex items-center text-[10.5px] font-extrabold tabular-nums whitespace-nowrap"
+                style={{
+                  background: displayTotalBags > 0 ? CN.accentSoft : CN.well,
+                  color: displayTotalBags > 0 ? CN.accent : CN.secondary,
+                  fontFamily: CN.fontRounded,
+                }}
+              >
+                {formatBagCount(displayTotalBags)} {t("bao_unit")}
+              </span>
+              <div
+                className="h-7 rounded-full inline-flex items-center overflow-hidden"
+                style={{
+                  background: CN.well,
+                  border: `1px solid ${readNumbersMode || readingScope === "all" ? CN.accent : CN.hairline}`,
+                }}
+              >
+                <button
+                  type="button"
+                  onClick={() => {
+                    const next = !readNumbersMode;
+                    setReadNumbersMode(next);
+                    if (!next) stopAllReading();
+                  }}
+                  aria-label={t("read_nums_btn")}
+                  className="h-full pl-2 pr-1.5 flex items-center gap-1 text-[10.5px] font-extrabold whitespace-nowrap cursor-pointer"
+                  style={{
+                    background: readNumbersMode ? CN.accent : "transparent",
+                    color: readNumbersMode ? "#FFFFFF" : CN.secondary,
+                    fontFamily: CN.fontRounded,
+                  }}
+                >
+                  {readNumbersMode ? <IcoVolumeOn className="w-3.5 h-3.5" /> : <IcoVolumeOff className="w-3.5 h-3.5" />}
+                  <span>{t("read_nums_btn")}</span>
+                </button>
+                <span className="w-px h-4 shrink-0" style={{ background: readNumbersMode && readingScope === "all" ? "rgba(255,255,255,0.35)" : CN.hairline }} />
+                <button
+                  type="button"
+                  onClick={handleToggleRereadAll}
+                  className="h-full px-2 flex items-center justify-center cursor-pointer"
+                  style={{
+                    background: readingScope === "all" ? CN.accent : readNumbersMode ? CN.accentSoft : "transparent",
+                    color: readingScope === "all" ? "#FFFFFF" : readNumbersMode ? CN.accent : CN.secondary,
+                  }}
+                >
+                  {readingScope === "all" ? <Square className="w-2.5 h-2.5 fill-current" /> : <RotateCcw className="w-3 h-3" />}
+                </button>
+              </div>
+            </div>
+            <span
+              className="h-7 px-2 rounded-full inline-flex items-center text-[10.5px] font-bold tabular-nums whitespace-nowrap"
+              style={{ background: CN.well, color: CN.secondary, fontFamily: CN.fontRounded }}
+            >
+              {columns.length} {t("col_label")}
+            </span>
+          </div>
+
+          {/* Bag preset selector row */}
+          <div className="space-y-1">
+            <div className="flex items-center justify-between px-1">
+              <span className="text-[10.5px] font-bold" style={{ color: CN.secondary, fontFamily: CN.fontRounded }}>
+                {t("bag_preset_group_label")}
+              </span>
+              {readNumbersMode && (
+                <span className="inline-flex items-center gap-1 text-[10px] font-bold" style={{ color: CN.accent, fontFamily: CN.fontRounded }}>
+                  <IcoVolumeOn className="w-3 h-3" />
+                  {t("read_nums_on_hint")}
+                </span>
+              )}
+            </div>
+            <div className="inline-flex items-center gap-1 p-1 rounded-full overflow-x-auto max-w-full hide-scrollbar" style={{ background: CN.canvas }}>
+              {allBagPresets.map(w => {
+                const active = pendingBagWeight === w;
+                return (
+                  <button
+                    key={w}
+                    type="button"
+                    onClick={() => setPendingBagWeight(prev => prev === w ? null : w)}
+                    className="h-[22px] min-w-[26px] px-2 rounded-full text-[11px] font-extrabold tabular-nums transition-transform active:scale-95 cursor-pointer"
+                    style={{
+                      background: active ? CN.accent : CN.surface,
+                      color: active ? "#FFFFFF" : CN.ink,
+                      fontFamily: CN.fontRounded,
+                    }}
+                  >
+                    {formatBagCount(w)}
+                  </button>
+                );
+              })}
+              <button
+                type="button"
+                onClick={() => { setNewBagDraft(""); setBagPresetError(null); setShowAddBagDialog(true); }}
+                className="w-[22px] h-[22px] rounded-full flex items-center justify-center active:scale-95 cursor-pointer shrink-0"
+                style={{ background: CN.surface, color: CN.ink }}
+              >
+                <Plus className="w-3 h-3" strokeWidth={2.5} />
+              </button>
+            </div>
+          </div>
+
           {/* Column grid — matched to main Sô̆ mrô Kg pĕ table */}
           <div className="overflow-x-auto hide-scrollbar">
             <div className="flex gap-2 min-w-max items-stretch">
-              {columns.map((col, cIdx) => (
-                <div key={cIdx} className="w-[92px] shrink-0 rounded-[20px] p-2 flex flex-col" style={{ background: CN.canvas }}>
+              {columns.map((col, cIdx) => {
+                const baseColBags = computedColBags[cIdx] ?? 0;
+                const hasPendingInCol = pendingTarget?.col === cIdx && pendingBagWeight !== null;
+                const displayBagCount = hasPendingInCol && pendingBagWeight !== null
+                  ? Math.round((baseColBags + pendingBagWeight) * 100) / 100
+                  : baseColBags;
+                const isReadingCol = readingScope === cIdx;
+                const isColHeadSpeaking = speakingCellKey === `col-head-${cIdx}`;
+                const isColSumSpeaking = speakingCellKey === `col-sum-${cIdx}`;
+                return (
+                <div key={cIdx} className="w-[96px] shrink-0 rounded-[20px] p-1.5 flex flex-col" style={{ background: CN.canvas }}>
                   <div
-                    className="text-center font-extrabold text-[11px] leading-tight mb-1.5 px-1.5 py-1.5 rounded-[12px] whitespace-nowrap"
-                    style={{ background: CN.well, color: CN.ink, fontFamily: CN.fontRounded }}
+                    className="flex items-center gap-1 mb-1.5 pl-2 pr-1 h-7 rounded-[10px]"
+                    style={{
+                      background: isColHeadSpeaking ? CN.accent : displayBagCount > 0 ? CN.accentSoft : CN.well,
+                      color: isColHeadSpeaking ? "#FFFFFF" : displayBagCount > 0 ? CN.accent : CN.secondary,
+                      boxShadow: hasPendingInCol ? `inset 0 0 0 1.5px ${CN.accent}` : "none",
+                    }}
                   >
-                    {t("col_label")} {cIdx + 1}
+                    <span className="flex-1 text-[11px] font-extrabold tabular-nums truncate" style={{ fontFamily: CN.fontRounded }}>
+                      {formatBagCount(displayBagCount)} {t("bao_unit")}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => handleToggleReadColumn(cIdx)}
+                      className="w-5 h-5 rounded-[7px] flex items-center justify-center shrink-0 cursor-pointer"
+                      style={{
+                        background: isReadingCol ? "#FFFFFF" : isColHeadSpeaking ? "rgba(255,255,255,0.22)" : "rgba(0,0,0,0.06)",
+                        color: isReadingCol ? CN.accent : isColHeadSpeaking ? "#FFFFFF" : displayBagCount > 0 ? CN.accent : CN.secondary,
+                      }}
+                    >
+                      {isReadingCol ? <Square className="w-2.5 h-2.5 fill-current" /> : <Volume2 className="w-3 h-3" />}
+                    </button>
                   </div>
                   <div className="space-y-1">
-                    {col.map((val, rIdx) => (
+                    {col.map((val, rIdx) => {
+                      const cellKey = `${cIdx}-${rIdx}`;
+                      const cellWeight = normalizeBagValue(colCellBags[cIdx]?.[rIdx]) || 1;
+                      const isPendingCell = hasPendingInCol && pendingTarget?.row === rIdx;
+                      const isSpeakingThis = speakingCellKey === cellKey;
+                      const badgeWeight = val > 0 && cellWeight !== 1 ? cellWeight : isPendingCell && pendingBagWeight !== null ? pendingBagWeight : null;
+                      return (
+                      <div key={`s-${cIdx}-${rIdx}`} className="relative">
                       <input
-                        key={`s-${cIdx}-${rIdx}`}
                         type="text"
                         inputMode="decimal"
                         enterKeyHint="next"
@@ -570,8 +949,10 @@ function SecondaryJobDialog({
                         onChange={(e) => {
                           const raw = e.target.value;
                           const digits = stripNonDigits(raw);
-                          updateCell(cIdx, rIdx, digits ? Number(digits) : 0);
+                          const nextNum = digits ? Number(digits) : 0;
+                          updateCell(cIdx, rIdx, nextNum);
                           if (hasCellSeparator(raw)) {
+                            flushPendingSpeak(cellKey);
                             focusNextCell({
                               colAttr: "data-sec-entry-col",
                               rowAttr: "data-sec-entry-row",
@@ -581,11 +962,14 @@ function SecondaryJobDialog({
                               colCount: columns.length,
                               onAddColumn: addColumn,
                             });
+                          } else if (readNumbersModeRef.current) {
+                            scheduleSpeakOnInput(cIdx, rIdx, nextNum);
                           }
                         }}
                         onKeyDown={(e) => {
                           if (isCellAdvanceKey(e.key)) {
                             e.preventDefault();
+                            flushPendingSpeak(cellKey);
                             focusNextCell({
                               colAttr: "data-sec-entry-col",
                               rowAttr: "data-sec-entry-row",
@@ -599,6 +983,7 @@ function SecondaryJobDialog({
                           }
                           if (isCellPrevKey(e.key)) {
                             e.preventDefault();
+                            flushPendingSpeak(cellKey);
                             focusPrevCell({
                               colAttr: "data-sec-entry-col",
                               rowAttr: "data-sec-entry-row",
@@ -612,19 +997,55 @@ function SecondaryJobDialog({
                           if (e.key.length === 1 && !/[0-9]/.test(e.key)) e.preventDefault();
                         }}
                         className="w-full h-9 text-center text-[15px] font-bold tabular-nums rounded-[11px] outline-none transition-all"
-                        style={{ background: CN.surface, color: CN.ink, fontFamily: CN.fontRounded }}
-                        onFocus={e => { e.target.style.boxShadow = `0 0 0 2px ${CN.ink}`; }}
-                        onBlur={e => { e.target.style.boxShadow = "none"; }}
+                        style={{
+                          background: isSpeakingThis ? CN.accentSoft : CN.surface,
+                          color: isSpeakingThis ? CN.accent : CN.ink,
+                          fontFamily: CN.fontRounded,
+                          boxShadow: isSpeakingThis ? `0 0 0 2px ${CN.accent}` : isPendingCell ? `0 0 0 1.5px ${CN.accent}` : "none",
+                        }}
+                        onFocus={e => {
+                          flushPendingSpeak();
+                          setFocusedCell({ col: cIdx, row: rIdx });
+                          e.target.style.boxShadow = `0 0 0 2px ${isPendingCell || isSpeakingThis ? CN.accent : CN.ink}`;
+                        }}
+                        onBlur={e => {
+                          flushPendingSpeak(cellKey);
+                          e.target.style.boxShadow = isSpeakingThis ? `0 0 0 2px ${CN.accent}` : isPendingCell ? `0 0 0 1.5px ${CN.accent}` : "none";
+                        }}
                         placeholder="—"
                       />
-                    ))}
+                      {badgeWeight !== null && (
+                        <span
+                          className="pointer-events-none absolute top-0.5 right-1 px-1 rounded-full text-[8px] font-black leading-tight tabular-nums"
+                          style={{
+                            background: isPendingCell ? CN.accent : CN.accentSoft,
+                            color: isPendingCell ? "#FFFFFF" : CN.accent,
+                            fontFamily: CN.fontRounded,
+                          }}
+                        >
+                          {formatBagCount(badgeWeight)}
+                        </span>
+                      )}
+                      </div>
+                      );
+                    })}
                   </div>
-                  <div className="mt-1.5 pt-1.5 text-center text-[12px] font-extrabold tabular-nums" style={{ borderTop: `1px solid ${CN.hairline}`, color: CN.ink, fontFamily: CN.fontRounded }}>
+                  <div
+                    className="mt-1.5 pt-1.5 py-0.5 rounded-[8px] text-center text-[12px] font-extrabold tabular-nums"
+                    style={{
+                      borderTop: `1px solid ${CN.hairline}`,
+                      background: isColSumSpeaking ? CN.accentSoft : "transparent",
+                      color: isColSumSpeaking ? CN.accent : CN.ink,
+                      boxShadow: isColSumSpeaking ? `inset 0 0 0 1.5px ${CN.accent}` : "none",
+                      fontFamily: CN.fontRounded,
+                    }}
+                  >
                     {col.reduce((s, v) => s + (v || 0), 0)}{" "}
-                    <span className="text-[10px] font-semibold" style={{ color: CN.secondary }}>kg</span>
+                    <span className="text-[10px] font-semibold" style={{ color: isColSumSpeaking ? CN.accent : CN.secondary }}>kg</span>
                   </div>
                 </div>
-              ))}
+                );
+              })}
               <button
                 type="button"
                 onClick={addColumn}
@@ -641,21 +1062,52 @@ function SecondaryJobDialog({
             </div>
           </div>
 
-          {/* Total + income Ink card */}
-          <div className="px-4 py-3.5 rounded-[24px] flex items-center justify-between gap-3" style={{ background: CN.cardInkBg, color: CN.cardInkFg }}>
+          {/* Total + income Ink card + speaker button */}
+          <div
+            className="px-4 py-3 rounded-[24px] flex items-center justify-between gap-3"
+            style={{
+              background: CN.cardInkBg,
+              color: CN.cardInkFg,
+              boxShadow: speakingCellKey === "grand-total" ? `0 0 0 2.5px ${CN.accent}` : "none",
+            }}
+          >
             <div className="min-w-0">
-              <p className="text-[12px] font-semibold" style={{ color: CN.cardInkMuted, fontFamily: CN.fontBody }}>
-                {t("secondary_job_total")}
-              </p>
+              <div className="flex items-center gap-1.5 flex-wrap">
+                <p className="text-[12px] font-semibold" style={{ color: CN.cardInkMuted, fontFamily: CN.fontBody }}>
+                  {t("secondary_job_total")}
+                </p>
+                {totalBags > 0 && (
+                  <span
+                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10.5px] font-extrabold tabular-nums"
+                    style={{ background: "rgba(255,255,255,0.12)", color: CN.cardInkFg, fontFamily: CN.fontRounded }}
+                  >
+                    <span className="w-1.5 h-1.5 rounded-full" style={{ background: CN.accent }} />
+                    {formatBagCount(totalBags)} {t("bao_unit")}
+                  </span>
+                )}
+              </div>
               {price !== null && totalKg > 0 && (
                 <p className="text-[13px] font-bold tabular-nums mt-0.5" style={{ color: CN.accent, fontFamily: CN.fontRounded }}>
                   = {income.toLocaleString("vi-VN")} đ
                 </p>
               )}
             </div>
-            <p className="text-[26px] font-extrabold tabular-nums leading-none shrink-0" style={{ fontFamily: CN.fontRounded }}>
-              {totalKg} <span className="text-[14px] font-bold" style={{ color: CN.cardInkMuted }}>kg</span>
-            </p>
+            <div className="flex items-center gap-2.5 shrink-0">
+              <p className="text-[24px] font-extrabold tabular-nums leading-none" style={{ fontFamily: CN.fontRounded }}>
+                {totalKg} <span className="text-[13px] font-bold" style={{ color: CN.cardInkMuted }}>kg</span>
+              </p>
+              <button
+                type="button"
+                onClick={handleSpeakTotal}
+                className="w-9 h-9 rounded-full flex items-center justify-center active:scale-95 transition-transform cursor-pointer"
+                style={{
+                  background: speakingCellKey === "grand-total" ? CN.accent : totalKg > 0 ? "rgba(255,255,255,0.14)" : "rgba(255,255,255,0.06)",
+                  color: speakingCellKey === "grand-total" ? "#FFFFFF" : totalKg > 0 ? CN.cardInkFg : "rgba(255,255,255,0.45)",
+                }}
+              >
+                {speakingCellKey === "grand-total" ? <Square className="w-3 h-3 fill-current" /> : <IcoVolumeOn className="w-4 h-4" />}
+              </button>
+            </div>
           </div>
         </div>
 
@@ -679,7 +1131,59 @@ function SecondaryJobDialog({
               onClose={() => setShowPriceDialog(false)} t={t} jobType={selJobType ?? "custom"} />
           )}
         </AnimatePresence>
+
+        {/* Nested Add Bag Preset Dialog */}
+        <AnimatePresence>
+          {showAddBagDialog && (
+            <div className="fixed inset-0 flex items-center justify-center px-6" style={{ zIndex: 10002, background: "rgba(21,23,28,0.38)" }} onClick={() => setShowAddBagDialog(false)}>
+              <div className="w-full max-w-sm rounded-[30px] p-6 space-y-4" style={{ background: CN.surface, boxShadow: CN.dockShadow }} onClick={e => e.stopPropagation()}>
+                <div className="flex items-center justify-between">
+                  <h4 className="text-[18px] font-extrabold" style={{ color: CN.ink, fontFamily: CN.fontRounded }}>{t("custom_bag_dialog_title")}</h4>
+                  <button type="button" onClick={() => setShowAddBagDialog(false)} className="w-8 h-8 rounded-full flex items-center justify-center cursor-pointer" style={{ background: CN.well, color: CN.ink }}>
+                    <IcoClose className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+                <div>
+                  <input
+                    type="text"
+                    inputMode="decimal"
+                    value={newBagDraft}
+                    onChange={e => { setNewBagDraft(e.target.value); if (bagPresetError) setBagPresetError(null); }}
+                    onKeyDown={e => { if (e.key === "Enter") handleAddBagPreset(); }}
+                    placeholder={t("custom_bag_example_hint")}
+                    className="w-full h-12 px-4 rounded-[16px] text-[16px] font-bold tabular-nums outline-none"
+                    style={{ background: CN.well, color: CN.ink, border: bagPresetError ? `1.5px solid ${CN.accent}` : "none", fontFamily: CN.fontRounded }}
+                  />
+                  {bagPresetError && <p className="mt-2 ml-1 text-[12px] font-semibold" style={{ color: CN.accent }}>{bagPresetError}</p>}
+                </div>
+                <div className="flex gap-2.5">
+                  <button type="button" onClick={() => setShowAddBagDialog(false)} className="flex-1 h-11 rounded-full text-[14px] font-bold cursor-pointer" style={{ background: CN.well, color: CN.ink, fontFamily: CN.fontRounded }}>{t("cancel_btn")}</button>
+                  <button type="button" onClick={handleAddBagPreset} className="flex-1 h-11 rounded-full text-[14px] font-bold text-white cursor-pointer" style={{ background: CN.accent, fontFamily: CN.fontRounded }}>{t("add_btn")}</button>
+                </div>
+                {customBagPresets.length > 0 && (
+                  <div className="pt-3 space-y-2" style={{ borderTop: `1px solid ${CN.hairline}` }}>
+                    <p className="text-[12px] font-bold" style={{ color: CN.secondary, fontFamily: CN.fontRounded }}>Mức đã thêm</p>
+                    <div className="flex flex-wrap gap-2">
+                      {customBagPresets.map(val => (
+                        <span key={val} className="h-8 pl-3 pr-1.5 rounded-full inline-flex items-center gap-1.5 text-[12px] font-extrabold" style={{ background: CN.well, color: CN.ink, fontFamily: CN.fontRounded }}>
+                          {formatBagCount(val)} {t("bao_unit")}
+                          <button type="button" onClick={() => handleRemoveBagPreset(val)} className="w-5 h-5 rounded-full flex items-center justify-center cursor-pointer" style={{ background: CN.accentSoft, color: CN.accent }}>
+                            <IcoXoa className="w-3 h-3" />
+                          </button>
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+        </AnimatePresence>
       </motion.div>
+
+      <AnimatePresence>
+        {validationMsg && <ValidationToast message={validationMsg} onDismiss={() => setValidationMsg(null)} />}
+      </AnimatePresence>
     </>,
     document.body
   );
@@ -954,7 +1458,7 @@ function HaiKhoanPage({ onToggleMode, haiMode }: { onToggleMode?: () => void; ha
     const cols = columnsRef.current;
     const nonEmptyCount = cols.filter(col => col.some(v => v > 0)).length;
     if (nonEmptyCount === 0) {
-      setValidationMsg("Chưa có số nào để đọc");
+      setValidationMsg(t("read_no_nums"));
       return;
     }
     const hasMultiple = nonEmptyCount > 1;

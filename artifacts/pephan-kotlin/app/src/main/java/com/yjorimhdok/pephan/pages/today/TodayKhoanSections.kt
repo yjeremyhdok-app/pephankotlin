@@ -484,11 +484,13 @@ fun TodayBagPresetsRow(
     onToggleWeight: (Double) -> Unit,
     onOpenAdd: () -> Unit,
     t: (String) -> String,
+    horizontalPadding: Dp = 14.dp,
+    bottomPadding: Dp = 10.dp,
 ) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(start = 14.dp, end = 14.dp, bottom = 10.dp),
+            .padding(start = horizontalPadding, end = horizontalPadding, bottom = bottomPadding),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         Row(

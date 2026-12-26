@@ -699,6 +699,7 @@ internal object TranslationsEde {
         m["read_equals_word"] = "bằng"
         m["read_total_word"] = "Tổng"
         m["read_col_empty"] = "Gơ̆ng pruê̆ anei ka mâo mrô kơ răk"
+        m["read_no_nums"] = "Ka mâo mrô nei dih kơ răk"
         m["read_unsupported"] = "Kweƀ  ka mkŭng răk hŏng asăp"
         m["audio_settings_title"] = "Dăp dưm asăp răk"
         m["audio_speed_label"] = "Boh hmăr răk"

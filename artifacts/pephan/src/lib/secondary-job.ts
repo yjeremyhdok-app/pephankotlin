@@ -9,6 +9,7 @@ export type SecondaryJobData = {
   columns: number[][];
   price: number | null;
   name?: string;
+  colCellBags?: number[][];
 };
 
 export function getSecondaryJob(workerId: number, gardenOwnerId: number, date: string, mainJobType: string): SecondaryJobData | null {

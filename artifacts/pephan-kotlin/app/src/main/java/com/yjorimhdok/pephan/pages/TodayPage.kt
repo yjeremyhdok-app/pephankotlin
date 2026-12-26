@@ -385,7 +385,7 @@ private fun HaiKhoanPage(
         }
         val nonEmptyCount = columns.count { col -> col.any { it > 0.0 } }
         if (nonEmptyCount == 0) {
-            validationMsg = "Chưa có số nào để đọc"
+            validationMsg = t("read_no_nums")
             return
         }
         val hasMultiple = nonEmptyCount > 1
@@ -1906,6 +1906,10 @@ private fun HaiKhoanPage(
             workerId = workerId,
             gardenOwnerId = gardenOwnerId,
             date = selectedDate,
+            speechRate = todaySpeechRate,
+            voiceGender = todayVoiceGender,
+            customBagPresets = customBagPresets,
+            onCustomBagPresetsChange = { customBagPresets = it },
             onClose = { showSecondaryDialog = false },
             onSaved = {
                 if (jobType != null) {

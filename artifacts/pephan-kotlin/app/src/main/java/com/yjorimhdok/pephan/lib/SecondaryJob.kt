@@ -12,6 +12,7 @@ data class SecondaryJobData(
     val columns: List<List<Double>>,
     val price: Double?,
     val name: String? = null,
+    val colCellBags: List<List<Double>>? = null,
 )
 
 data class SecondaryJobEntry(
@@ -35,6 +36,17 @@ private fun parseSecondaryJob(raw: String): SecondaryJobData {
             row.optDouble(ri, 0.0).let { if (it.isFinite()) it else 0.0 }
         }
     }
+    val cellBagsArr = obj.optJSONArray("colCellBags")
+    val colCellBags = if (cellBagsArr != null) {
+        List(cellBagsArr.length()) { ci ->
+            val row = cellBagsArr.optJSONArray(ci) ?: JSONArray()
+            List(row.length()) { ri ->
+                row.optDouble(ri, 1.0).let { if (it.isFinite() && it > 0.0) it else 1.0 }
+            }
+        }
+    } else {
+        null
+    }
     val price = if (obj.has("price") && !obj.isNull("price")) {
         obj.optDouble("price", Double.NaN).takeIf { it.isFinite() }
     } else {
@@ -46,6 +58,7 @@ private fun parseSecondaryJob(raw: String): SecondaryJobData {
         columns = cols,
         price = price,
         name = name,
+        colCellBags = colCellBags,
     )
 }
 
@@ -57,6 +70,13 @@ private fun secondaryJobToJson(data: SecondaryJobData): String =
                 put(JSONArray().apply { col.forEach { put(it) } })
             }
         })
+        if (data.colCellBags != null) {
+            put("colCellBags", JSONArray().apply {
+                data.colCellBags.forEach { col ->
+                    put(JSONArray().apply { col.forEach { put(it) } })
+                }
+            })
+        }
         if (data.price != null) put("price", data.price) else put("price", JSONObject.NULL)
         if (data.name != null) put("name", data.name)
     }.toString()

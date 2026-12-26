@@ -699,6 +699,7 @@ internal object TranslationsVi {
         m["read_equals_word"] = "bằng"
         m["read_total_word"] = "Tổng"
         m["read_col_empty"] = "Cột này chưa có số để đọc"
+        m["read_no_nums"] = "Chưa có số nào để đọc"
         m["read_unsupported"] = "Trình duyệt chưa hỗ trợ đọc giọng nói"
         m["audio_settings_title"] = "Thiết lập âm thanh"
         m["audio_speed_label"] = "Tốc độ đọc"

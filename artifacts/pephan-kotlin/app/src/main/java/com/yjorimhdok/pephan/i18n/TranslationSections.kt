@@ -293,7 +293,7 @@ val TRANSLATION_SECTIONS: List<TranslationSection> = listOf(
             "reconcile_no_data", "reconcile_col", "reconcile_total", "reconcile_pick_owner",
             "reconcile_pick_worker", "reconcile_pick_hint", "read_nums_btn", "read_nums_on_hint",
             "read_day_btn", "read_stop_btn", "read_col_word", "read_equals_word", "read_total_word",
-            "read_unsupported", "audio_settings_title", "audio_speed_label", "audio_speed_slow",
+            "read_no_nums", "read_unsupported", "audio_settings_title", "audio_speed_label", "audio_speed_slow",
             "audio_speed_normal", "audio_speed_fast", "audio_speed_very_fast", "audio_test_btn",
             "audio_voice_title", "audio_voice_male", "audio_voice_female",
             "audio_test_phrase", "reconcile_qr_scan_btn", "reconcile_qr_code_btn",
