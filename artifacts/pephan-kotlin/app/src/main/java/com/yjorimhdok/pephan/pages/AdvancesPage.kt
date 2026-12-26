@@ -78,6 +78,7 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.zIndex
 import com.yjorimhdok.pephan.components.PinDialog
 import com.yjorimhdok.pephan.components.PinDialogFlow
+import com.yjorimhdok.pephan.components.ui.consumeAndDismissKeyboard
 import com.yjorimhdok.pephan.components.cornernook.PephanLogoMark
 import com.yjorimhdok.pephan.components.cornernook.PephanLogoVariant
 import com.yjorimhdok.pephan.theme.CNMotion
@@ -2412,10 +2413,7 @@ private fun AdvanceFormBottomSheet(
                         .heightIn(max = 680.dp)
                         .clip(RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp))
                         .background(CN.surface)
-                        .clickable(
-                            interactionSource = remember { MutableInteractionSource() },
-                            indication = null,
-                        ) {}
+                        .consumeAndDismissKeyboard()
                         .verticalScroll(rememberScrollState())
                         .imePadding()
                         .navigationBarsPadding()

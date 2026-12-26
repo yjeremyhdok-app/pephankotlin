@@ -978,41 +978,17 @@ fun AppSettingsPage(
                             fontFamily = CN.fontRounded,
                             color = CN.ink,
                         )
-                        Spacer(Modifier.height(2.dp))
-                        Text(
-                            text = t("design_style_sub"),
-                            fontSize = 12.5.sp,
-                            fontWeight = FontWeight.Medium,
-                            fontFamily = CN.fontBody,
-                            color = CN.secondary,
-                        )
                     }
 
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         val styleSpecs = listOf(
-                            Triple(
-                                AppDesignStyle.CornerNook,
-                                "Corner Nook",
-                                t("style_corner_nook_desc"),
-                            ),
-                            Triple(
-                                AppDesignStyle.RibbonRelief,
-                                "Ribbon Relief",
-                                t("style_ribbon_relief_desc"),
-                            ),
-                            Triple(
-                                AppDesignStyle.AirmailPerf,
-                                "Airmail Perf",
-                                t("style_airmail_perf_desc"),
-                            ),
-                            Triple(
-                                AppDesignStyle.IosGlass,
-                                "iOS Liquid Glass",
-                                t("style_ios_glass_desc"),
-                            ),
+                            AppDesignStyle.CornerNook to "Corner Nook",
+                            AppDesignStyle.RibbonRelief to "Ribbon Relief",
+                            AppDesignStyle.AirmailPerf to "Airmail Perf",
+                            AppDesignStyle.IosGlass to "iOS Liquid Glass",
                         )
 
-                        styleSpecs.forEach { (style, name, desc) ->
+                        styleSpecs.forEach { (style, name) ->
                             val active = themeState.designStyle == style
                             val rowShape = RoundedCornerShape(
                                 when (style) {
@@ -1063,15 +1039,6 @@ fun AppSettingsPage(
                                     fontWeight = FontWeight.ExtraBold,
                                     fontFamily = CN.fontRounded,
                                     color = CN.ink,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                                Text(
-                                    text = desc,
-                                    fontSize = 11.5.sp,
-                                    fontWeight = FontWeight.Medium,
-                                    fontFamily = CN.fontBody,
-                                    color = CN.secondary,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
                                 )

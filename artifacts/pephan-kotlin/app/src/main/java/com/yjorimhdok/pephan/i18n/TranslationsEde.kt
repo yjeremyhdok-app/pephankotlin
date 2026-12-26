@@ -1101,12 +1101,7 @@ internal object TranslationsEde {
         m["filter_apply"] = "Drap"
 
         // Design style picker
-        m["design_style_title"] = "Klei mlih mda rup"
-        m["design_style_sub"] = "Mlih mda, adiê êyul leh rup PEPHAN"
-        m["style_corner_nook_desc"] = "Mda êjai · Jŭ bŏ · Cam"
-        m["style_ribbon_relief_desc"] = "Êyul mngač · Mda hĭ · Dải cam"
-        m["style_airmail_perf_desc"] = "Êyul êa băng · Tem · Xanh lam"
-        m["style_ios_glass_desc"] = "Bŏ klơh · Kính mờ · Tui iOS"
+        m["design_style_title"] = "Adruôm"
     }
 
     val map: Map<String, String> = LinkedHashMap<String, String>().apply {

@@ -71,6 +71,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.yjorimhdok.pephan.components.icons.IconLich
 import com.yjorimhdok.pephan.components.icons.IconLichSu
+import com.yjorimhdok.pephan.components.ui.consumeAndDismissKeyboard
 import com.yjorimhdok.pephan.hooks.AppThemeMode
 import com.yjorimhdok.pephan.hooks.useT
 import com.yjorimhdok.pephan.hooks.useTheme
@@ -651,11 +652,7 @@ private fun ConfirmDeleteDialog(
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(28.dp))
                     .background(CN.surface)
-                    .clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = null,
-                        onClick = {},
-                    )
+                    .consumeAndDismissKeyboard()
                     .padding(20.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
@@ -870,11 +867,7 @@ fun DocScanHistoryDialog(
                     .heightIn(max = maxSheetH)
                     .clip(RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp))
                     .background(CN.surface)
-                    .clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = null,
-                        onClick = {},
-                    )
+                    .consumeAndDismissKeyboard()
                     .navigationBarsPadding()
                     .imePadding()
                     .padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 20.dp),
@@ -1924,11 +1917,7 @@ fun DocPersonPickerDialog(
                     .heightIn(max = maxDialogH)
                     .clip(RoundedCornerShape(28.dp))
                     .background(CN.surface)
-                    .clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = null,
-                        onClick = {},
-                    )
+                    .consumeAndDismissKeyboard()
                     .padding(18.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {

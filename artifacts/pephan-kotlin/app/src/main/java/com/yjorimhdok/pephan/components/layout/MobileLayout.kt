@@ -103,6 +103,7 @@ import com.yjorimhdok.pephan.components.rememberAvatarBitmap
 import com.yjorimhdok.pephan.components.ui.AirmailStripeBar
 import com.yjorimhdok.pephan.components.ui.BottomSheet
 import com.yjorimhdok.pephan.components.ui.PerforatedStampBadge
+import com.yjorimhdok.pephan.components.ui.consumeAndDismissKeyboard
 import com.yjorimhdok.pephan.components.ui.TourStepIds
 import com.yjorimhdok.pephan.components.ui.dashedStampBorder
 import com.yjorimhdok.pephan.components.ui.getSmartReminders
@@ -1383,11 +1384,7 @@ fun MobileLayout(
                         .fillMaxWidth()
                         .heightIn(max = maxMenuH)
                         .then(sheetBgMod)
-                        .clickable(
-                            interactionSource = remember { MutableInteractionSource() },
-                            indication = null,
-                            onClick = {},
-                        )
+                        .consumeAndDismissKeyboard()
                         .verticalScroll(rememberScrollState())
                         .navigationBarsPadding()
                         .padding(bottom = 24.dp),

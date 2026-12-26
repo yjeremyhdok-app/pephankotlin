@@ -77,6 +77,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import com.yjorimhdok.pephan.components.ui.consumeAndDismissKeyboard
 import com.yjorimhdok.pephan.hooks.AppThemeMode
 import com.yjorimhdok.pephan.hooks.useT
 import com.yjorimhdok.pephan.hooks.useTheme
@@ -577,11 +578,7 @@ fun ReconcileQrCodeModal(
                     .heightIn(max = 760.dp)
                     .clip(RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp))
                     .background(CN.surface)
-                    .clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = null,
-                        onClick = {},
-                    )
+                    .consumeAndDismissKeyboard()
                     .navigationBarsPadding()
                     .padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 36.dp),
             ) {
@@ -1400,11 +1397,7 @@ fun ReconcileQrScannerModal(
                     .heightIn(max = 760.dp)
                     .clip(RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp))
                     .background(CN.surface)
-                    .clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = null,
-                        onClick = {},
-                    )
+                    .consumeAndDismissKeyboard()
                     .navigationBarsPadding()
                     .padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 36.dp),
             ) {

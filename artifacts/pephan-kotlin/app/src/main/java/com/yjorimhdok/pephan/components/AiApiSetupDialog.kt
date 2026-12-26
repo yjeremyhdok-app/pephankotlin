@@ -55,6 +55,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.yjorimhdok.pephan.components.icons.IcoCaiDat
+import com.yjorimhdok.pephan.components.ui.consumeAndDismissKeyboard
 import com.yjorimhdok.pephan.components.icons.IcoClose
 import com.yjorimhdok.pephan.hooks.AppThemeMode
 import com.yjorimhdok.pephan.hooks.useT
@@ -196,11 +197,7 @@ fun AiApiSetupDialog(
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(28.dp))
                     .background(CN.surface)
-                    .clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = null,
-                        onClick = {},
-                    )
+                    .consumeAndDismissKeyboard()
                     .padding(20.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {

@@ -75,6 +75,12 @@ fun BottomSheet(
         else -> Color(0x6115171C)
     }
 
+    val dismissKeyboard = rememberDismissKeyboard()
+    val handleClose: () -> Unit = {
+        dismissKeyboard()
+        onClose()
+    }
+
     Box(modifier = Modifier.fillMaxSize()) {
         AnimatedVisibility(
             visible = open,
@@ -89,7 +95,7 @@ fun BottomSheet(
                     .clickable(
                         indication = null,
                         interactionSource = remember { MutableInteractionSource() },
-                        onClick = onClose,
+                        onClick = handleClose,
                     ),
             )
         }

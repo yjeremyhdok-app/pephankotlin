@@ -85,6 +85,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.yjorimhdok.pephan.components.icons.IcoDocScan
+import com.yjorimhdok.pephan.components.ui.consumeAndDismissKeyboard
 import com.yjorimhdok.pephan.components.icons.IcoQrGenerate
 import com.yjorimhdok.pephan.components.icons.IcoQrScan
 import com.yjorimhdok.pephan.components.ui.CornerNookDatePicker
@@ -1242,11 +1243,7 @@ fun QrDataSyncModal(
                         .heightIn(max = maxSheetH)
                         .clip(sheetShape)
                         .background(CN.surface)
-                        .clickable(
-                            interactionSource = remember { MutableInteractionSource() },
-                            indication = null,
-                            onClick = {},
-                        )
+                        .consumeAndDismissKeyboard()
                         .navigationBarsPadding()
                         .padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 20.dp),
                 ) {

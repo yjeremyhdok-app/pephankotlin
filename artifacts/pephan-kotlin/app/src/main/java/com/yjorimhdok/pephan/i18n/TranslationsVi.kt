@@ -1102,11 +1102,6 @@ internal object TranslationsVi {
 
         // Design style picker
         m["design_style_title"] = "Phong cách giao diện"
-        m["design_style_sub"] = "Đổi màu sắc, nền trời và biểu tượng PEPHAN"
-        m["style_corner_nook_desc"] = "Xám dịu · Đen trắng · Cam"
-        m["style_ribbon_relief_desc"] = "Nền trời sáng · Xanh thông · Dải cam"
-        m["style_airmail_perf_desc"] = "Xanh băng · Tem bưu chính · Xanh lam"
-        m["style_ios_glass_desc"] = "Trắng tinh khiết · Kính mờ · Chuẩn iOS"
     }
 
     val map: Map<String, String> = LinkedHashMap<String, String>().apply {

@@ -92,6 +92,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.yjorimhdok.pephan.components.GardenSwitchFabInlineButton
+import com.yjorimhdok.pephan.components.ui.consumeAndDismissKeyboard
 import com.yjorimhdok.pephan.components.PinDialog
 import com.yjorimhdok.pephan.components.PinDialogFlow
 import com.yjorimhdok.pephan.components.SwitchFabInlineButton
@@ -440,11 +441,7 @@ private fun BottomSheetFrame(
                     .widthIn(max = 448.dp)
                     .clip(RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp))
                     .background(CN.surface)
-                    .clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = null,
-                        onClick = {},
-                    )
+                    .consumeAndDismissKeyboard()
                     .padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = bottomPadding),
             ) {
                 Box(

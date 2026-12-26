@@ -50,6 +50,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.yjorimhdok.pephan.components.OwnerAvatarIcon
+import com.yjorimhdok.pephan.components.ui.consumeAndDismissKeyboard
 import com.yjorimhdok.pephan.components.WorkerAvatarIcon
 import com.yjorimhdok.pephan.components.icons.IcoDollar
 import com.yjorimhdok.pephan.components.icons.IcoPrint
@@ -102,7 +103,7 @@ internal fun TotalsLcRankingSheet(
                     .heightIn(max = 680.dp)
                     .clip(RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp))
                     .background(CN.surface)
-                    .clickable(remember { MutableInteractionSource() }, null, onClick = {})
+                    .consumeAndDismissKeyboard()
                     .navigationBarsPadding()
                     .padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 40.dp),
             ) {
@@ -334,7 +335,7 @@ internal fun TotalsLcDayDeductSheet(
                     .heightIn(max = 680.dp)
                     .clip(RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp))
                     .background(CN.surface)
-                    .clickable(remember { MutableInteractionSource() }, null, onClick = {})
+                    .consumeAndDismissKeyboard()
                     .navigationBarsPadding()
                     .padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 36.dp),
             ) {
@@ -607,7 +608,7 @@ internal fun TotalsLcCustomAmountDialog(
                     .padding(horizontal = 20.dp)
                     .clip(RoundedCornerShape(30.dp))
                     .background(CN.surface)
-                    .clickable(remember { MutableInteractionSource() }, null, onClick = {})
+                    .consumeAndDismissKeyboard()
                     .padding(20.dp),
             ) {
                 // Header
@@ -872,7 +873,7 @@ internal fun TotalsLcHistorySheet(
                     .heightIn(max = 680.dp)
                     .clip(RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp))
                     .background(CN.surface)
-                    .clickable(remember { MutableInteractionSource() }, null, onClick = {})
+                    .consumeAndDismissKeyboard()
                     .navigationBarsPadding()
                     .padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 36.dp),
             ) {
@@ -995,7 +996,7 @@ internal fun TotalsLcPrintSheet(
                     .heightIn(max = 720.dp)
                     .clip(RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp))
                     .background(CN.surface)
-                    .clickable(remember { MutableInteractionSource() }, null, onClick = {})
+                    .consumeAndDismissKeyboard()
                     .navigationBarsPadding()
                     .padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 36.dp),
             ) {

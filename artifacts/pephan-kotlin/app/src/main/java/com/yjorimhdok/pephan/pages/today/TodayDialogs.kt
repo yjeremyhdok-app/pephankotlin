@@ -75,6 +75,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.yjorimhdok.pephan.components.cornernook.PephanLogoMark
+import com.yjorimhdok.pephan.components.ui.consumeAndDismissKeyboard
 import com.yjorimhdok.pephan.components.cornernook.PephanLogoVariant
 import com.yjorimhdok.pephan.components.icons.IcoBox
 import com.yjorimhdok.pephan.components.icons.IcoCaPheLogo
@@ -196,11 +197,7 @@ fun TodayPriceDialog(
                     .shadow(CN.dockShadowElevation, RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp))
                     .clip(RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp))
                     .background(CN.surface)
-                    .clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = null,
-                        onClick = {},
-                    )
+                    .consumeAndDismissKeyboard()
                     .navigationBarsPadding()
                     .padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 24.dp),
             ) {
@@ -524,11 +521,7 @@ fun TodaySecondaryJobDialog(
                     .shadow(CN.dockShadowElevation, RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp))
                     .clip(RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp))
                     .background(CN.surface)
-                    .clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = null,
-                        onClick = {},
-                    ),
+                    .consumeAndDismissKeyboard(),
             ) {
                 Box(
                     modifier = Modifier
@@ -1001,11 +994,7 @@ fun TodayJobSwitcherDialog(
                     .shadow(CN.dockShadowElevation, RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp))
                     .clip(RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp))
                     .background(CN.surface)
-                    .clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = null,
-                        onClick = {},
-                    )
+                    .consumeAndDismissKeyboard()
                     .navigationBarsPadding()
                     .padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 32.dp),
             ) {
@@ -1130,11 +1119,7 @@ fun TodayCalcTypeDialog(
                     .shadow(CN.dockShadowElevation, RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp))
                     .clip(RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp))
                     .background(CN.surface)
-                    .clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = null,
-                        onClick = {},
-                    )
+                    .consumeAndDismissKeyboard()
                     .navigationBarsPadding()
                     .padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 40.dp),
             ) {
@@ -1261,11 +1246,7 @@ fun TodayConfirmCenterDialog(
                     .shadow(CN.dockShadowElevation, RoundedCornerShape(30.dp))
                     .clip(RoundedCornerShape(30.dp))
                     .background(CN.surface)
-                    .clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = null,
-                        onClick = {},
-                    )
+                    .consumeAndDismissKeyboard()
                     .padding(24.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
@@ -1367,11 +1348,7 @@ fun TodayDupWarnDialog(
                     .shadow(CN.dockShadowElevation, RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp))
                     .clip(RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp))
                     .background(CN.surface)
-                    .clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = null,
-                        onClick = {},
-                    )
+                    .consumeAndDismissKeyboard()
                     .navigationBarsPadding()
                     .padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 40.dp),
             ) {
@@ -1502,11 +1479,7 @@ fun TodayAddBagPresetDialog(
                     .shadow(CN.dockShadowElevation, RoundedCornerShape(30.dp))
                     .clip(RoundedCornerShape(30.dp))
                     .background(CN.surface)
-                    .clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = null,
-                        onClick = {},
-                    )
+                    .consumeAndDismissKeyboard()
                     .padding(24.dp),
             ) {
                 Row(

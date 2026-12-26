@@ -54,6 +54,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.yjorimhdok.pephan.components.icons.IcoBox
+import com.yjorimhdok.pephan.components.ui.consumeAndDismissKeyboard
 import com.yjorimhdok.pephan.components.icons.IcoCheck
 import com.yjorimhdok.pephan.components.icons.IcoDockClock
 import com.yjorimhdok.pephan.components.icons.IcoDollar
@@ -123,11 +124,7 @@ internal fun TotalsHkHistorySheet(
                         .heightIn(max = 680.dp)
                         .clip(RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp))
                         .background(CN.surface)
-                        .clickable(
-                            interactionSource = remember { MutableInteractionSource() },
-                            indication = null,
-                            onClick = {},
-                        )
+                        .consumeAndDismissKeyboard()
                         .navigationBarsPadding()
                         .padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 36.dp),
                 ) {
@@ -368,11 +365,7 @@ internal fun TotalsHkRankingSheet(
                         .heightIn(max = 680.dp)
                         .clip(RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp))
                         .background(CN.surface)
-                        .clickable(
-                            interactionSource = remember { MutableInteractionSource() },
-                            indication = null,
-                            onClick = {},
-                        )
+                        .consumeAndDismissKeyboard()
                         .navigationBarsPadding()
                         .padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 40.dp),
                 ) {
@@ -759,11 +752,7 @@ internal fun TotalsHkDayDeductSheet(
                         .heightIn(max = 700.dp)
                         .clip(RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp))
                         .background(CN.surface)
-                        .clickable(
-                            interactionSource = remember { MutableInteractionSource() },
-                            indication = null,
-                            onClick = {},
-                        )
+                        .consumeAndDismissKeyboard()
                         .navigationBarsPadding()
                         .padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 36.dp),
                 ) {
@@ -1291,11 +1280,7 @@ internal fun TotalsHkCustomAmountDialog(
                     .shadow(24.dp, RoundedCornerShape(24.dp))
                     .clip(RoundedCornerShape(24.dp))
                     .background(Color.White)
-                    .clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = null,
-                        onClick = {},
-                    )
+                    .consumeAndDismissKeyboard()
                     .padding(24.dp),
             ) {
                 Row(
@@ -1538,11 +1523,7 @@ internal fun TotalsHkPrintSheet(
                         .heightIn(max = 760.dp)
                         .clip(RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp))
                         .background(CN.surface)
-                        .clickable(
-                            interactionSource = remember { MutableInteractionSource() },
-                            indication = null,
-                            onClick = {},
-                        )
+                        .consumeAndDismissKeyboard()
                         .navigationBarsPadding()
                         .padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 36.dp),
                 ) {

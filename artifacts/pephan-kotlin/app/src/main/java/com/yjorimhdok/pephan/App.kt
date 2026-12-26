@@ -46,6 +46,7 @@ import com.yjorimhdok.pephan.components.rememberDocImagePicker
 import com.yjorimhdok.pephan.components.rememberQrImagePicker
 import com.yjorimhdok.pephan.components.layout.MobileLayout
 import com.yjorimhdok.pephan.components.ui.AuroraBackground
+import com.yjorimhdok.pephan.components.ui.dismissKeyboardOnTap
 import com.yjorimhdok.pephan.components.ui.useDynamicIsland
 import com.yjorimhdok.pephan.hooks.useAppState
 import com.yjorimhdok.pephan.hooks.useLamCong
@@ -109,7 +110,7 @@ fun PephanApp(
 ) {
     var splashDone by remember { mutableStateOf(false) }
 
-    Box(modifier = Modifier.fillMaxSize()) {
+    Box(modifier = Modifier.fillMaxSize().dismissKeyboardOnTap()) {
         AppProviders(
             prefs = prefs,
             db = db,
