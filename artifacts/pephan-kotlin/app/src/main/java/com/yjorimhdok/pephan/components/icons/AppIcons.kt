@@ -174,10 +174,11 @@ fun IcoBaoMat(size: Dp = 24.dp, tint: Color = LocalContentColor.current, modifie
         }
         AppDesignStyle.RibbonRelief, AppDesignStyle.AirmailPerf, AppDesignStyle.IosGlass -> {
             val w = if (style == AppDesignStyle.AirmailPerf) 1.8f else 1.9f
+            val checkColor = if (style == AppDesignStyle.RibbonRelief) CN.spark else tint
             Svg24Canvas(size = size, modifier = modifier) {
                 drawPath(shield, tint.copy(alpha = tint.alpha * if (style == AppDesignStyle.IosGlass) 0.16f else 0.10f))
                 strokeRounded(shield, tint, w)
-                strokeRounded(check, if (style == AppDesignStyle.RibbonRelief) CN.spark else tint, w + 0.15f)
+                strokeRounded(check, checkColor, w + 0.15f)
             }
         }
     }
@@ -299,11 +300,12 @@ fun IcoCongViec(size: Dp = 24.dp, tint: Color = LocalContentColor.current, modif
         AppDesignStyle.RibbonRelief, AppDesignStyle.AirmailPerf, AppDesignStyle.IosGlass -> {
             val w = if (style == AppDesignStyle.AirmailPerf) 1.8f else 1.9f
             val r = if (style == AppDesignStyle.AirmailPerf) 2.2f else 3.4f
+            val claspColor = if (style == AppDesignStyle.RibbonRelief) CN.spark else tint
             Svg24Canvas(size = size, modifier = modifier) {
                 strokeRounded(handle, tint, w)
                 drawDuotoneRoundRect(3.2f, 7.5f, 17.6f, 12.6f, r, tint, if (style == AppDesignStyle.IosGlass) 0.16f else 0.10f, w)
                 drawLine(tint, Offset(3.2f, 12.4f), Offset(20.8f, 12.4f), w * 0.85f)
-                drawRoundRect(CN.spark.takeIf { style == AppDesignStyle.RibbonRelief } ?: tint, Offset(10.4f, 11.2f), Size(3.2f, 2.4f), CornerRadius(0.8f, 0.8f))
+                drawRoundRect(claspColor, Offset(10.4f, 11.2f), Size(3.2f, 2.4f), CornerRadius(0.8f, 0.8f))
             }
         }
     }
@@ -356,8 +358,9 @@ fun IcoMatTroi(size: Dp = 24.dp, tint: Color = LocalContentColor.current, modifi
             }
         }
         AppDesignStyle.RibbonRelief -> {
+            val ribbonLow = CN.ribbonLow
             Svg24Canvas(size = size, modifier = modifier) {
-                drawCircle(CN.ribbonLow.copy(alpha = 0.25f), 5.0f, Offset(12f, 12f))
+                drawCircle(ribbonLow.copy(alpha = 0.25f), 5.0f, Offset(12f, 12f))
                 drawCircle(tint, 4.2f, Offset(12f, 12f), style = Stroke(2.2f))
                 strokeRounded(rays, tint, 2.2f)
                 drawCircle(spark, 1.3f, Offset(12f, 12f))
@@ -388,16 +391,18 @@ fun IcoMatTrang(size: Dp = 24.dp, tint: Color = LocalContentColor.current, modif
             Svg24Canvas(size = size, modifier = modifier) { drawPath(moon, tint) }
         }
         AppDesignStyle.RibbonRelief -> {
+            val starColor = CN.ribbonLow
             Svg24Canvas(size = size, modifier = modifier) {
                 strokeRounded(moon, tint, 2.15f)
-                drawCircle(CN.ribbonLow, 1.5f, Offset(17.5f, 6.2f))
+                drawCircle(starColor, 1.5f, Offset(17.5f, 6.2f))
             }
         }
         AppDesignStyle.AirmailPerf -> {
+            val starColor = CN.spark
             Svg24Canvas(size = size, modifier = modifier) {
                 drawPath(moon, tint.copy(alpha = tint.alpha * 0.12f))
                 strokeRounded(moon, tint, 1.8f)
-                drawCircle(CN.spark, 1.25f, Offset(17.6f, 6.4f))
+                drawCircle(starColor, 1.25f, Offset(17.6f, 6.4f))
             }
         }
         AppDesignStyle.IosGlass -> {
@@ -1123,14 +1128,16 @@ fun IcoSliders(size: Dp = 24.dp, tint: Color = LocalContentColor.current, modifi
         }
         AppDesignStyle.RibbonRelief, AppDesignStyle.AirmailPerf, AppDesignStyle.IosGlass -> {
             val w = if (style == AppDesignStyle.AirmailPerf) 1.75f else 1.85f
+            val knobBg = CN.surface
+            val midKnobColor = if (style == AppDesignStyle.IosGlass) tint else spark
             Svg24Canvas(size = size, modifier = modifier) {
                 drawLine(tint, Offset(3.5f, 7.2f), Offset(20.5f, 7.2f), w, StrokeCap.Round)
                 drawLine(tint, Offset(3.5f, 12f), Offset(20.5f, 12f), w, StrokeCap.Round)
                 drawLine(tint, Offset(3.5f, 16.8f), Offset(20.5f, 16.8f), w, StrokeCap.Round)
-                drawCircle(CN.surface, 2.9f, Offset(8.4f, 7.2f))
+                drawCircle(knobBg, 2.9f, Offset(8.4f, 7.2f))
                 drawCircle(tint, 2.35f, Offset(8.4f, 7.2f), style = Stroke(w))
-                drawCircle(if (style == AppDesignStyle.IosGlass) tint else spark, 2.35f, Offset(15.6f, 12f))
-                drawCircle(CN.surface, 2.9f, Offset(9.8f, 16.8f))
+                drawCircle(midKnobColor, 2.35f, Offset(15.6f, 12f))
+                drawCircle(knobBg, 2.9f, Offset(9.8f, 16.8f))
                 drawCircle(tint, 2.35f, Offset(9.8f, 16.8f), style = Stroke(w))
             }
         }

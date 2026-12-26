@@ -137,6 +137,7 @@ fun Modifier.themeSurface(
         }
         AppDesignStyle.RibbonRelief -> {
             val sh = if (elevation > 0.dp) elevation else 8.dp
+            val topLipColor = CN.glassSheen
             this
                 .shadow(sh, shape, ambientColor = CN.dockShadow, spotColor = CN.dockShadow)
                 .clip(shape)
@@ -145,7 +146,7 @@ fun Modifier.themeSurface(
                 .drawBehind {
                     // Subtle sunlit top inner lip
                     drawLine(
-                        color = CN.glassSheen,
+                        color = topLipColor,
                         start = Offset(20f, 1.5f),
                         end = Offset(size.width - 20f, 1.5f),
                         strokeWidth = 2f,
