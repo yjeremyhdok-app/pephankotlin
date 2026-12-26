@@ -384,14 +384,14 @@ internal object TranslationsVi {
         m["manage_gardens_lc"] = "Quản lý Chủ Làm"
         m["worker_placeholder"] = "Tên tốp hái/người làm mới..."
         m["worker_placeholder_lc"] = "Tên người làm mới..."
-        m["garden_placeholder"] = "Tên chủ vườn/người làm mới..."
+        m["garden_placeholder"] = "Tên chủ vườn/chủ làm mới..."
         m["garden_placeholder_lc"] = "Tên chủ làm mới..."
         m["no_workers_yet"] = "Chưa có tốp hái/người làm."
         m["no_gardens_yet"] = "Chưa có chủ vườn/chủ làm."
         m["confirm_del_worker"] = "Xoá tốp hái/người làm này? Toàn bộ dữ liệu của họ sẽ bị xoá."
         m["confirm_del_garden"] = "Xoá chủ vườn/chủ làm này? Toàn bộ dữ liệu liên quan sẽ bị xoá."
-        m["del_worker_title"] = "Xoá người làm/chủ làm?"
-        m["del_garden_title"] = "Xoá chủ vườn/chủ làm?"
+        m["del_worker_title"] = "Xoá người làm/tốp hái làm này?"
+        m["del_garden_title"] = "Xoá chủ vườn/chủ làm này?"
 
         // App Settings
         m["app_settings_title"] = "Cài đặt"
