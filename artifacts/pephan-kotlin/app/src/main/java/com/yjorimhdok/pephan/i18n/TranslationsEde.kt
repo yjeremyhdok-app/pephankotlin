@@ -401,7 +401,7 @@ internal object TranslationsEde {
         m["del_stat_gardens"] = "pô đang"
         m["del_no_data_safe"] = "Ka mâo kbrang jiang, aman kơ lăm"
         m["del_ack_checkbox"] = "Kâo thâo jih jang kbrang srăng bi mlăm hlŏng lar"
-        m["del_pin_required_hint"] = "Srăng alŭm akâo kơ mrô kôd čiăng kơ bi klă"
+        m["del_pin_required_hint"] = "Srăng akâo kơ mrô kôd čiăng kơ bi klă"
 
         // App Settings
         m["app_settings_title"] = "Mdrăp"
