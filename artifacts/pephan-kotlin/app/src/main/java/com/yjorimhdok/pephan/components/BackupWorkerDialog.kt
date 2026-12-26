@@ -75,6 +75,7 @@ import java.text.NumberFormat
 import java.util.Locale
 import com.yjorimhdok.pephan.components.ui.themeSurface
 import com.yjorimhdok.pephan.components.ui.nookElevatedSurface
+import com.yjorimhdok.pephan.components.ui.ReportModalOpen
 
 /**
  * Port 1:1 từ: artifacts/pephan/src/components/BackupWorkerDialog.tsx
@@ -256,6 +257,7 @@ fun BackupWorkerDialog(
         return if (parts.isNotEmpty()) parts.joinToString(" · ") else noDataText
     }
 
+    ReportModalOpen(true)
     Dialog(
         onDismissRequest = onClose,
         properties = DialogProperties(usePlatformDefaultWidth = false),

@@ -35,7 +35,7 @@ import com.yjorimhdok.pephan.theme.CN
 
 /**
  * Shared craft surfaces & signature motifs for deep multi-theme styling:
- * - Corner Nook: Cool mist/white surfaces with glossy shadow rim
+ * - Corner Nook: Crisp flat borderless cool mist/white surfaces (shadow only when elevated)
  * - Ribbon Relief: Ridge hairline borders, blue-tinted shadows, topographic contour rings, amber→poppy ribbons
  * - Airmail Perf: Crisp perforation borders, dashed inner stamp frames, red/blue diagonal chevron bars, postmarks
  */
@@ -60,49 +60,9 @@ fun Modifier.nookElevatedSurface(
     borderColor: Color? = null,
     showTopLip: Boolean = true,
 ): Modifier {
-    val shadowColor = CN.dockShadow
-    val rimBrush = if (borderColor != null) {
-        SolidColor(borderColor)
-    } else {
-        Brush.verticalGradient(
-            0.0f to CN.rimTop,
-            0.45f to CN.cardBorder,
-            1.0f to CN.rimBottom,
-        )
-    }
-    val topLipColor = CN.glassSheen
-    val base = if (elevation > 0.dp) {
-        this.shadow(
-            elevation = elevation,
-            shape = shape,
-            ambientColor = shadowColor,
-            spotColor = shadowColor,
-        )
-    } else {
-        this
-    }
-    return base
+    return this
         .clip(shape)
         .background(backgroundColor, shape)
-        .border(width = borderWidth, brush = rimBrush, shape = shape)
-        .then(
-            if (showTopLip) {
-                Modifier.drawBehind {
-                    val inset = (size.height * 0.35f).coerceIn(10f, 22f)
-                    if (size.width > inset * 2f + 4f) {
-                        drawLine(
-                            color = topLipColor,
-                            start = Offset(inset, 1.5f),
-                            end = Offset(size.width - inset, 1.5f),
-                            strokeWidth = 2f,
-                            cap = StrokeCap.Round,
-                        )
-                    }
-                }
-            } else {
-                Modifier
-            },
-        )
 }
 
 @Composable
@@ -112,35 +72,35 @@ fun Modifier.themeSurface(
     bgOverride: Color? = null,
     strongGlass: Boolean = false,
 ): Modifier {
-    val defaultElevation = when (CN.style) {
-        AppDesignStyle.CornerNook -> if (strongGlass) 10.dp else 6.dp
-        AppDesignStyle.RibbonRelief -> if (strongGlass) 10.dp else 8.dp
-        AppDesignStyle.AirmailPerf -> if (strongGlass) 9.dp else 6.dp
-    }
-    val sh = if (elevation > 0.dp) elevation else defaultElevation
-    val topLipColor = CN.glassSheen
-    val rimBrush = Brush.verticalGradient(
-        0.0f to CN.rimTop,
-        0.45f to CN.cardBorder,
-        1.0f to CN.rimBottom,
-    )
-    return this
-        .shadow(sh, shape, ambientColor = CN.dockShadow, spotColor = CN.dockShadow)
-        .clip(shape)
-        .background(bgOverride ?: CN.surface, shape)
-        .border(width = CN.borderWidth.coerceAtLeast(1.dp), brush = rimBrush, shape = shape)
-        .drawBehind {
-            val inset = (size.height * 0.30f).coerceIn(12f, 24f)
-            if (size.width > inset * 2f + 4f) {
-                drawLine(
-                    color = topLipColor,
-                    start = Offset(inset, 1.5f),
-                    end = Offset(size.width - inset, 1.5f),
-                    strokeWidth = 2f,
-                    cap = StrokeCap.Round,
-                )
+    val bg = bgOverride ?: CN.surface
+    return when (CN.style) {
+        AppDesignStyle.CornerNook -> {
+            val base = if (elevation > 0.dp) {
+                this.shadow(elevation, shape, ambientColor = CN.dockShadow, spotColor = CN.dockShadow)
+            } else {
+                this
             }
+            base
+                .clip(shape)
+                .background(bg, shape)
         }
+        AppDesignStyle.RibbonRelief -> {
+            val sh = if (elevation > 0.dp) elevation else if (strongGlass) 10.dp else 4.dp
+            this
+                .shadow(sh, shape, ambientColor = CN.dockShadow, spotColor = CN.dockShadow)
+                .clip(shape)
+                .background(bg, shape)
+                .border(CN.borderWidth, CN.cardBorder, shape)
+        }
+        AppDesignStyle.AirmailPerf -> {
+            val sh = if (elevation > 0.dp) elevation else if (strongGlass) 9.dp else 4.dp
+            this
+                .shadow(sh, shape, ambientColor = CN.dockShadow, spotColor = CN.dockShadow)
+                .clip(shape)
+                .background(bg, shape)
+                .border(CN.borderWidth, CN.cardBorder, shape)
+        }
+    }
 }
 
 @Composable

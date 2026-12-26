@@ -44,6 +44,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import com.yjorimhdok.pephan.components.ui.themeSurface
+import com.yjorimhdok.pephan.components.ui.ReportModalOpen
 
 @Composable
 fun CloudIcon(size: Dp, color: Color, strokeWidth: Float = 2f) {
@@ -303,6 +304,7 @@ fun DrivePromptDialog(
     val isRestore = prompt.type == DrivePromptType.RestoreCloudBackup
     val cloudMeta = prompt.cloudMeta
 
+    ReportModalOpen(true)
     Dialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false),
@@ -446,6 +448,7 @@ fun DriveSignOutConfirmDialog(
     onDismiss: () -> Unit,
 ) {
     val t = useT()
+    ReportModalOpen(true)
     Dialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false),

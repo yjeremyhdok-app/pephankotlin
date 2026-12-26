@@ -250,6 +250,7 @@ fun CornerNookDatePicker(
         }
     }
 
+    ReportModalOpen(true)
     Dialog(
         onDismissRequest = onClose,
         properties = DialogProperties(usePlatformDefaultWidth = false),

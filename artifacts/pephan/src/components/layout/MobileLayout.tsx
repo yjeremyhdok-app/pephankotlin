@@ -395,6 +395,16 @@ export function MobileLayout({ children }: { children: React.ReactNode }) {
           break;
         }
       }
+      if (!hasReal) {
+        const dialogs = document.querySelectorAll('[role="dialog"]');
+        for (let i = 0; i < dialogs.length; i++) {
+          const d = dialogs[i] as HTMLElement;
+          if (d.offsetParent !== null || getComputedStyle(d).position === "fixed") {
+            hasReal = true;
+            break;
+          }
+        }
+      }
       setIsModalOpen((prev) => (prev === hasReal ? prev : hasReal));
     };
     const observer = new MutationObserver((mutations) => {
@@ -410,6 +420,7 @@ export function MobileLayout({ children }: { children: React.ReactNode }) {
       if (rafId) cancelAnimationFrame(rafId);
       rafId = requestAnimationFrame(checkModals);
     });
+    checkModals();
     observer.observe(document.body, { childList: true, subtree: true });
     return () => {
       observer.disconnect();
@@ -793,7 +804,11 @@ export function MobileLayout({ children }: { children: React.ReactNode }) {
 
         {/* ── Signature Corner Nook Split Floating Dock ────────── */}
         <motion.nav
-          className="pephan-dock fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-md sm:max-w-xl md:max-w-2xl lg:max-w-3xl z-30 no-print px-5"
+          aria-hidden={isModalOpen}
+          className={cn(
+            "pephan-dock fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-md sm:max-w-xl md:max-w-2xl lg:max-w-3xl z-30 no-print px-5",
+            isModalOpen && "hidden",
+          )}
           animate={{ y: tabBarVisible && !isModalOpen ? 0 : 120 }}
           transition={{ type: "spring", damping: 28, stiffness: 300 }}
           style={{ paddingBottom: "max(14px, var(--safe-bottom, 0px))", willChange: "transform" }}

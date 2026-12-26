@@ -298,6 +298,7 @@ fun DayTypeFilterDialog(
             .border(1.dp, CN.cardBorder, dialogShape)
     }
 
+    ReportModalOpen(true)
     Dialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false),

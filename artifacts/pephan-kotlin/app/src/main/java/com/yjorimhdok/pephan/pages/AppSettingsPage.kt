@@ -965,7 +965,7 @@ fun AppSettingsPage(
                             } else {
                                 CN.canvas
                             }
-                            val rowBorderColor = if (active) activeAccent else CN.cardBorder
+                            val rowBorderColor = if (active) activeAccent else CN.hairline
                             val rowBorderWidth = if (active) 1.6.dp else 1.dp
 
                         Row(

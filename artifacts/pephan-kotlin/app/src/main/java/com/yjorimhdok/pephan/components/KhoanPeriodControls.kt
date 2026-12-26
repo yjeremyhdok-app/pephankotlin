@@ -65,6 +65,7 @@ import kotlinx.coroutines.delay
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import com.yjorimhdok.pephan.components.ui.ReportModalOpen
 
 /**
  * Port 1:1 từ: artifacts/pephan/src/components/KhoanPeriodControls.tsx
@@ -246,6 +247,7 @@ fun KhoanPeriodControls(
     }
 
     if (showConfirm) {
+        ReportModalOpen(true)
         Dialog(
             onDismissRequest = { showConfirm = false },
             properties = DialogProperties(usePlatformDefaultWidth = false),
@@ -378,26 +380,18 @@ fun KhoanPeriodControls(
     }
 
     if (showPin) {
-        Dialog(
-            onDismissRequest = {
+        PinDialog(
+            prefs = prefs,
+            flow = PinDialogFlow.Verify,
+            onSuccess = {
+                showPin = false
+                pendingAction?.invoke()
+                pendingAction = null
+            },
+            onCancel = {
                 showPin = false
                 pendingAction = null
             },
-            properties = DialogProperties(usePlatformDefaultWidth = false),
-        ) {
-            PinDialog(
-                prefs = prefs,
-                flow = PinDialogFlow.Verify,
-                onSuccess = {
-                    showPin = false
-                    pendingAction?.invoke()
-                    pendingAction = null
-                },
-                onCancel = {
-                    showPin = false
-                    pendingAction = null
-                },
-            )
-        }
+        )
     }
 }

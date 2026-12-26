@@ -43,6 +43,7 @@ import com.yjorimhdok.pephan.theme.CN
 import java.text.NumberFormat
 import java.util.Locale
 import com.yjorimhdok.pephan.components.ui.themeSurface
+import com.yjorimhdok.pephan.components.ui.ReportModalOpen
 
 private fun fmtDialogKg(v: Double): String {
     val nf = NumberFormat.getNumberInstance(Locale("vi", "VN"))
@@ -57,6 +58,7 @@ fun BagTypePickerDialog(
     onDismiss: () -> Unit,
     t: (String) -> String,
 ) {
+    ReportModalOpen(true)
     Dialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false),
@@ -223,6 +225,7 @@ fun CellBagPickerDialog(
     val autoWeight = if (cellKg > 0.0) (cellPreset?.classifyKg(cellKg) ?: 1.0) else null
     val quickOptions = (listOf(1.0) + bagPresets).distinct()
 
+    ReportModalOpen(true)
     Dialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false),

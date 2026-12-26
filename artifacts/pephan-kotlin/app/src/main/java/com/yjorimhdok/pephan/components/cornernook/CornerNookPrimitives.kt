@@ -447,17 +447,20 @@ fun NookCard(
 
     val surfaceMod = if (tone == NookCardTone.Surface) {
         modifier.themeSurface(shape = shape)
+    } else if (CN.style == AppDesignStyle.CornerNook) {
+        modifier
+            .clip(shape)
+            .background(bgOverride ?: CN.surface)
     } else {
         modifier
-            .shadow(6.dp, shape, ambientColor = CN.dockShadow, spotColor = CN.dockShadow)
             .clip(shape)
             .background(bgOverride ?: CN.surface)
             .border(
-                width = 1.dp,
+                width = CN.borderWidth,
                 color = if (tone == NookCardTone.Ink) {
                     Color.White.copy(alpha = 0.14f)
                 } else {
-                    CN.cardBorder.copy(alpha = 0.85f)
+                    CN.cardBorder
                 },
                 shape = shape,
             )
@@ -632,20 +635,14 @@ fun NookCircleButton(
     val themedBgModifier = when (tone) {
         NookCircleTone.Surface -> Modifier.themeSurface(shape = shape, elevation = 8.dp)
         NookCircleTone.Accent -> Modifier
-            .shadow(6.dp, shape, ambientColor = CN.dockShadow, spotColor = CN.dockShadow)
             .clip(shape)
             .background(themeAccentBrush())
-            .border(1.dp, Color.White.copy(alpha = 0.25f), shape)
         NookCircleTone.Ink -> Modifier
-            .shadow(6.dp, shape, ambientColor = CN.dockShadow, spotColor = CN.dockShadow)
             .clip(shape)
             .background(bg)
-            .border(1.dp, Color.White.copy(alpha = 0.14f), shape)
         NookCircleTone.Well -> Modifier
-            .shadow(4.dp, shape, ambientColor = CN.dockShadow, spotColor = CN.dockShadow)
             .clip(shape)
             .background(bg)
-            .border(1.dp, CN.cardBorder, shape)
     }
 
     Box(

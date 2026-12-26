@@ -65,8 +65,11 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.zIndex
 import com.yjorimhdok.pephan.components.OwnerAvatarIcon
+import com.yjorimhdok.pephan.components.ui.ReportModalOpen
 import com.yjorimhdok.pephan.components.PinDialog
 import com.yjorimhdok.pephan.components.PinDialogFlow
 import com.yjorimhdok.pephan.components.WorkerAvatarIcon
@@ -1585,25 +1588,63 @@ fun SettingsPage(
         }
 
         // ── Xác nhận xoá người làm ─────────────────────────
+        val workerDeleteStats = remember(pendingDeleteWorker, localData.allRecords) {
+            val target = pendingDeleteWorker ?: return@remember null
+            val recs = localData.allRecords.filter { it.workerId == target.id }
+            DeleteEntityStats(
+                recordCount = recs.size,
+                dayCount = recs.map { it.date }.distinct().size,
+                totalKg = recs.sumOf { it.totalKg },
+                relatedCount = recs.map { it.gardenOwnerId }.distinct().size,
+                relatedLabel = t("del_stat_gardens"),
+            )
+        }
         SettingsConfirmDeleteModal(
             visible = pendingDeleteWorker != null,
             title = t("del_worker_title"),
             itemName = pendingDeleteWorker?.name.orEmpty(),
+            roleLabel = if (isLamCong) t("worker_label_lc") else t("worker_label"),
             message = t("confirm_del_worker"),
             cancelLabel = t("del_job_cancel"),
             confirmLabel = t("del_job_confirm"),
+            isActiveSelection = pendingDeleteWorker != null && workerId == pendingDeleteWorker?.id,
+            requiresPin = pendingDeleteWorker != null && hasPin(prefs),
+            stats = workerDeleteStats,
+            avatar = pendingDeleteWorker?.let { target ->
+                { WorkerAvatarIcon(prefs = prefs, size = 48.dp, workerId = target.id) }
+            },
+            t = t,
             onDismiss = { pendingDeleteWorker = null },
             onConfirm = { requirePin { confirmDeleteWorker() } },
         )
 
         // ── Xác nhận xoá chủ vườn ──────────────────────────
+        val gardenDeleteStats = remember(pendingDeleteGarden, localData.allRecords) {
+            val target = pendingDeleteGarden ?: return@remember null
+            val recs = localData.allRecords.filter { it.gardenOwnerId == target.id }
+            DeleteEntityStats(
+                recordCount = recs.size,
+                dayCount = recs.map { it.date }.distinct().size,
+                totalKg = recs.sumOf { it.totalKg },
+                relatedCount = recs.map { it.workerId }.distinct().size,
+                relatedLabel = t("del_stat_workers"),
+            )
+        }
         SettingsConfirmDeleteModal(
             visible = pendingDeleteGarden != null,
             title = t("del_garden_title"),
             itemName = pendingDeleteGarden?.name.orEmpty(),
+            roleLabel = if (isLamCong) t("garden_label_lc") else t("garden_label"),
             message = t("confirm_del_garden"),
             cancelLabel = t("del_job_cancel"),
             confirmLabel = t("del_job_confirm"),
+            isActiveSelection = pendingDeleteGarden != null && gardenOwnerId == pendingDeleteGarden?.id,
+            requiresPin = pendingDeleteGarden != null && hasPin(prefs),
+            stats = gardenDeleteStats,
+            avatar = pendingDeleteGarden?.let { target ->
+                { OwnerAvatarIcon(prefs = prefs, size = 48.dp, ownerId = target.id) }
+            },
+            t = t,
             onDismiss = { pendingDeleteGarden = null },
             onConfirm = { requirePin { confirmDeleteGarden() } },
         )
@@ -1613,35 +1654,42 @@ fun SettingsPage(
             visible = pendingDeleteJob != null,
             title = t("del_job_title"),
             itemName = pendingDeleteJob?.label.orEmpty(),
+            roleLabel = null,
             message = t("del_job_msg"),
             cancelLabel = t("del_job_cancel"),
             confirmLabel = t("del_job_confirm"),
+            isActiveSelection = false,
+            requiresPin = pendingDeleteJob != null && hasPin(prefs),
+            stats = null,
+            avatar = null,
+            t = t,
             onDismiss = { pendingDeleteJob = null },
             onConfirm = { requirePin { confirmDeleteCustomJob() } },
         )
 
         // ── Chọn kiểu tính khoán ────────────────────────────
-        AnimatedVisibility(
-            visible = pendingCalcJobKey != null,
-            enter = fadeIn(tween(160)),
-            exit = fadeOut(tween(160)),
-            modifier = Modifier
-                .fillMaxSize()
-                .zIndex(120f),
-        ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(Color(0x6115171C))
-                    .clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = null,
-                    ) {
-                        pendingCalcJobKey = null
-                        onNavigate("/")
-                    },
-                contentAlignment = Alignment.BottomCenter,
+        if (pendingCalcJobKey != null) {
+            ReportModalOpen(true)
+            Dialog(
+                onDismissRequest = {
+                    pendingCalcJobKey = null
+                    onNavigate("/")
+                },
+                properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
             ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(Color(0x6115171C))
+                        .clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null,
+                        ) {
+                            pendingCalcJobKey = null
+                            onNavigate("/")
+                        },
+                    contentAlignment = Alignment.BottomCenter,
+                ) {
                 AnimatedVisibility(
                     visible = pendingCalcJobKey != null,
                     enter = slideInVertically(initialOffsetY = { it }),
@@ -1762,30 +1810,41 @@ fun SettingsPage(
                 }
             }
         }
+        }
 
         // ── PIN Verify Dialog ──────────────────────────────
         if (showPinVerify) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .zIndex(140f),
-            ) {
-                PinDialog(
-                    prefs = prefs,
-                    flow = PinDialogFlow.Verify,
-                    onSuccess = {
-                        showPinVerify = false
-                        pendingPinAction?.invoke()
-                        pendingPinAction = null
-                    },
-                    onCancel = {
-                        showPinVerify = false
-                        pendingPinAction = null
-                    },
-                )
-            }
+            PinDialog(
+                prefs = prefs,
+                flow = PinDialogFlow.Verify,
+                onSuccess = {
+                    showPinVerify = false
+                    pendingPinAction?.invoke()
+                    pendingPinAction = null
+                },
+                onCancel = {
+                    showPinVerify = false
+                    pendingPinAction = null
+                },
+            )
         }
     }
+}
+
+private data class DeleteEntityStats(
+    val recordCount: Int,
+    val dayCount: Int,
+    val totalKg: Double,
+    val relatedCount: Int,
+    val relatedLabel: String,
+)
+
+private fun formatDeleteKg(kg: Double): String {
+    val rounded = kotlin.math.round(kg * 10.0) / 10.0
+    val whole = rounded.toLong()
+    val frac = kotlin.math.round((rounded - whole) * 10.0).toInt().let { kotlin.math.abs(it) }
+    val wholeStr = whole.toString().reversed().chunked(3).joinToString(".").reversed()
+    return if (frac == 0) "$wholeStr kg" else "$wholeStr,$frac kg"
 }
 
 @Composable
@@ -1793,142 +1852,418 @@ private fun SettingsConfirmDeleteModal(
     visible: Boolean,
     title: String,
     itemName: String,
+    roleLabel: String?,
     message: String,
     cancelLabel: String,
     confirmLabel: String,
+    isActiveSelection: Boolean,
+    requiresPin: Boolean,
+    stats: DeleteEntityStats?,
+    avatar: (@Composable () -> Unit)?,
+    t: (String) -> String,
     onDismiss: () -> Unit,
     onConfirm: () -> Unit,
 ) {
-    AnimatedVisibility(
-        visible = visible,
-        enter = fadeIn(tween(160)),
-        exit = fadeOut(tween(160)),
-        modifier = Modifier
-            .fillMaxSize()
-            .zIndex(120f),
-    ) {
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(Color(0x6115171C))
-                .clickable(
-                    interactionSource = remember { MutableInteractionSource() },
-                    indication = null,
-                    onClick = onDismiss,
-                )
-                .padding(24.dp),
-            contentAlignment = Alignment.Center,
+    if (visible) {
+        val hasRecords = (stats?.recordCount ?: 0) > 0
+        var acknowledged by remember(visible, itemName, stats?.recordCount) { mutableStateOf(false) }
+        val canConfirm = !hasRecords || acknowledged
+
+        ReportModalOpen(true)
+        Dialog(
+            onDismissRequest = onDismiss,
+            properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
         ) {
-            AnimatedVisibility(
-                visible = visible,
-                enter = fadeIn(tween(160)) + scaleIn(initialScale = 0.92f),
-                exit = fadeOut(tween(160)) + scaleOut(targetScale = 0.92f),
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Color(0x6B15171C))
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                        onClick = onDismiss,
+                    )
+                    .padding(20.dp),
+                contentAlignment = Alignment.Center,
             ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .widthIn(max = 384.dp)
-                        .shadow(
-                            elevation = CN.dockShadowElevation,
-                            shape = RoundedCornerShape(30.dp),
-                            ambientColor = CN.dockShadow,
-                            spotColor = CN.dockShadow,
-                        )
-                        .themeSurface(RoundedCornerShape(30.dp), elevation = 6.dp)
-                        .clickable(
-                            interactionSource = remember { MutableInteractionSource() },
-                            indication = null,
-                        ) {}
-                        .padding(24.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
+                AnimatedVisibility(
+                    visible = visible,
+                    enter = fadeIn(tween(170)) + scaleIn(initialScale = 0.93f),
+                    exit = fadeOut(tween(150)) + scaleOut(targetScale = 0.93f),
                 ) {
                     Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(12.dp),
-                        modifier = Modifier.padding(bottom = 24.dp),
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(64.dp)
-                                .clip(CircleShape)
-                                .background(CN.accentSoft),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            IcoXoa(size = 32.dp, tint = CN.accent)
-                        }
-                        Text(
-                            text = title,
-                            color = CN.ink,
-                            fontSize = 20.sp,
-                            lineHeight = 24.sp,
-                            fontWeight = FontWeight.ExtraBold,
-                            letterSpacing = (-0.4).sp,
-                            fontFamily = CN.fontRounded,
-                            textAlign = TextAlign.Center,
-                        )
-                        Box(
-                            modifier = Modifier
-                                .clip(CircleShape)
-                                .background(CN.canvas)
-                                .padding(horizontal = 14.dp, vertical = 4.dp),
-                        ) {
-                            Text(
-                                text = itemName,
-                                color = CN.ink,
-                                fontSize = 13.5.sp,
-                                fontWeight = FontWeight.ExtraBold,
-                                fontFamily = CN.fontRounded,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .widthIn(max = 396.dp)
+                            .shadow(
+                                elevation = CN.dockShadowElevation,
+                                shape = RoundedCornerShape(30.dp),
+                                ambientColor = CN.dockShadow,
+                                spotColor = CN.dockShadow,
                             )
-                        }
-                        Text(
-                            text = message,
-                            color = CN.secondary,
-                            fontSize = 13.5.sp,
-                            lineHeight = 21.sp,
-                            fontFamily = CN.fontBody,
-                            textAlign = TextAlign.Center,
+                            .themeSurface(RoundedCornerShape(30.dp), elevation = 8.dp, strongGlass = true)
+                            .clip(RoundedCornerShape(30.dp))
+                            .clickable(
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = null,
+                            ) {},
+                    ) {
+                        // Top danger accent bar
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(4.dp)
+                                .background(CN.accent),
                         )
-                    }
 
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    ) {
-                        Box(
+                        Column(
                             modifier = Modifier
-                                .weight(1f)
-                                .clip(CircleShape)
-                                .background(CN.well)
-                                .clickable(onClick = onDismiss)
-                                .padding(vertical = 14.dp),
-                            contentAlignment = Alignment.Center,
+                                .fillMaxWidth()
+                                .padding(horizontal = 20.dp, vertical = 18.dp),
+                            verticalArrangement = Arrangement.spacedBy(14.dp),
                         ) {
-                            Text(
-                                text = cancelLabel,
-                                color = CN.ink,
-                                fontSize = 14.5.sp,
-                                fontWeight = FontWeight.Bold,
-                                fontFamily = CN.fontRounded,
-                            )
-                        }
-                        Box(
-                            modifier = Modifier
-                                .weight(1f)
-                                .clip(CircleShape)
-                                .background(CN.accent)
-                                .clickable(onClick = onConfirm)
-                                .padding(vertical = 14.dp),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Text(
-                                text = confirmLabel,
-                                color = Color.White,
-                                fontSize = 14.5.sp,
-                                fontWeight = FontWeight.ExtraBold,
-                                fontFamily = CN.fontRounded,
-                            )
+                            // Header row with close disc
+                            Box(modifier = Modifier.fillMaxWidth()) {
+                                Column(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 36.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .clip(CircleShape)
+                                            .background(CN.accentSoft)
+                                            .padding(horizontal = 10.dp, vertical = 4.dp),
+                                    ) {
+                                        Text(
+                                            text = t("del_irreversible_badge"),
+                                            color = CN.accent,
+                                            fontSize = 11.sp,
+                                            fontWeight = FontWeight.ExtraBold,
+                                            fontFamily = CN.fontRounded,
+                                            maxLines = 1,
+                                        )
+                                    }
+                                    Text(
+                                        text = title,
+                                        color = CN.ink,
+                                        fontSize = 19.sp,
+                                        lineHeight = 23.sp,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        letterSpacing = (-0.4).sp,
+                                        fontFamily = CN.fontRounded,
+                                        textAlign = TextAlign.Center,
+                                    )
+                                }
+                                Box(
+                                    modifier = Modifier
+                                        .align(Alignment.TopEnd)
+                                        .size(34.dp)
+                                        .themeSurface(CircleShape, elevation = 3.dp)
+                                        .clickable(onClick = onDismiss),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    IcoClose(size = 15.dp, tint = CN.secondary)
+                                }
+                            }
+
+                            // Entity Identity Card
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .themeSurface(RoundedCornerShape(22.dp), elevation = 3.dp)
+                                    .padding(12.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            ) {
+                                Box(modifier = Modifier.size(52.dp)) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(48.dp)
+                                            .align(Alignment.Center)
+                                            .clip(CircleShape)
+                                            .background(if (avatar != null) CN.canvas else CN.accentSoft),
+                                        contentAlignment = Alignment.Center,
+                                    ) {
+                                        if (avatar != null) {
+                                            avatar()
+                                        } else {
+                                            IcoXoa(size = 24.dp, tint = CN.accent)
+                                        }
+                                    }
+                                    if (avatar != null) {
+                                        Box(
+                                            modifier = Modifier
+                                                .align(Alignment.BottomEnd)
+                                                .size(22.dp)
+                                                .clip(CircleShape)
+                                                .background(CN.accent)
+                                                .border(2.dp, CN.surface, CircleShape),
+                                            contentAlignment = Alignment.Center,
+                                        ) {
+                                            IcoXoa(size = 11.dp, tint = Color.White)
+                                        }
+                                    }
+                                }
+                                Column(
+                                    modifier = Modifier.weight(1f),
+                                    verticalArrangement = Arrangement.spacedBy(3.dp),
+                                ) {
+                                    if (!roleLabel.isNullOrEmpty() || isActiveSelection) {
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                        ) {
+                                            if (!roleLabel.isNullOrEmpty()) {
+                                                Text(
+                                                    text = roleLabel,
+                                                    color = CN.secondary,
+                                                    fontSize = 11.5.sp,
+                                                    fontWeight = FontWeight.Bold,
+                                                    fontFamily = CN.fontRounded,
+                                                    maxLines = 1,
+                                                )
+                                            }
+                                            if (isActiveSelection) {
+                                                Box(
+                                                    modifier = Modifier
+                                                        .clip(CircleShape)
+                                                        .background(CN.ink)
+                                                        .padding(horizontal = 7.dp, vertical = 2.dp),
+                                                ) {
+                                                    Text(
+                                                        text = t("del_active_badge"),
+                                                        color = CN.inkInverse,
+                                                        fontSize = 10.sp,
+                                                        fontWeight = FontWeight.ExtraBold,
+                                                        fontFamily = CN.fontRounded,
+                                                    )
+                                                }
+                                            }
+                                        }
+                                    }
+                                    Text(
+                                        text = itemName,
+                                        color = CN.ink,
+                                        fontSize = 17.sp,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        fontFamily = CN.fontRounded,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                }
+                            }
+
+                            // Real Impact Stats
+                            if (stats != null && stats.recordCount > 0) {
+                                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    ) {
+                                        Column(
+                                            modifier = Modifier
+                                                .weight(1f)
+                                                .clip(RoundedCornerShape(18.dp))
+                                                .background(CN.canvas)
+                                                .padding(horizontal = 12.dp, vertical = 10.dp),
+                                            verticalArrangement = Arrangement.spacedBy(2.dp),
+                                        ) {
+                                            Text(
+                                                text = t("del_stat_days"),
+                                                color = CN.secondary,
+                                                fontSize = 11.sp,
+                                                fontWeight = FontWeight.Bold,
+                                                fontFamily = CN.fontRounded,
+                                                maxLines = 1,
+                                            )
+                                            Text(
+                                                text = "${stats.dayCount}",
+                                                color = CN.ink,
+                                                fontSize = 18.sp,
+                                                fontWeight = FontWeight.ExtraBold,
+                                                fontFamily = CN.fontRounded,
+                                                maxLines = 1,
+                                            )
+                                        }
+                                        Column(
+                                            modifier = Modifier
+                                                .weight(1f)
+                                                .clip(RoundedCornerShape(18.dp))
+                                                .background(CN.canvas)
+                                                .padding(horizontal = 12.dp, vertical = 10.dp),
+                                            verticalArrangement = Arrangement.spacedBy(2.dp),
+                                        ) {
+                                            Text(
+                                                text = t("del_stat_kg"),
+                                                color = CN.secondary,
+                                                fontSize = 11.sp,
+                                                fontWeight = FontWeight.Bold,
+                                                fontFamily = CN.fontRounded,
+                                                maxLines = 1,
+                                            )
+                                            Text(
+                                                text = formatDeleteKg(stats.totalKg),
+                                                color = CN.accent,
+                                                fontSize = 17.sp,
+                                                fontWeight = FontWeight.ExtraBold,
+                                                fontFamily = CN.fontRounded,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis,
+                                            )
+                                        }
+                                    }
+                                    Text(
+                                        text = "${stats.recordCount} ${t("del_stat_records")}" +
+                                            if (stats.relatedCount > 0) " · ${stats.relatedCount} ${stats.relatedLabel}" else "",
+                                        color = CN.secondary,
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        fontFamily = CN.fontRounded,
+                                        textAlign = TextAlign.Center,
+                                        modifier = Modifier.fillMaxWidth(),
+                                    )
+                                }
+                            } else if (stats != null) {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clip(RoundedCornerShape(16.dp))
+                                        .background(CN.canvas)
+                                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    Text(
+                                        text = t("del_no_data_safe"),
+                                        color = CN.secondary,
+                                        fontSize = 12.5.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        fontFamily = CN.fontBody,
+                                        textAlign = TextAlign.Center,
+                                    )
+                                }
+                            }
+
+                            // Warning callout
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(18.dp))
+                                    .background(CN.accentSoft)
+                                    .padding(horizontal = 14.dp, vertical = 10.dp),
+                            ) {
+                                Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                    Text(
+                                        text = message,
+                                        color = CN.accent,
+                                        fontSize = 12.5.sp,
+                                        lineHeight = 18.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        fontFamily = CN.fontBody,
+                                        textAlign = TextAlign.Center,
+                                        modifier = Modifier.fillMaxWidth(),
+                                    )
+                                    if (requiresPin) {
+                                        Text(
+                                            text = t("del_pin_required_hint"),
+                                            color = CN.secondary,
+                                            fontSize = 11.sp,
+                                            fontWeight = FontWeight.SemiBold,
+                                            fontFamily = CN.fontRounded,
+                                            textAlign = TextAlign.Center,
+                                            modifier = Modifier.fillMaxWidth(),
+                                        )
+                                    }
+                                }
+                            }
+
+                            // Accidental-delete confirmation toggle (when entity has saved records)
+                            if (hasRecords) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clip(RoundedCornerShape(18.dp))
+                                        .background(if (acknowledged) CN.canvas else CN.well)
+                                        .clickable { acknowledged = !acknowledged }
+                                        .padding(horizontal = 12.dp, vertical = 11.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(22.dp)
+                                            .clip(RoundedCornerShape(7.dp))
+                                            .background(if (acknowledged) CN.accent else CN.surface)
+                                            .border(
+                                                width = 1.5.dp,
+                                                color = if (acknowledged) CN.accent else CN.hairline,
+                                                shape = RoundedCornerShape(7.dp),
+                                            ),
+                                        contentAlignment = Alignment.Center,
+                                    ) {
+                                        if (acknowledged) {
+                                            IcoCheck(size = 13.dp, tint = Color.White)
+                                        }
+                                    }
+                                    Text(
+                                        text = t("del_ack_checkbox"),
+                                        color = if (acknowledged) CN.ink else CN.secondary,
+                                        fontSize = 12.5.sp,
+                                        lineHeight = 17.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        fontFamily = CN.fontRounded,
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                }
+                            }
+
+                            // Action Buttons
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(top = 2.dp),
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .clip(CircleShape)
+                                        .background(CN.well)
+                                        .clickable(onClick = onDismiss)
+                                        .padding(vertical = 14.dp),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    Text(
+                                        text = cancelLabel,
+                                        color = CN.ink,
+                                        fontSize = 14.5.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        fontFamily = CN.fontRounded,
+                                    )
+                                }
+                                Row(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .alpha(if (canConfirm) 1f else 0.38f)
+                                        .clip(CircleShape)
+                                        .background(CN.accent)
+                                        .clickable(enabled = canConfirm, onClick = onConfirm)
+                                        .padding(vertical = 14.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+                                ) {
+                                    IcoXoa(size = 16.dp, tint = Color.White)
+                                    Text(
+                                        text = confirmLabel,
+                                        color = Color.White,
+                                        fontSize = 14.5.sp,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        fontFamily = CN.fontRounded,
+                                    )
+                                }
+                            }
                         }
                     }
                 }

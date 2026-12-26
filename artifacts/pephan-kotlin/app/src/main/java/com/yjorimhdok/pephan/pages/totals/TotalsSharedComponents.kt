@@ -86,6 +86,7 @@ import kotlin.math.max
 import kotlin.math.roundToLong
 import com.yjorimhdok.pephan.components.ui.themeSurface
 import com.yjorimhdok.pephan.components.ui.nookElevatedSurface
+import com.yjorimhdok.pephan.components.ui.ReportModalOpen
 
 /**
  * Port 1:1 từ shared components trong: artifacts/pephan/src/pages/totals.tsx
@@ -254,6 +255,7 @@ internal fun TotalsDeductAdvanceSheet(
     if (!open) return
     val allSelected = advanceItems.isNotEmpty() && selectedDeductIds.size == advanceItems.size
 
+    ReportModalOpen(true)
     Dialog(
         onDismissRequest = onClose,
         properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
@@ -674,6 +676,7 @@ internal fun TotalsStatsDialog(
     val baseDisplayedIncome = if (advancesTotal > 0) netIncome else totalIncome
     val displayedIncome = if (divideBy > 1) (baseDisplayedIncome / divideBy).roundToLong().toDouble() else baseDisplayedIncome
 
+    ReportModalOpen(true)
     Dialog(
         onDismissRequest = onClose,
         properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),

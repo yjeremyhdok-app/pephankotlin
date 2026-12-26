@@ -148,6 +148,7 @@ import kotlin.math.floor
 import kotlin.math.round
 import com.yjorimhdok.pephan.components.ui.themeSurface
 import com.yjorimhdok.pephan.components.ui.nookElevatedSurface
+import com.yjorimhdok.pephan.components.ui.ReportModalOpen
 
 /**
  * Port 1:1 từ: artifacts/pephan/src/pages/today-lam-cong.tsx
@@ -422,6 +423,7 @@ private fun BottomSheetFrame(
     bottomPadding: Dp = 32.dp,
     content: @Composable () -> Unit,
 ) {
+    ReportModalOpen(true)
     Dialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false),
@@ -3439,6 +3441,7 @@ fun TodayLamCongPage(
     }
 
     if (showEndPeriodConfirm) {
+        ReportModalOpen(true)
         Dialog(onDismissRequest = { showEndPeriodConfirm = false }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
             Box(
                 modifier = Modifier
@@ -3510,6 +3513,7 @@ fun TodayLamCongPage(
     }
 
     if (showResetConfirm) {
+        ReportModalOpen(true)
         Dialog(onDismissRequest = { showResetConfirm = false }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
             Box(
                 modifier = Modifier

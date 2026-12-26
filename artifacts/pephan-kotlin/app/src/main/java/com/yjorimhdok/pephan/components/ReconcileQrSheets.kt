@@ -107,6 +107,7 @@ import java.text.SimpleDateFormat
 import java.util.Locale
 import com.yjorimhdok.pephan.components.ui.themeSurface
 import com.yjorimhdok.pephan.components.ui.nookElevatedSurface
+import com.yjorimhdok.pephan.components.ui.ReportModalOpen
 
 /**
  * Port 1:1 từ: artifacts/pephan/src/components/ReconcileQrSheets.tsx
@@ -558,6 +559,7 @@ fun ReconcileQrCodeModal(
         workers.find { it.id == id }?.name
     } ?: t("reconcile_qr_all_workers")
 
+    ReportModalOpen(true)
     Dialog(
         onDismissRequest = onClose,
         properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
@@ -1373,6 +1375,7 @@ fun ReconcileQrScannerModal(
         if (resultFilter == "diff") cmp.days.filter { it.status != DayCompareStatus.Match } else cmp.days
     }
 
+    ReportModalOpen(true)
     Dialog(
         onDismissRequest = onClose,
         properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),

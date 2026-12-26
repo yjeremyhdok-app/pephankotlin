@@ -359,6 +359,16 @@ const vi = {
   confirm_del_garden:  "Xoá chủ vườn/chủ làm này? Toàn bộ dữ liệu liên quan sẽ bị xoá.",
   del_worker_title:    "Xoá người làm/chủ làm?",
   del_garden_title:    "Xoá chủ vườn/chủ làm?",
+  del_irreversible_badge: "Không thể hoàn tác",
+  del_active_badge:    "Đang chọn",
+  del_stat_days:       "Ngày đã ghi",
+  del_stat_kg:         "Tổng khối lượng",
+  del_stat_records:    "lượt ghi",
+  del_stat_workers:    "người làm",
+  del_stat_gardens:    "chủ vườn",
+  del_no_data_safe:    "Chưa có dữ liệu liên quan — an toàn để xoá",
+  del_ack_checkbox:    "Tôi hiểu toàn bộ dữ liệu sẽ bị xoá vĩnh viễn",
+  del_pin_required_hint: "Sẽ yêu cầu nhập mật mã để xác nhận",
 
   // ── App Settings (Cài đặt) ─────────────────────────────────
   app_settings_title:  "Cài đặt",
@@ -1282,6 +1292,16 @@ const ede: typeof vi = {
   confirm_del_garden:  "Tơ lăm pô đang/pô bruă anei? Jih jang kbrang jiang di gơ̆ srăng bi lăm jih.",
   del_worker_title:    "Lăm pô mă bruă/phung pĕ?",
   del_garden_title:    "Lăm pô đang/pô bruă?",
+  del_irreversible_badge: "Amâo dưi wĭt bi kư̆n",
+  del_active_badge:    "Dôk ruah",
+  del_stat_days:       "Hruê leh čih",
+  del_stat_kg:         "Knă kg jih jang",
+  del_stat_records:    "blư̆ čih",
+  del_stat_workers:    "pô mă bruă",
+  del_stat_gardens:    "pô đang",
+  del_no_data_safe:    "Ka mâo kbrang jiang — dưi lăm êmuh",
+  del_ack_checkbox:    "Kâo thâo jih jang kbrang srăng bi lăm mlan",
+  del_pin_required_hint: "Srăng akâo mŭt klei mlăp kơ bi klă",
 
   // ── App Settings (Cài đặt) ─────────────────────────────────
   app_settings_title:  "Mdrăp",

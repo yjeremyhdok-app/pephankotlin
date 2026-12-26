@@ -64,6 +64,7 @@ fun BottomSheet(
     title: String? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    ReportModalOpen(open)
     val config = LocalConfiguration.current
     val maxSheetHeight = (config.screenHeightDp * 0.88f).dp
     var dragOffsetY by remember(open) { mutableFloatStateOf(0f) }
@@ -120,27 +121,18 @@ fun BottomSheet(
                     .shadow(32.dp, shape, ambientColor = CN.dockShadow, spotColor = CN.dockShadow)
                     .clip(shape)
                     .background(CN.surface)
-                    .border(
-                        width = 1.dp,
-                        brush = Brush.verticalGradient(listOf(CN.rimTop, CN.cardBorder)),
-                        shape = shape,
-                    )
 
                 AppDesignStyle.RibbonRelief -> Modifier
                     .shadow(28.dp, shape, ambientColor = CN.dockShadow, spotColor = CN.dockShadow)
                     .clip(shape)
                     .background(CN.surface)
-                    .border(
-                        width = 1.dp,
-                        brush = Brush.verticalGradient(listOf(CN.rimTop, CN.cardBorder)),
-                        shape = shape,
-                    )
+                    .border(CN.borderWidth, CN.cardBorder, shape)
 
                 AppDesignStyle.AirmailPerf -> Modifier
                     .shadow(26.dp, shape, ambientColor = CN.dockShadow, spotColor = CN.dockShadow)
                     .clip(shape)
                     .background(CN.surface)
-                    .border(1.dp, CN.cardBorder, shape)
+                    .border(CN.borderWidth, CN.cardBorder, shape)
             }
 
             Column(

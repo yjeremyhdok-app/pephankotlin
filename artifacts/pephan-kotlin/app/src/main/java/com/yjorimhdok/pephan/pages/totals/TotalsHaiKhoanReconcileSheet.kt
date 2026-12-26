@@ -72,6 +72,7 @@ import com.yjorimhdok.pephan.theme.CN
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import com.yjorimhdok.pephan.components.ui.themeSurface
+import com.yjorimhdok.pephan.components.ui.ReportModalOpen
 
 /**
  * Port 1:1 của Reconcile Dialog (Đối chiếu) trong HaiKhoanTotals — artifacts/pephan/src/pages/totals.tsx (lines 4900–5503).
@@ -118,6 +119,7 @@ internal fun TotalsHkReconcileSheet(
     val readingGlow = if (isDark) Color(0x4760A5FA) else Color(0x382563EB)
     val tabularStyle = androidx.compose.ui.text.TextStyle(fontFeatureSettings = "tnum")
 
+    ReportModalOpen(true)
     Dialog(
         onDismissRequest = onClose,
         properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),

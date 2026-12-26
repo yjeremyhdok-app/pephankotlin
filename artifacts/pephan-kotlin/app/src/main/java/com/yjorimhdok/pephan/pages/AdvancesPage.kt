@@ -116,6 +116,7 @@ import java.util.Locale
 import kotlin.math.roundToLong
 import com.yjorimhdok.pephan.components.ui.themeSurface
 import com.yjorimhdok.pephan.components.ui.nookElevatedSurface
+import com.yjorimhdok.pephan.components.ui.ReportModalOpen
 
 /**
  * Port 1:1 từ: artifacts/pephan/src/pages/advances.tsx
@@ -1863,6 +1864,7 @@ fun AdvancesPage(
 
         // Worker / Garden Owner Sheet
         if (isWorkerSheetOpen || isGardenSheetOpen) {
+            ReportModalOpen(true)
             Dialog(
                 onDismissRequest = {
                     isWorkerSheetOpen = false
@@ -2014,6 +2016,7 @@ fun AdvancesPage(
         // Headcount Picker Sheet (1-10)
         if (headcountSheet != null) {
             val sheet = headcountSheet
+            ReportModalOpen(true)
             Dialog(
                 onDismissRequest = { headcountSheet = null },
                 properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
@@ -2139,6 +2142,7 @@ fun AdvancesPage(
         // Confirm Mark Paid / Unpaid Bottom Sheet
         if (confirmPaidEntry != null) {
             val entry = confirmPaidEntry
+            ReportModalOpen(true)
             Dialog(
                 onDismissRequest = { confirmPaidEntry = null },
                 properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
@@ -2322,21 +2326,19 @@ fun AdvancesPage(
 
         // PIN Verify Dialog
         if (showPinVerify) {
-            Box(modifier = Modifier.fillMaxSize().zIndex(140f)) {
-                PinDialog(
-                    prefs = prefs,
-                    flow = PinDialogFlow.Verify,
-                    onSuccess = {
-                        showPinVerify = false
-                        pendingPinAction?.invoke()
-                        pendingPinAction = null
-                    },
-                    onCancel = {
-                        showPinVerify = false
-                        pendingPinAction = null
-                    },
-                )
-            }
+            PinDialog(
+                prefs = prefs,
+                flow = PinDialogFlow.Verify,
+                onSuccess = {
+                    showPinVerify = false
+                    pendingPinAction?.invoke()
+                    pendingPinAction = null
+                },
+                onCancel = {
+                    showPinVerify = false
+                    pendingPinAction = null
+                },
+            )
         }
     }
 }
@@ -2375,6 +2377,7 @@ private fun AdvanceFormBottomSheet(
 
     if (!visible) return
 
+    ReportModalOpen(true)
     Dialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),

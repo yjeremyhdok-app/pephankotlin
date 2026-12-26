@@ -68,6 +68,7 @@ import kotlin.math.max
 import kotlin.math.min
 import com.yjorimhdok.pephan.components.ui.themeSurface
 import com.yjorimhdok.pephan.components.ui.nookElevatedSurface
+import com.yjorimhdok.pephan.components.ui.ReportModalOpen
 
 /**
  * Port 1:1 từ các bottom sheets / dialogs của LamCongTotals trong: artifacts/pephan/src/pages/totals.tsx
@@ -87,6 +88,7 @@ internal fun TotalsLcRankingSheet(
     t: (String) -> String,
 ) {
     if (!open) return
+    ReportModalOpen(true)
     Dialog(
         onDismissRequest = onClose,
         properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
@@ -318,6 +320,7 @@ internal fun TotalsLcDayDeductSheet(
     val sorted = remember(workedEntries) { workedEntries.sortedByDescending { it.date } }
     val allChecked = workedEntries.isNotEmpty() && deductedDayKeys.size == workedEntries.size
 
+    ReportModalOpen(true)
     Dialog(
         onDismissRequest = onClose,
         properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
@@ -589,6 +592,7 @@ internal fun TotalsLcCustomAmountDialog(
     val tempEff = if (tempVnd != null) min(tempVnd, maxInc) else maxInc
     val tempRem = maxInc - tempEff
 
+    ReportModalOpen(true)
     Dialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false),
@@ -853,6 +857,7 @@ internal fun TotalsLcHistorySheet(
     t: (String) -> String,
 ) {
     if (!open) return
+    ReportModalOpen(true)
     Dialog(
         onDismissRequest = onClose,
         properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
@@ -975,6 +980,7 @@ internal fun TotalsLcPrintSheet(
     t: (String) -> String,
 ) {
     if (!open) return
+    ReportModalOpen(true)
     Dialog(
         onDismissRequest = onClose,
         properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),

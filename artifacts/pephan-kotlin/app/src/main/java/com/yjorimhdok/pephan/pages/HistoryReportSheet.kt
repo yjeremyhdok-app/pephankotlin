@@ -75,6 +75,7 @@ import kotlinx.coroutines.launch
 import java.text.NumberFormat
 import java.util.Locale
 import com.yjorimhdok.pephan.components.ui.themeSurface
+import com.yjorimhdok.pephan.components.ui.ReportModalOpen
 
 data class HistReportOvertimeDay(
     val dateLabel: String,
@@ -357,6 +358,7 @@ fun HistoryReportDialog(
     val offBg = if (isDark) Color(0x29FF6A4A) else Color(0xFFFFE4DF)
     val offFg = if (isDark) Color(0xFFFF866B) else Color(0xFFC2410C)
 
+    ReportModalOpen(true)
     Dialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false),

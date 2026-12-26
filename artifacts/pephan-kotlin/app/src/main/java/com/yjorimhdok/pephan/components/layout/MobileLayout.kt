@@ -45,6 +45,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -333,6 +334,7 @@ fun MobileLayout(
     val themeState = useTheme()
     val island = useDynamicIsland()
     val notif = useNotification()
+    val modalTracker = remember { ModalTracker() }
 
     var showSearchOverlay by remember { mutableStateOf(false) }
     var showQrSyncModal by remember { mutableStateOf(false) }
@@ -476,7 +478,8 @@ fun MobileLayout(
     }
 
     val scrolled = mainScrollState.value > 32 || nestedScrolled
-    val tabBarVisible = !isScrollHidden && !isModalOpen && !isMenuSheetOpen && !showSearchOverlay
+    val effectiveModalOpen = isModalOpen || modalTracker.isAnyOpen
+    val tabBarVisible = !isScrollHidden && !effectiveModalOpen && !isMenuSheetOpen && !showSearchOverlay
 
     val workerHeaderLabel = when {
         isCustomJob && khoanCalcType == "sao_hecta" -> t("doi_lam_label")
@@ -529,6 +532,9 @@ fun MobileLayout(
         label = "dock_alpha",
     )
 
+    val effectiveDockAlpha = if (effectiveModalOpen) 0f else dockAlpha
+
+    CompositionLocalProvider(LocalModalTracker provides modalTracker) {
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -542,14 +548,14 @@ fun MobileLayout(
                 .background(Color.Transparent),
         ) {
             // ── Corner Nook Top Bar ──
-            if (!isModalOpen) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .background(Color.Transparent)
-                        .statusBarsPadding()
-                        .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 10.dp),
-                ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .graphicsLayer { alpha = if (effectiveModalOpen) 0f else 1f }
+                    .background(Color.Transparent)
+                    .statusBarsPadding()
+                    .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 10.dp),
+            ) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -710,9 +716,8 @@ fun MobileLayout(
                         }
                     }
                 }
-                if (scrolled) {
-                    HorizontalDivider(thickness = 1.dp, color = CN.hairline)
-                }
+            if (scrolled && !effectiveModalOpen) {
+                HorizontalDivider(thickness = 1.dp, color = CN.hairline)
             }
 
             // ── Main Scroll Area ──
@@ -746,7 +751,7 @@ fun MobileLayout(
                         .widthIn(max = 768.dp)
                         .fillMaxWidth()
                         .offset(y = dockOffsetY)
-                        .alpha(dockAlpha)
+                        .alpha(effectiveDockAlpha)
                         .zIndex(30f)
                         .navigationBarsPadding()
                         .padding(start = 16.dp, end = 16.dp, bottom = 14.dp)
@@ -879,7 +884,7 @@ fun MobileLayout(
                         .widthIn(max = 768.dp)
                         .fillMaxWidth()
                         .offset(y = dockOffsetY)
-                        .alpha(dockAlpha)
+                        .alpha(effectiveDockAlpha)
                         .zIndex(30f)
                         .navigationBarsPadding()
                         .padding(start = 18.dp, end = 18.dp, bottom = 14.dp)
@@ -988,7 +993,7 @@ fun MobileLayout(
                         .widthIn(max = 768.dp)
                         .fillMaxWidth()
                         .offset(y = dockOffsetY)
-                        .alpha(dockAlpha)
+                        .alpha(effectiveDockAlpha)
                         .zIndex(30f)
                         .navigationBarsPadding()
                         .padding(start = 20.dp, end = 20.dp, bottom = 14.dp),
@@ -1622,5 +1627,6 @@ fun MobileLayout(
                 appState.gardenOwnerId,
             )
         }
+    }
     }
 }

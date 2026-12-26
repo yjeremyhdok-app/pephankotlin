@@ -64,6 +64,7 @@ import com.yjorimhdok.pephan.lib.getSavedGeminiApiKey
 import com.yjorimhdok.pephan.lib.saveGeminiApiKey
 import com.yjorimhdok.pephan.theme.CN
 import com.yjorimhdok.pephan.components.ui.themeSurface
+import com.yjorimhdok.pephan.components.ui.ReportModalOpen
 
 @Composable
 private fun ApiEyeIcon(size: Dp, color: Color, visible: Boolean) {
@@ -176,6 +177,7 @@ fun AiApiSetupDialog(
     val warnBg = if (isDark) Color(0x29FF6A4A) else Color(0xFFFFE2DA)
     val warnFg = if (isDark) Color(0xFFFF866B) else Color(0xFFD94A2B)
 
+    ReportModalOpen(true)
     Dialog(
         onDismissRequest = onClose,
         properties = DialogProperties(usePlatformDefaultWidth = false),

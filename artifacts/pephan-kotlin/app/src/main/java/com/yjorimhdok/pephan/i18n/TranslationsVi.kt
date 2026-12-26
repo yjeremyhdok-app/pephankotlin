@@ -392,6 +392,16 @@ internal object TranslationsVi {
         m["confirm_del_garden"] = "Xoá chủ vườn/chủ làm này? Toàn bộ dữ liệu liên quan sẽ bị xoá."
         m["del_worker_title"] = "Xoá người làm/tốp hái làm này?"
         m["del_garden_title"] = "Xoá chủ vườn/chủ làm này?"
+        m["del_irreversible_badge"] = "Không thể hoàn tác"
+        m["del_active_badge"] = "Đang chọn"
+        m["del_stat_days"] = "Ngày đã ghi"
+        m["del_stat_kg"] = "Tổng khối lượng"
+        m["del_stat_records"] = "lượt ghi"
+        m["del_stat_workers"] = "người làm"
+        m["del_stat_gardens"] = "chủ vườn"
+        m["del_no_data_safe"] = "Chưa có dữ liệu liên quan — an toàn để xoá"
+        m["del_ack_checkbox"] = "Tôi hiểu toàn bộ dữ liệu sẽ bị xoá vĩnh viễn"
+        m["del_pin_required_hint"] = "Sẽ yêu cầu nhập mật mã để xác nhận"
 
         // App Settings
         m["app_settings_title"] = "Cài đặt"

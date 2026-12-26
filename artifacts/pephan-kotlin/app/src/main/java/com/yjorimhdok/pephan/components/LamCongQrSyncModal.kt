@@ -76,6 +76,7 @@ import com.yjorimhdok.pephan.theme.CN
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.ByteArrayOutputStream
+import com.yjorimhdok.pephan.components.ui.ReportModalOpen
 
 private fun lcBitmapToPngDataUrl(bitmap: Bitmap): String {
     val bos = ByteArrayOutputStream()
@@ -254,6 +255,7 @@ fun LamCongQrSyncModal(
     val infoBg = if (isDark) Color(0x263B82F6) else Color(0xFFEFF6FF)
     val infoFg = if (isDark) Color(0xFF60A5FA) else Color(0xFF1D4ED8)
 
+    ReportModalOpen(true)
     Dialog(
         onDismissRequest = onClose,
         properties = DialogProperties(usePlatformDefaultWidth = false),

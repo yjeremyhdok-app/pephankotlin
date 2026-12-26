@@ -2112,24 +2112,19 @@ private fun HaiKhoanPage(
     }
 
     if (showPinVerify) {
-        Dialog(
-            onDismissRequest = { showPinVerify = false; pendingPinAction = null },
-            properties = DialogProperties(usePlatformDefaultWidth = false),
-        ) {
-            PinDialog(
-                prefs = prefs,
-                flow = PinDialogFlow.Verify,
-                onSuccess = {
-                    showPinVerify = false
-                    pendingPinAction?.invoke()
-                    pendingPinAction = null
-                },
-                onCancel = {
-                    showPinVerify = false
-                    pendingPinAction = null
-                },
-            )
-        }
+        PinDialog(
+            prefs = prefs,
+            flow = PinDialogFlow.Verify,
+            onSuccess = {
+                showPinVerify = false
+                pendingPinAction?.invoke()
+                pendingPinAction = null
+            },
+            onCancel = {
+                showPinVerify = false
+                pendingPinAction = null
+            },
+        )
     }
 }
 

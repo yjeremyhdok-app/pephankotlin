@@ -63,7 +63,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.zIndex
+import com.yjorimhdok.pephan.components.ui.ReportModalOpen
 import com.yjorimhdok.pephan.hooks.useT
 import com.yjorimhdok.pephan.lib.savePin
 import com.yjorimhdok.pephan.lib.verifyPin
@@ -449,6 +452,11 @@ fun PinDialog(
         else -> null
     }
 
+    ReportModalOpen(true)
+    Dialog(
+        onDismissRequest = onCancel,
+        properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
+    ) {
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -524,5 +532,6 @@ fun PinDialog(
                 )
             }
         }
+    }
     }
 }

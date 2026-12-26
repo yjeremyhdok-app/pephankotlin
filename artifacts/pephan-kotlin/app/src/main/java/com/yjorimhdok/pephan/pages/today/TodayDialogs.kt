@@ -132,6 +132,7 @@ import kotlin.math.hypot
 import kotlin.math.roundToLong
 import com.yjorimhdok.pephan.components.ui.themeSurface
 import com.yjorimhdok.pephan.components.ui.nookElevatedSurface
+import com.yjorimhdok.pephan.components.ui.ReportModalOpen
 
 /**
  * Port 1:1 từ các Dialog trong: artifacts/pephan/src/pages/today.tsx
@@ -204,6 +205,7 @@ fun TodayPriceDialog(
     val allItems = prices.map { it to false } + customOnlyPrices.map { it to true }
     val rows = allItems.chunked(4)
 
+    ReportModalOpen(true)
     Dialog(
         onDismissRequest = onClose,
         properties = DialogProperties(usePlatformDefaultWidth = false),
@@ -781,6 +783,7 @@ fun TodaySecondaryJobDialog(
         onClose()
     }
 
+    ReportModalOpen(true)
     Dialog(
         onDismissRequest = onClose,
         properties = DialogProperties(usePlatformDefaultWidth = false),
@@ -1690,6 +1693,7 @@ fun TodayJobSwitcherDialog(
     onClose: () -> Unit,
     t: (String) -> String,
 ) {
+    ReportModalOpen(true)
     Dialog(
         onDismissRequest = onClose,
         properties = DialogProperties(usePlatformDefaultWidth = false),
@@ -1815,6 +1819,7 @@ fun TodayCalcTypeDialog(
     onClose: () -> Unit,
     t: (String) -> String,
 ) {
+    ReportModalOpen(true)
     Dialog(
         onDismissRequest = onClose,
         properties = DialogProperties(usePlatformDefaultWidth = false),
@@ -1941,6 +1946,7 @@ fun TodayConfirmCenterDialog(
     onCancel: () -> Unit,
     onConfirm: () -> Unit,
 ) {
+    ReportModalOpen(true)
     Dialog(
         onDismissRequest = onCancel,
         properties = DialogProperties(usePlatformDefaultWidth = false),
@@ -2044,6 +2050,7 @@ fun TodayDupWarnDialog(
     }
     val dayNum = state.dateStr.split("-").getOrNull(2)?.toIntOrNull() ?: 0
 
+    ReportModalOpen(true)
     Dialog(
         onDismissRequest = onCancel,
         properties = DialogProperties(usePlatformDefaultWidth = false),
@@ -2174,6 +2181,7 @@ fun TodayAddBagPresetDialog(
         runCatching { focus.requestFocus() }
     }
 
+    ReportModalOpen(true)
     Dialog(
         onDismissRequest = onClose,
         properties = DialogProperties(usePlatformDefaultWidth = false),

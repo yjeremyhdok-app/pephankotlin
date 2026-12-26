@@ -138,6 +138,7 @@ import java.io.ByteArrayOutputStream
 import java.text.SimpleDateFormat
 import java.util.Locale
 import com.yjorimhdok.pephan.components.ui.themeSurface
+import com.yjorimhdok.pephan.components.ui.ReportModalOpen
 
 /**
  * Port 1:1 từ: artifacts/pephan/src/components/QrDataSyncModal.tsx
@@ -1213,6 +1214,7 @@ fun QrDataSyncModal(
     val selectedWorkerLabel = localData.workers.find { it.id == docWorkerId }?.name
         ?: t("reconcile_pick_worker")
 
+    ReportModalOpen(true)
     Dialog(
         onDismissRequest = onClose,
         properties = DialogProperties(usePlatformDefaultWidth = false),

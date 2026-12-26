@@ -81,10 +81,13 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.zIndex
 import com.yjorimhdok.pephan.components.AiApiSetupDialog
 import com.yjorimhdok.pephan.components.ApiSetupGearButton
 import com.yjorimhdok.pephan.components.ui.CornerNookDatePicker
+import com.yjorimhdok.pephan.components.ui.ReportModalOpen
 import com.yjorimhdok.pephan.components.ui.formatDisplayDate
 import com.yjorimhdok.pephan.components.ui.getLocalTodayYmd
 import com.yjorimhdok.pephan.hooks.useAppState
@@ -1829,24 +1832,22 @@ fun ScanPage(
         )
 
         // Method selection dialog
-        AnimatedVisibility(
-            visible = showMethodDialog,
-            enter = fadeIn(tween(160)),
-            exit = fadeOut(tween(160)),
-            modifier = Modifier
-                .fillMaxSize()
-                .zIndex(999f),
-        ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(Color(0x7315171C))
-                    .clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = null,
-                    ) { showMethodDialog = false },
-                contentAlignment = Alignment.BottomCenter,
+        if (showMethodDialog) {
+            ReportModalOpen(true)
+            Dialog(
+                onDismissRequest = { showMethodDialog = false },
+                properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
             ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(Color(0x7315171C))
+                        .clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null,
+                        ) { showMethodDialog = false },
+                    contentAlignment = Alignment.BottomCenter,
+                ) {
                 AnimatedVisibility(
                     visible = showMethodDialog,
                     enter = slideInVertically { it },
@@ -2022,26 +2023,25 @@ fun ScanPage(
                 }
             }
         }
+        }
 
         // New worker confirmation dialog
-        AnimatedVisibility(
-            visible = showNewWorkerDialog,
-            enter = fadeIn(tween(160)),
-            exit = fadeOut(tween(160)),
-            modifier = Modifier
-                .fillMaxSize()
-                .zIndex(200f),
-        ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(Color(0x7315171C))
-                    .clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = null,
-                    ) { showNewWorkerDialog = false },
-                contentAlignment = Alignment.BottomCenter,
+        if (showNewWorkerDialog) {
+            ReportModalOpen(true)
+            Dialog(
+                onDismissRequest = { showNewWorkerDialog = false },
+                properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
             ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(Color(0x7315171C))
+                        .clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null,
+                        ) { showNewWorkerDialog = false },
+                    contentAlignment = Alignment.BottomCenter,
+                ) {
                 AnimatedVisibility(
                     visible = showNewWorkerDialog,
                     enter = slideInVertically { it },
@@ -2224,6 +2224,7 @@ fun ScanPage(
                     }
                 }
             }
+        }
         }
     }
 

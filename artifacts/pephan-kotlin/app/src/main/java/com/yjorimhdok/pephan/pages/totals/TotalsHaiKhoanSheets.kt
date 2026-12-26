@@ -78,6 +78,7 @@ import kotlin.math.min
 import kotlin.math.roundToInt
 import com.yjorimhdok.pephan.components.ui.themeSurface
 import com.yjorimhdok.pephan.components.ui.nookElevatedSurface
+import com.yjorimhdok.pephan.components.ui.ReportModalOpen
 
 /**
  * Port 1:1 các bottom sheets & dialogs của HaiKhoanTotals từ artifacts/pephan/src/pages/totals.tsx:
@@ -99,6 +100,7 @@ internal fun TotalsHkHistorySheet(
     if (!open) return
     val tabularStyle = TextStyle(fontFeatureSettings = "tnum")
 
+    ReportModalOpen(true)
     Dialog(
         onDismissRequest = onClose,
         properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
@@ -338,6 +340,7 @@ internal fun TotalsHkRankingSheet(
     if (!open) return
     val tabularStyle = TextStyle(fontFeatureSettings = "tnum")
 
+    ReportModalOpen(true)
     Dialog(
         onDismissRequest = onClose,
         properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
@@ -723,6 +726,7 @@ internal fun TotalsHkDayDeductSheet(
         if (parsed != null && parsed > 0.0) min(parsed * 1000.0, computed) else computed
     }
 
+    ReportModalOpen(true)
     Dialog(
         onDismissRequest = onClose,
         properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
@@ -1252,6 +1256,7 @@ internal fun TotalsHkCustomAmountDialog(
     val tempEffective = if (tempVnd != null) min(tempVnd, maxInc) else maxInc
     val tempRemaining = max(0.0, maxInc - tempEffective)
 
+    ReportModalOpen(true)
     Dialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false),
@@ -1491,6 +1496,7 @@ internal fun TotalsHkPrintSheet(
     if (!open) return
     val tabularStyle = TextStyle(fontFeatureSettings = "tnum")
 
+    ReportModalOpen(true)
     Dialog(
         onDismissRequest = onClose,
         properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),

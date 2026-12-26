@@ -94,6 +94,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import com.yjorimhdok.pephan.components.ui.themeSurface
+import com.yjorimhdok.pephan.components.ui.ReportModalOpen
 
 // ── CornerNook Duotone Icons (no CN.* calls inside Canvas!) ─────────────────
 
@@ -416,6 +417,7 @@ fun FullScreenScanImageDialog(
     var offsetX by remember(bitmap) { mutableFloatStateOf(0f) }
     var offsetY by remember(bitmap) { mutableFloatStateOf(0f) }
 
+    ReportModalOpen(true)
     Dialog(
         onDismissRequest = onClose,
         properties = DialogProperties(usePlatformDefaultWidth = false),
@@ -631,6 +633,7 @@ private fun ConfirmDeleteDialog(
     val dangerBg = if (isDark) Color(0x2EFF5A47) else Color(0xFFFFE4DF)
     val dangerFg = if (isDark) Color(0xFFFF7A6A) else Color(0xFFD13F20)
 
+    ReportModalOpen(true)
     Dialog(
         onDismissRequest = onCancel,
         properties = DialogProperties(usePlatformDefaultWidth = false),
@@ -837,6 +840,7 @@ fun DocScanHistoryDialog(
         }
     }
 
+    ReportModalOpen(true)
     Dialog(
         onDismissRequest = {
             flushPendingEdit()
@@ -1888,6 +1892,7 @@ fun DocPersonPickerDialog(
     var showAddInput by remember(open) { mutableStateOf(false) }
     var draftName by remember(open, initialNewName) { mutableStateOf(initialNewName.trim()) }
 
+    ReportModalOpen(true)
     Dialog(
         onDismissRequest = onClose,
         properties = DialogProperties(usePlatformDefaultWidth = false),
