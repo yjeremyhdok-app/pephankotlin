@@ -112,7 +112,7 @@ internal object TranslationsVi {
         m["bao_count_label"] = "Số bao"
         m["bao_price_label"] = "Đơn giá / bao (nghìn đ)"
         m["bao_unit"] = "bao"
-        m["bag_preset_group_label"] = "Số bao cân cùng"
+        m["bag_preset_group_label"] = "Số bao cân cùng/lượng bao"
         m["custom_bag_dialog_title"] = "Thêm số bao tùy chỉnh"
         m["custom_bag_example_hint"] = "Ví dụ: 1,5 hoặc 3"
         m["add_btn"] = "Thêm"
