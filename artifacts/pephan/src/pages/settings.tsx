@@ -583,15 +583,6 @@ export default function SettingsPage() {
               </button>
             );
           })()}
-
-          <button
-            type="button"
-            onClick={() => setJobType(null)}
-            className="w-full text-center text-[12.5px] font-bold py-2 cursor-pointer"
-            style={{ color: "var(--cn-secondary)", fontFamily: "var(--font-display)" }}
-          >
-            {t("change_job")}
-          </button>
         </div>
       </section>
 

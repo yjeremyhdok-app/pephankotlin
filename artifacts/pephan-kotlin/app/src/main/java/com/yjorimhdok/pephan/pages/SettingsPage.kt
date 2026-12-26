@@ -960,20 +960,6 @@ fun SettingsPage(
                             }
                         }
                     }
-
-                    Text(
-                        text = t("change_job"),
-                        color = CN.secondary,
-                        fontSize = 12.5.sp,
-                        fontWeight = FontWeight.Bold,
-                        fontFamily = CN.fontRounded,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(12.dp))
-                            .clickable { appState.setJobType(null) }
-                            .padding(vertical = 8.dp),
-                    )
                 }
             }
 
