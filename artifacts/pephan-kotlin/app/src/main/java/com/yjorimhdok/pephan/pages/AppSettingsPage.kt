@@ -240,21 +240,10 @@ private fun StyleMotifStrip(
                 modifier = modifier
                     .height(10.dp)
                     .clip(RoundedCornerShape(999.dp))
-                    .background(
-                        Brush.horizontalGradient(
-                            colors = listOf(
-                                Color(0xFFD8E6FF),
-                                Color(0xFFC4ECFF),
-                                Color(0xFFD7D4FF),
-                                Color(0xFFFFDDF2),
-                            ),
-                        ),
-                    )
+                    .background(Color.White)
                     .border(
-                        width = 0.8.dp,
-                        brush = Brush.verticalGradient(
-                            colors = listOf(Color.White.copy(alpha = 0.95f), Color.White.copy(alpha = 0.35f)),
-                        ),
+                        width = 0.9.dp,
+                        color = Color(0xFFDCDCE0),
                         shape = RoundedCornerShape(999.dp),
                     ),
             ) {
@@ -268,21 +257,21 @@ private fun StyleMotifStrip(
                     Box(
                         modifier = Modifier
                             .weight(1.2f)
-                            .height(4.dp)
+                            .height(3.5.dp)
                             .clip(CircleShape)
-                            .background(Brush.horizontalGradient(listOf(IOS_GLASS_COLORS.systemCyan, IOS_GLASS_COLORS.systemBlue))),
+                            .background(Color(0xFF1C1C1E)),
                     )
                     Box(
                         modifier = Modifier
-                            .size(5.dp)
+                            .size(4.5.dp)
                             .clip(CircleShape)
-                            .background(IOS_GLASS_COLORS.systemIndigo.copy(alpha = 0.85f)),
+                            .background(Color(0xFF8E8E93)),
                     )
                     Box(
                         modifier = Modifier
-                            .size(5.dp)
+                            .size(4.5.dp)
                             .clip(CircleShape)
-                            .background(IOS_GLASS_COLORS.systemMint),
+                            .background(Color(0xFFC7C7CC)),
                     )
                 }
             }
@@ -1037,15 +1026,19 @@ fun AppSettingsPage(
                                 AppDesignStyle.CornerNook -> CN.accent
                                 AppDesignStyle.RibbonRelief -> RIBBON_RELIEF_COLORS.light.accent
                                 AppDesignStyle.AirmailPerf -> AIRMAIL_PERF_COLORS.ultramarine
-                                AppDesignStyle.IosGlass -> IOS_GLASS_COLORS.systemBlue
+                                AppDesignStyle.IosGlass -> if (CN.isDark) Color.White else Color.Black
                             }
                             val rowBg = if (active) {
-                                if (CN.isDark) CN.well else activeAccent.copy(alpha = 0.09f)
+                                when {
+                                    style == AppDesignStyle.IosGlass && !CN.isDark -> Color.White
+                                    CN.isDark -> CN.well
+                                    else -> activeAccent.copy(alpha = 0.09f)
+                                }
                             } else {
                                 if (CN.isIos) CN.canvas.copy(alpha = 0.65f) else CN.canvas
                             }
                             val rowBorderColor = if (active) activeAccent else CN.hairline
-                            val rowBorderWidth = if (active) 1.8.dp else 1.dp
+                            val rowBorderWidth = if (active) 1.6.dp else 1.dp
 
                         Row(
                             modifier = Modifier
@@ -1103,7 +1096,8 @@ fun AppSettingsPage(
                                 contentAlignment = Alignment.Center,
                             ) {
                                 if (active) {
-                                    AsCheckIcon(size = 14.dp, color = Color.White)
+                                    val checkTint = if (activeAccent == Color.White) Color.Black else Color.White
+                                    AsCheckIcon(size = 14.dp, color = checkTint)
                                 }
                             }
                         }

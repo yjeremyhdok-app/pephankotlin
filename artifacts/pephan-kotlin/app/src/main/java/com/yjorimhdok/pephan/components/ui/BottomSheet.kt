@@ -135,21 +135,17 @@ fun BottomSheet(
 
                 AppDesignStyle.IosGlass -> {
                     val glassFill = if (CN.isDark) {
-                        Color(0xFF1C1C22).copy(alpha = 0.90f)
+                        Color(0xFF141416).copy(alpha = 0.96f)
                     } else {
-                        Color.White.copy(alpha = 0.88f)
+                        Color.White.copy(alpha = 0.96f)
                     }
                     Modifier
-                        .shadow(30.dp, shape, ambientColor = CN.dockShadow, spotColor = CN.dockShadow)
+                        .shadow(28.dp, shape, ambientColor = CN.dockShadow, spotColor = CN.dockShadow)
                         .clip(shape)
                         .background(glassFill)
                         .border(
                             width = 0.9.dp,
-                            brush = Brush.verticalGradient(
-                                0.0f to CN.rimTop,
-                                0.35f to CN.rimBottom.copy(alpha = 0.35f),
-                                1.0f to Color.Transparent,
-                            ),
+                            color = CN.cardBorder,
                             shape = shape,
                         )
                 }

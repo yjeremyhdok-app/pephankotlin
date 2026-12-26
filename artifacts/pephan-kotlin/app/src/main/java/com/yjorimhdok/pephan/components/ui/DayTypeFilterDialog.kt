@@ -214,7 +214,8 @@ fun DayTypeFilterButton(
     val chipModifier = when {
         isActive && style == AppDesignStyle.IosGlass -> modifier
             .clip(chipShape)
-            .background(CN.accent)
+            .background(CN.surface)
+            .border(1.5.dp, CN.ink, chipShape)
         isActive && style == AppDesignStyle.RibbonRelief -> modifier
             .clip(chipShape)
             .background(CN.cardInkBg)
@@ -230,7 +231,7 @@ fun DayTypeFilterButton(
     }
 
     val fg = when {
-        isActive && style == AppDesignStyle.IosGlass -> Color.White
+        isActive && style == AppDesignStyle.IosGlass -> CN.ink
         isActive -> CN.inkInverse
         else -> CN.ink
     }
@@ -255,13 +256,13 @@ fun DayTypeFilterButton(
             Box(
                 modifier = Modifier
                     .clip(if (style == AppDesignStyle.AirmailPerf) RoundedCornerShape(6.dp) else CircleShape)
-                    .background(if (style == AppDesignStyle.IosGlass) Color.White.copy(alpha = 0.25f) else CN.spark)
+                    .background(if (style == AppDesignStyle.IosGlass) CN.ink else CN.spark)
                     .padding(horizontal = 6.dp, vertical = 1.dp),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
                     text = "$activeCount",
-                    color = Color.White,
+                    color = if (style == AppDesignStyle.IosGlass) CN.inkInverse else Color.White,
                     fontFamily = CN.fontRounded,
                     fontWeight = FontWeight.ExtraBold,
                     fontSize = 10.5.sp,
@@ -397,22 +398,44 @@ fun DayTypeFilterDialog(
                             horizontalArrangement = Arrangement.spacedBy(10.dp),
                             modifier = Modifier.weight(1f),
                         ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(38.dp)
-                                    .clip(if (style == AppDesignStyle.AirmailPerf) RoundedCornerShape(12.dp) else CircleShape)
-                                    .background(
-                                        when (style) {
-                                            AppDesignStyle.RibbonRelief -> themeAccentBrush()
-                                            else -> Brush.linearGradient(listOf(CN.accentSoft, CN.accentSoft))
-                                        },
-                                    ),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                FilterFunnelIcon(
-                                    size = 18.dp,
-                                    tint = if (style == AppDesignStyle.RibbonRelief) Color.White else CN.accent,
-                                )
+                            when (style) {
+                                AppDesignStyle.AirmailPerf -> PerforatedStampBadge(
+                                    backgroundColor = CN.accent,
+                                    width = 40.dp,
+                                    height = 34.dp,
+                                    notchesH = 3,
+                                    notchesV = 2,
+                                ) {
+                                    FilterFunnelIcon(size = 17.dp, tint = Color.White)
+                                }
+                                AppDesignStyle.RibbonRelief -> Box(
+                                    modifier = Modifier
+                                        .size(38.dp)
+                                        .clip(CircleShape)
+                                        .background(themeAccentBrush()),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    FilterFunnelIcon(size = 18.dp, tint = Color.White)
+                                }
+                                AppDesignStyle.IosGlass -> Box(
+                                    modifier = Modifier
+                                        .size(38.dp)
+                                        .clip(CircleShape)
+                                        .background(CN.surface)
+                                        .border(0.9.dp, CN.cardBorder, CircleShape),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    FilterFunnelIcon(size = 18.dp, tint = CN.ink)
+                                }
+                                AppDesignStyle.CornerNook -> Box(
+                                    modifier = Modifier
+                                        .size(38.dp)
+                                        .clip(CircleShape)
+                                        .background(CN.accentSoft),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    FilterFunnelIcon(size = 18.dp, tint = CN.accent)
+                                }
                             }
                             Text(
                                 text = t("filter_day_title"),
@@ -550,19 +573,25 @@ fun DayTypeFilterDialog(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
+                        val actionShape = if (style == AppDesignStyle.AirmailPerf) RoundedCornerShape(12.dp) else btnShape
                         Box(
                             modifier = Modifier
                                 .weight(1f)
                                 .height(46.dp)
                                 .alpha(if (hasSelection) 1f else 0.55f)
-                                .clip(btnShape)
-                                .background(CN.well)
+                                .clip(actionShape)
+                                .background(if (style == AppDesignStyle.IosGlass) CN.surface else CN.well)
+                                .then(
+                                    if (style == AppDesignStyle.IosGlass) Modifier.border(0.9.dp, CN.hairline, actionShape)
+                                    else if (style == AppDesignStyle.AirmailPerf) Modifier.border(1.dp, CN.cardBorder, actionShape)
+                                    else Modifier,
+                                )
                                 .clickable(onClick = onClear),
                             contentAlignment = Alignment.Center,
                         ) {
                             Text(
                                 text = t("filter_clear"),
-                                color = CN.ink,
+                                color = if (style == AppDesignStyle.IosGlass) CN.secondary else CN.ink,
                                 fontFamily = CN.fontRounded,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 13.5.sp,
@@ -574,14 +603,36 @@ fun DayTypeFilterDialog(
                             modifier = Modifier
                                 .weight(1f)
                                 .height(46.dp)
-                                .clip(btnShape)
-                                .background(themeAccentBrush())
+                                .clip(actionShape)
+                                .then(
+                                    if (style == AppDesignStyle.IosGlass) {
+                                        Modifier
+                                            .background(CN.surface)
+                                            .border(1.4.dp, CN.ink, actionShape)
+                                    } else {
+                                        Modifier.background(themeAccentBrush())
+                                    },
+                                )
+                                .then(
+                                    if (style == AppDesignStyle.AirmailPerf) {
+                                        Modifier.dashedStampBorder(
+                                            color = Color.White.copy(alpha = 0.45f),
+                                            cornerRadius = 8.dp,
+                                            strokeWidth = 0.9.dp,
+                                            dash = 4.dp,
+                                            gap = 3.dp,
+                                            inset = 3.dp,
+                                        )
+                                    } else {
+                                        Modifier
+                                    },
+                                )
                                 .clickable(onClick = onDismiss),
                             contentAlignment = Alignment.Center,
                         ) {
                             Text(
                                 text = t("filter_apply"),
-                                color = Color.White,
+                                color = if (style == AppDesignStyle.IosGlass) CN.ink else Color.White,
                                 fontFamily = CN.fontRounded,
                                 fontWeight = FontWeight.ExtraBold,
                                 fontSize = 13.5.sp,
@@ -609,13 +660,13 @@ private fun FilterOptionIcon(filter: DayTypeFilter, tint: Color) {
 
 @Composable
 private fun IosInsetGroup(content: @Composable () -> Unit) {
-    val bg = if (CN.isDark) Color(0xFF2C2C33).copy(alpha = 0.72f) else Color.White.copy(alpha = 0.85f)
+    val bg = if (CN.isDark) Color(0xFF18181B) else Color.White
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(18.dp))
             .background(bg)
-            .border(0.6.dp, CN.cardBorder.copy(alpha = 0.65f), RoundedCornerShape(18.dp)),
+            .border(0.8.dp, CN.cardBorder, RoundedCornerShape(18.dp)),
     ) {
         content()
     }

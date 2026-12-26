@@ -130,15 +130,15 @@ fun DynamicIslandProvider(
                     else -> RoundedCornerShape(999.dp)
                 }
                 val bg = when (style) {
-                    AppDesignStyle.IosGlass -> Color(0xFF000000)
+                    AppDesignStyle.IosGlass -> CN.surface
                     else -> CN.cardInkBg
                 }
                 val fg = when (style) {
-                    AppDesignStyle.IosGlass -> Color.White
+                    AppDesignStyle.IosGlass -> CN.ink
                     else -> CN.cardInkFg
                 }
                 val borderMod = when (style) {
-                    AppDesignStyle.IosGlass -> Modifier.border(0.8.dp, Color.White.copy(alpha = 0.16f), shape)
+                    AppDesignStyle.IosGlass -> Modifier.border(0.9.dp, CN.cardBorder, shape)
                     AppDesignStyle.RibbonRelief -> Modifier.border(1.dp, Color.White.copy(alpha = 0.16f), shape)
                     AppDesignStyle.AirmailPerf -> Modifier.border(1.dp, Color.White.copy(alpha = 0.22f), shape)
                     AppDesignStyle.CornerNook -> Modifier
@@ -178,7 +178,12 @@ fun DynamicIslandProvider(
                                 .background(CN.spark),
                         )
                     } else {
-                        PephanLogoMark(size = 18.dp, variant = PephanLogoVariant.Light)
+                        val logoVariant = if (style == AppDesignStyle.IosGlass && !CN.isDark) {
+                            PephanLogoVariant.Dark
+                        } else {
+                            PephanLogoVariant.Light
+                        }
+                        PephanLogoMark(size = 18.dp, variant = logoVariant)
                     }
                     Spacer(Modifier.width(8.dp))
                     Text(

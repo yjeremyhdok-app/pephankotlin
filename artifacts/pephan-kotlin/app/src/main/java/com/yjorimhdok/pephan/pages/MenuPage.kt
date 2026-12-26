@@ -172,17 +172,15 @@ fun MenuPage(
     ) {
         // ── Greeting card (Ink surface, styled per theme) ──
         val greetCardShape = RoundedCornerShape(CN.cardRadius)
-        val greetBg = when (CN.style) {
-            AppDesignStyle.IosGlass -> Brush.linearGradient(listOf(Color(0xFF0E47AD), CN.cardInkBg, Color(0xFF31247A)))
-            else -> Brush.linearGradient(listOf(CN.cardInkBg, CN.cardInkBg))
-        }
+        val greetBg = Brush.linearGradient(listOf(CN.cardInkBg, CN.cardInkBg))
+        val greetBorder = if (CN.isIos && !CN.isDark) CN.cardBorder else Color.White.copy(alpha = 0.16f)
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(greetCardShape)
                 .background(greetBg)
                 .then(
-                    if (CN.style != AppDesignStyle.CornerNook) Modifier.border(0.9.dp, Color.White.copy(alpha = 0.16f), greetCardShape)
+                    if (CN.style != AppDesignStyle.CornerNook) Modifier.border(0.9.dp, greetBorder, greetCardShape)
                     else Modifier,
                 )
                 .clickable {
@@ -273,7 +271,7 @@ fun MenuPage(
                 modifier = Modifier
                     .size(40.dp)
                     .clip(CircleShape)
-                    .background(Color(0x1FFFFFFF)),
+                    .background(if (CN.isIos && !CN.isDark) CN.well else Color(0x1FFFFFFF)),
                 contentAlignment = Alignment.Center,
             ) {
                 MenuChevronRight(size = 18.dp, color = CN.cardInkFg)

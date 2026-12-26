@@ -124,18 +124,15 @@ fun AboutPage() {
     ) {
         // Hero App Card: App Name + Version
         val heroShape = RoundedCornerShape(CN.cardRadius)
-        val heroBg = if (CN.isIos) {
-            Brush.linearGradient(listOf(Color(0xFF0E47AD), CN.cardInkBg, Color(0xFF31247A)))
-        } else {
-            Brush.linearGradient(listOf(CN.cardInkBg, CN.cardInkBg))
-        }
+        val heroBg = Brush.linearGradient(listOf(CN.cardInkBg, CN.cardInkBg))
+        val heroBorder = if (CN.isIos && !CN.isDark) CN.cardBorder else Color.White.copy(alpha = 0.16f)
         Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(heroShape)
                 .background(heroBg)
                 .then(
-                    if (CN.style != AppDesignStyle.CornerNook) Modifier.border(0.9.dp, Color.White.copy(alpha = 0.16f), heroShape)
+                    if (CN.style != AppDesignStyle.CornerNook) Modifier.border(0.9.dp, heroBorder, heroShape)
                     else Modifier,
                 ),
         ) {
@@ -159,7 +156,10 @@ fun AboutPage() {
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
-                PephanLogoMark(size = 72.dp, variant = PephanLogoVariant.Light)
+                PephanLogoMark(
+                    size = 72.dp,
+                    variant = if (CN.isIos && !CN.isDark) PephanLogoVariant.Dark else PephanLogoVariant.Light,
+                )
 
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
@@ -178,7 +178,7 @@ fun AboutPage() {
                     Box(
                         modifier = Modifier
                             .clip(if (CN.isStamp) RoundedCornerShape(8.dp) else CircleShape)
-                            .background(Color(0x24FFFFFF))
+                            .background(if (CN.isIos && !CN.isDark) CN.well else Color(0x24FFFFFF))
                             .padding(horizontal = 14.dp, vertical = 6.dp),
                     ) {
                         Text(

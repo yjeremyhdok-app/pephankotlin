@@ -53,6 +53,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.yjorimhdok.pephan.components.ui.AirmailStripeBar
+import com.yjorimhdok.pephan.components.ui.PerforatedStampBadge
 import com.yjorimhdok.pephan.components.ui.PostalPostmarkStamp
 import com.yjorimhdok.pephan.components.ui.TopographicContourOverlay
 import com.yjorimhdok.pephan.components.ui.dashedStampBorder
@@ -162,7 +163,7 @@ fun PastelAvatar(
  * - Corner Nook: notched squircle + Tomato disc
  * - Ribbon Relief: pine plinth + contour rings + amber→poppy top ribbon
  * - Airmail Perf: navy parcel + diagonal airmail stripe + dashed frame + postmark
- * - iOS Liquid Glass: luminous sapphire glass gradient + specular rim + glowing orb
+ * - iOS Liquid Glass: pure colorless white frosted glass card + crisp hairline rim
  * ───────────────────────────────────────────────────────────── */
 @Composable
 fun NookInkCard(
@@ -371,17 +372,16 @@ fun NookInkCard(
                         .padding(end = 6.dp, bottom = 2.dp),
                 )
                 if (badge != null) {
-                    val sealShape = RoundedCornerShape(14.dp)
-                    Box(
+                    PerforatedStampBadge(
+                        backgroundColor = CN.spark,
+                        width = badgeSize,
+                        height = badgeSize,
+                        notchesH = 3,
+                        notchesV = 3,
+                        borderColor = Color.White.copy(alpha = 0.28f),
                         modifier = Modifier
                             .align(Alignment.TopEnd)
-                            .padding(top = 19.dp, end = 16.dp)
-                            .size(badgeSize)
-                            .shadow(8.dp, sealShape, ambientColor = CN.spark, spotColor = CN.spark)
-                            .clip(sealShape)
-                            .background(CN.spark)
-                            .border(1.dp, Color.White.copy(alpha = 0.28f), sealShape),
-                        contentAlignment = Alignment.Center,
+                            .padding(top = 18.dp, end = 16.dp),
                     ) {
                         CompositionLocalProvider(LocalContentColor provides Color.White) {
                             badge()
@@ -402,55 +402,21 @@ fun NookInkCard(
 
         AppDesignStyle.IosGlass -> {
             val shape = RoundedCornerShape(26.dp)
-            val heroBrush = if (CN.isDark) {
-                Brush.linearGradient(
-                    colors = listOf(Color(0xFF0A2E6E), Color(0xFF0E1D44), Color(0xFF231854)),
-                    start = Offset(0f, 0f),
-                    end = Offset(900f, 600f),
-                )
-            } else {
-                Brush.linearGradient(
-                    colors = listOf(Color(0xFF0E47AD), Color(0xFF0B2A72), Color(0xFF31247A)),
-                    start = Offset(0f, 0f),
-                    end = Offset(900f, 600f),
-                )
-            }
+            val heroBg = if (CN.isDark) Color(0xFF161618) else Color.White
+            val heroBorder = if (CN.isDark) Color.White.copy(alpha = 0.14f) else CN.cardBorder
+            val badgeBg = if (CN.isDark) Color(0xFF242428) else Color(0xFFF5F5F7)
             Box(
                 modifier = modifier
                     .fillMaxWidth()
-                    .shadow(22.dp, shape, ambientColor = CN.accent.copy(alpha = 0.35f), spotColor = CN.dockShadow)
-                    .clip(shape)
-                    .background(heroBrush)
-                    .drawWithContent {
-                        // Luminous cyan ambient glow near top-right
-                        drawCircle(
-                            brush = Brush.radialGradient(
-                                colors = listOf(Color(0x5548C6FF), Color.Transparent),
-                                center = Offset(size.width * 0.88f, size.height * 0.14f),
-                                radius = size.maxDimension * 0.6f,
-                            ),
-                            radius = size.maxDimension * 0.6f,
-                            center = Offset(size.width * 0.88f, size.height * 0.14f),
-                        )
-                        // Curved top glass sheen reflection
-                        drawRect(
-                            brush = Brush.verticalGradient(
-                                0.0f to Color.White.copy(alpha = 0.22f),
-                                0.42f to Color.Transparent,
-                                1.0f to Color.Transparent,
-                            ),
-                        )
-                        drawContent()
-                    }
-                    .border(
-                        width = 1.dp,
-                        brush = Brush.verticalGradient(
-                            0.0f to Color.White.copy(alpha = 0.48f),
-                            0.45f to Color.White.copy(alpha = 0.14f),
-                            1.0f to Color.White.copy(alpha = 0.06f),
-                        ),
+                    .shadow(
+                        elevation = 16.dp,
                         shape = shape,
+                        ambientColor = CN.dockShadow,
+                        spotColor = CN.dockShadow,
                     )
+                    .clip(shape)
+                    .background(heroBg)
+                    .border(width = 0.9.dp, color = heroBorder, shape = shape)
                     .then(clickModifier),
             ) {
                 if (badge != null) {
@@ -460,21 +426,11 @@ fun NookInkCard(
                             .padding(top = 16.dp, end = 16.dp)
                             .size(badgeSize)
                             .clip(CircleShape)
-                            .background(
-                                Brush.verticalGradient(
-                                    colors = listOf(Color.White.copy(alpha = 0.30f), Color.White.copy(alpha = 0.12f)),
-                                ),
-                            )
-                            .border(
-                                width = 1.dp,
-                                brush = Brush.verticalGradient(
-                                    colors = listOf(Color.White.copy(alpha = 0.58f), Color.White.copy(alpha = 0.14f)),
-                                ),
-                                shape = CircleShape,
-                            ),
+                            .background(badgeBg)
+                            .border(width = 0.85.dp, color = heroBorder, shape = CircleShape),
                         contentAlignment = Alignment.Center,
                     ) {
-                        CompositionLocalProvider(LocalContentColor provides Color.White) {
+                        CompositionLocalProvider(LocalContentColor provides cardFg) {
                             badge()
                         }
                     }
@@ -548,7 +504,11 @@ fun NookCard(
                 if (CN.isIos || CN.isRelief || CN.isStamp) {
                     Modifier.border(
                         width = 0.85.dp,
-                        color = if (tone == NookCardTone.Ink) Color.White.copy(alpha = 0.14f) else CN.cardBorder.copy(alpha = 0.55f),
+                        color = if (tone == NookCardTone.Ink && !(CN.isIos && !CN.isDark)) {
+                            Color.White.copy(alpha = 0.14f)
+                        } else {
+                            CN.cardBorder.copy(alpha = 0.7f)
+                        },
                         shape = shape,
                     )
                 } else {
@@ -609,7 +569,7 @@ fun NookRankingBar(
     }
     val leaderBrush = when (CN.style) {
         AppDesignStyle.RibbonRelief -> Brush.horizontalGradient(listOf(CN.ribbonLow, CN.ribbonHigh))
-        AppDesignStyle.IosGlass -> Brush.horizontalGradient(listOf(CN.ribbonLow, CN.accent))
+        AppDesignStyle.IosGlass -> Brush.horizontalGradient(listOf(CN.ink, CN.ink))
         else -> Brush.horizontalGradient(listOf(CN.accent, CN.accent))
     }
 
@@ -712,11 +672,11 @@ fun NookCircleButton(
     }
     val fg = when (tone) {
         NookCircleTone.Ink -> CN.inkInverse
-        NookCircleTone.Accent -> Color.White
+        NookCircleTone.Accent -> if (CN.isIos) CN.inkInverse else Color.White
         else -> CN.ink
     }
 
-    val shape = if (CN.isStamp) RoundedCornerShape(14.dp) else CircleShape
+    val shape = if (CN.isStamp) RoundedCornerShape(12.dp) else CircleShape
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
     val scale by animateFloatAsState(
@@ -736,7 +696,11 @@ fun NookCircleButton(
             .shadow(6.dp, shape, ambientColor = CN.dockShadow, spotColor = CN.dockShadow)
             .clip(shape)
             .background(CN.surface)
-            .border(1.dp, CN.cardBorder, shape)
+            .border(1.1.dp, CN.cardBorder, shape)
+        tone == NookCircleTone.Accent && CN.isIos -> Modifier
+            .clip(shape)
+            .background(CN.surface)
+            .border(1.3.dp, CN.ink, shape)
         tone == NookCircleTone.Accent -> Modifier
             .clip(shape)
             .background(themeAccentBrush())

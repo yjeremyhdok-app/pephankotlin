@@ -579,8 +579,8 @@ fun HistoryReportDialog(
                         RptKpiCard(
                             modifier = Modifier.weight(1f),
                             bg = CN.cardInkBg,
-                            iconBg = Color.White.copy(alpha = 0.16f),
-                            iconTint = Color.White,
+                            iconBg = if (CN.isIos && !CN.isDark) CN.well else Color.White.copy(alpha = 0.16f),
+                            iconTint = if (CN.isIos && !CN.isDark) CN.cardInkFg else Color.White,
                             labelColor = CN.cardInkMuted,
                             valueColor = CN.cardInkFg,
                             subColor = CN.cardInkMuted,

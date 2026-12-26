@@ -1160,7 +1160,11 @@ internal fun TotalsStatsDialog(
                                                             .weight(1f)
                                                             .height(28.dp)
                                                             .clip(CircleShape)
-                                                            .background(if (active) CN.cardInkFg else Color(0x1FFFFFFF))
+                                                            .background(
+                                                                if (active) CN.cardInkFg
+                                                                else if (CN.isIos && !CN.isDark) CN.well
+                                                                else Color(0x1FFFFFFF),
+                                                            )
                                                             .clickable {
                                                                 divideBy = n
                                                                 showCustomDivide = false
@@ -1215,7 +1219,11 @@ internal fun TotalsStatsDialog(
                                                             .weight(1f)
                                                             .height(28.dp)
                                                             .clip(CircleShape)
-                                                            .background(if (customActive) CN.cardInkFg else Color(0x1FFFFFFF))
+                                                            .background(
+                                                                if (customActive) CN.cardInkFg
+                                                                else if (CN.isIos && !CN.isDark) CN.well
+                                                                else Color(0x1FFFFFFF),
+                                                            )
                                                             .clickable {
                                                                 showCustomDivide = true
                                                                 customDivideInput = ""

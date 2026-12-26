@@ -1637,8 +1637,8 @@ fun TodayKgGridSection(
                     .background(
                         when {
                             isGrandTotalSpeaking -> CN.accent
-                            canSpeakTotal -> Color.White.copy(alpha = 0.14f)
-                            else -> Color.White.copy(alpha = 0.06f)
+                            canSpeakTotal -> if (CN.isIos && !CN.isDark) CN.well else Color.White.copy(alpha = 0.14f)
+                            else -> if (CN.isIos && !CN.isDark) CN.well.copy(alpha = 0.6f) else Color.White.copy(alpha = 0.06f)
                         },
                     )
                     .then(
@@ -1649,7 +1649,7 @@ fun TodayKgGridSection(
                 IcoVolumeOn(
                     size = 18.dp,
                     tint = when {
-                        isGrandTotalSpeaking -> Color.White
+                        isGrandTotalSpeaking -> if (CN.isIos) CN.inkInverse else Color.White
                         canSpeakTotal -> CN.cardInkFg
                         else -> CN.cardInkMuted.copy(alpha = 0.45f)
                     },

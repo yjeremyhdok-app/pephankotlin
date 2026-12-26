@@ -303,40 +303,40 @@ fun PephanLogoMark(
                 }
 
                 AppDesignStyle.IosGlass -> {
-                    // Authentic iOS 26 Liquid Glass app icon squircle
+                    // Pure colorless iOS Liquid Glass squircle (white glass + black P, inverted in dark mode)
                     val iconRectTopLeft = Offset(10f, 10f)
                     val iconSize = Size(100f, 100f)
                     val r = CornerRadius(24f, 24f)
 
-                    // Subtle blue ambient drop shadow
+                    // Subtle neutral drop shadow
                     drawRoundRect(
-                        color = Color(0xFF0055CC).copy(alpha = if (isDark) 0.45f else 0.24f),
+                        color = Color.Black.copy(alpha = if (isDark) 0.55f else 0.12f),
                         topLeft = Offset(10f, 14f),
                         size = iconSize,
                         cornerRadius = r,
                     )
-                    // Deep luminous iOS gradient fill (Cyan → System Blue → Indigo)
+                    // Pure frosted glass base (no color)
                     drawRoundRect(
-                        brush = Brush.linearGradient(
-                            colors = listOf(
-                                Color(0xFF3CC2FF),
-                                Color(0xFF007AFF),
-                                Color(0xFF3E48E0),
-                            ),
-                            start = Offset(12f, 10f),
-                            end = Offset(108f, 110f),
+                        brush = Brush.verticalGradient(
+                            colors = if (isDark) {
+                                listOf(Color(0xFF1F1F23), Color(0xFF111113))
+                            } else {
+                                listOf(Color(0xFFFFFFFF), Color(0xFFF5F5F7))
+                            },
+                            startY = 10f,
+                            endY = 110f,
                         ),
                         topLeft = iconRectTopLeft,
                         size = iconSize,
                         cornerRadius = r,
                     )
-                    // Curved upper liquid glass highlight sheen
+                    // Subtle top specular glass reflection
                     val sheenPath = Path().apply {
                         moveTo(34f, 10f)
                         lineTo(86f, 10f)
                         cubicTo(99f, 10f, 110f, 21f, 110f, 34f)
                         lineTo(110f, 44f)
-                        cubicTo(82f, 58f, 38f, 52f, 10f, 64f)
+                        cubicTo(82f, 56f, 38f, 50f, 10f, 62f)
                         lineTo(10f, 34f)
                         cubicTo(10f, 21f, 21f, 10f, 34f, 10f)
                         close()
@@ -345,57 +345,25 @@ fun PephanLogoMark(
                         path = sheenPath,
                         brush = Brush.verticalGradient(
                             colors = listOf(
-                                Color.White.copy(alpha = 0.42f),
-                                Color.White.copy(alpha = 0.04f),
+                                Color.White.copy(alpha = if (isDark) 0.14f else 0.72f),
+                                Color.Transparent,
                             ),
                             startY = 10f,
-                            endY = 64f,
+                            endY = 62f,
                         ),
                     )
-                    // Crisp inner glass rim border
+                    // Crisp neutral hairline glass rim
                     drawRoundRect(
-                        brush = Brush.linearGradient(
-                            colors = listOf(
-                                Color.White.copy(alpha = 0.80f),
-                                Color.White.copy(alpha = 0.14f),
-                                Color.White.copy(alpha = 0.36f),
-                            ),
-                            start = Offset(10f, 10f),
-                            end = Offset(110f, 110f),
-                        ),
+                        color = if (isDark) Color.White.copy(alpha = 0.24f) else Color.Black.copy(alpha = 0.10f),
                         topLeft = iconRectTopLeft,
                         size = iconSize,
                         cornerRadius = r,
                         style = Stroke(width = 2.0f),
                     )
-                    // Luminous frosted cyan-mint corner orb accent
-                    drawCircle(
-                        brush = Brush.radialGradient(
-                            colors = listOf(
-                                Color(0xCCFFFFFF),
-                                Color(0x8864D2FF),
-                                Color.Transparent,
-                            ),
-                            center = Offset(88f, 30f),
-                            radius = 18f,
-                        ),
-                        radius = 18f,
-                        center = Offset(88f, 30f),
-                    )
-                    // Soft cast depth shadow behind white "P"
-                    scale(scaleX = 0.84f, scaleY = 0.84f, pivot = Offset(60f, 64f)) {
-                        drawPath(path = glyphPath, color = Color(0xFF002D7A).copy(alpha = 0.34f))
-                    }
-                    // Crisp glossy white "P"
+                    // Crisp monochrome "P" glyph
+                    val glyphColor = if (isDark) Color.White else Color.Black
                     scale(scaleX = 0.84f, scaleY = 0.84f, pivot = Offset(60f, 60f)) {
-                        drawPath(
-                            path = glyphPath,
-                            brush = Brush.verticalGradient(
-                                colors = listOf(Color.White, Color(0xFFEAF4FF)),
-                                startY = 34f,
-                                endY = 96f,
-                            ),
-                        )
+                        drawPath(path = glyphPath, color = glyphColor)
                     }
                 }
             }

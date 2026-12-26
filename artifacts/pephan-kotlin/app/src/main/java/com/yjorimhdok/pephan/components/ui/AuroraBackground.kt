@@ -144,54 +144,8 @@ fun AuroraBackground(
                     }
 
                     AppDesignStyle.IosGlass -> {
-                        // Luminous iOS 26 multi-orb ambient mesh sky backdrop
-                        drawRect(
-                            brush = Brush.verticalGradient(
-                                0.0f to canvasTop,
-                                0.52f to canvas,
-                                1.0f to canvasBottom,
-                            ),
-                        )
-                        // Top-right cyan atmospheric glow
-                        drawCircle(
-                            brush = Brush.radialGradient(
-                                colors = listOf(sunGlow, Color.Transparent),
-                                center = Offset(size.width * 0.86f, size.height * 0.10f),
-                                radius = size.width * 0.82f,
-                            ),
-                            radius = size.width * 0.82f,
-                            center = Offset(size.width * 0.86f, size.height * 0.10f),
-                        )
-                        // Top-left periwinkle glow
-                        drawCircle(
-                            brush = Brush.radialGradient(
-                                colors = listOf(orbTertiary, Color.Transparent),
-                                center = Offset(size.width * 0.12f, size.height * 0.28f),
-                                radius = size.width * 0.72f,
-                            ),
-                            radius = size.width * 0.72f,
-                            center = Offset(size.width * 0.12f, size.height * 0.28f),
-                        )
-                        // Bottom-right soft rose pearl glow (shines through the Liquid Glass tab bar!)
-                        drawCircle(
-                            brush = Brush.radialGradient(
-                                colors = listOf(orbSecondary, Color.Transparent),
-                                center = Offset(size.width * 0.78f, size.height * 0.86f),
-                                radius = size.width * 0.85f,
-                            ),
-                            radius = size.width * 0.85f,
-                            center = Offset(size.width * 0.78f, size.height * 0.86f),
-                        )
-                        // Subtle bottom-left cool blue wash behind floating dock
-                        drawCircle(
-                            brush = Brush.radialGradient(
-                                colors = listOf(sunGlow.copy(alpha = sunGlow.alpha * 0.55f), Color.Transparent),
-                                center = Offset(size.width * 0.18f, size.height * 0.92f),
-                                radius = size.width * 0.70f,
-                            ),
-                            radius = size.width * 0.70f,
-                            center = Offset(size.width * 0.18f, size.height * 0.92f),
-                        )
+                        // Pure colorless white (light) / pure OLED black (dark) backdrop
+                        drawRect(color = canvas)
                     }
                 }
             },

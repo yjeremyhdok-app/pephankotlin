@@ -1106,7 +1106,7 @@ internal object TranslationsVi {
         m["style_corner_nook_desc"] = "Xám dịu · Đen trắng · Cam"
         m["style_ribbon_relief_desc"] = "Nền trời sáng · Xanh thông · Dải cam"
         m["style_airmail_perf_desc"] = "Xanh băng · Tem bưu chính · Xanh lam"
-        m["style_ios_glass_desc"] = "Kính lỏng · Thanh tab mờ · Chuẩn iOS"
+        m["style_ios_glass_desc"] = "Trắng tinh khiết · Kính mờ · Chuẩn iOS"
     }
 
     val map: Map<String, String> = LinkedHashMap<String, String>().apply {

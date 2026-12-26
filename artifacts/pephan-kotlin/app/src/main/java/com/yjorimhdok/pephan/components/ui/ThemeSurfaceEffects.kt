@@ -3,9 +3,12 @@ package com.yjorimhdok.pephan.components.ui
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
+import androidx.compose.ui.Alignment
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -44,9 +47,7 @@ fun themeAccentBrush(): Brush {
         AppDesignStyle.RibbonRelief -> Brush.linearGradient(
             colors = listOf(CN.ribbonLow, CN.ribbonHigh),
         )
-        AppDesignStyle.IosGlass -> Brush.verticalGradient(
-            colors = listOf(CN.ribbonLow.copy(alpha = 0.92f), CN.accent),
-        )
+        AppDesignStyle.IosGlass -> SolidColor(CN.ink)
         AppDesignStyle.AirmailPerf -> SolidColor(CN.accent)
         AppDesignStyle.CornerNook -> SolidColor(CN.accent)
     }
@@ -60,21 +61,21 @@ fun Modifier.liquidGlassChrome(
 ): Modifier {
     val isDark = CN.isDark
     val topFill = if (isDark) {
-        Color(0xFF282832).copy(alpha = if (strong) 0.80f else 0.66f)
+        Color(0xFF1A1A1D).copy(alpha = if (strong) 0.90f else 0.82f)
     } else {
-        Color.White.copy(alpha = if (strong) 0.86f else 0.68f)
+        Color.White.copy(alpha = if (strong) 0.96f else 0.94f)
     }
     val bottomFill = if (isDark) {
-        Color(0xFF14141A).copy(alpha = if (strong) 0.72f else 0.56f)
+        Color(0xFF111113).copy(alpha = if (strong) 0.86f else 0.78f)
     } else {
-        Color(0xFFF0F4FC).copy(alpha = if (strong) 0.72f else 0.52f)
+        Color.White.copy(alpha = if (strong) 0.92f else 0.90f)
     }
-    val rimTop = CN.rimTop
-    val rimMid = if (isDark) Color.White.copy(alpha = 0.08f) else Color.White.copy(alpha = 0.35f)
-    val rimBottom = CN.rimBottom
-    val sheen = CN.glassSheen
+    val rimTop = if (isDark) Color.White.copy(alpha = 0.24f) else Color.Black.copy(alpha = 0.08f)
+    val rimMid = if (isDark) Color.White.copy(alpha = 0.10f) else Color.Black.copy(alpha = 0.05f)
+    val rimBottom = if (isDark) Color.White.copy(alpha = 0.16f) else Color.Black.copy(alpha = 0.10f)
+    val sheen = if (isDark) Color.White.copy(alpha = 0.06f) else Color.White.copy(alpha = 0.55f)
     val shadowColor = CN.dockShadow
-    val strokeWidth = if (strong) 1.25.dp else 1.dp
+    val strokeWidth = if (strong) 0.9.dp else 0.8.dp
 
     return this
         .shadow(
@@ -89,24 +90,11 @@ fun Modifier.liquidGlassChrome(
             shape = shape,
         )
         .drawWithContent {
-            // Subtle upper curved liquid glass reflection sheen
             drawRect(
                 brush = Brush.verticalGradient(
-                    0.0f to sheen.copy(alpha = sheen.alpha * if (strong) 0.65f else 0.45f),
-                    0.38f to Color.Transparent,
+                    0.0f to sheen,
+                    0.35f to Color.Transparent,
                     1.0f to Color.Transparent,
-                ),
-            )
-            // Faint diagonal caustic glint
-            drawRect(
-                brush = Brush.linearGradient(
-                    colors = listOf(
-                        Color.Transparent,
-                        sheen.copy(alpha = sheen.alpha * 0.22f),
-                        Color.Transparent,
-                    ),
-                    start = Offset(0f, 0f),
-                    end = Offset(size.width * 0.85f, size.height),
                 ),
             )
             drawContent()
@@ -115,7 +103,7 @@ fun Modifier.liquidGlassChrome(
             width = strokeWidth,
             brush = Brush.linearGradient(
                 0.0f to rimTop,
-                0.45f to rimMid,
+                0.5f to rimMid,
                 1.0f to rimBottom,
             ),
             shape = shape,
@@ -325,4 +313,78 @@ fun PostalPostmarkStamp(
             )
         }
     }
+}
+
+/** Build a scalloped/perforated postage-stamp Path filling (0,0)-(w,h) */
+private fun buildStampBadgePath(
+    w: Float,
+    h: Float,
+    notchesH: Int = 3,
+    notchesV: Int = 2,
+    notchRadius: Float = 3.2f,
+): Path {
+    val path = Path()
+    val stepX = w / (notchesH + 1)
+    val stepY = h / (notchesV + 1)
+    val r = notchRadius.coerceAtMost(minOf(stepX, stepY) * 0.34f)
+
+    path.moveTo(0f, 0f)
+    for (i in 1..notchesH) {
+        val cx = i * stepX
+        path.lineTo(cx - r, 0f)
+        path.cubicTo(cx - r, r * 1.15f, cx + r, r * 1.15f, cx + r, 0f)
+    }
+    path.lineTo(w, 0f)
+    for (i in 1..notchesV) {
+        val cy = i * stepY
+        path.lineTo(w, cy - r)
+        path.cubicTo(w - r * 1.15f, cy - r, w - r * 1.15f, cy + r, w, cy + r)
+    }
+    path.lineTo(w, h)
+    for (i in notchesH downTo 1) {
+        val cx = i * stepX
+        path.lineTo(cx + r, h)
+        path.cubicTo(cx + r, h - r * 1.15f, cx - r, h - r * 1.15f, cx - r, h)
+    }
+    path.lineTo(0f, h)
+    for (i in notchesV downTo 1) {
+        val cy = i * stepY
+        path.lineTo(0f, cy + r)
+        path.cubicTo(r * 1.15f, cy + r, r * 1.15f, cy - r, 0f, cy - r)
+    }
+    path.close()
+    return path
+}
+
+/** Iconic scalloped postage-stamp badge for Airmail Perf tabs, headers, and badges */
+@Composable
+fun PerforatedStampBadge(
+    backgroundColor: Color,
+    modifier: Modifier = Modifier,
+    width: Dp = 36.dp,
+    height: Dp = 28.dp,
+    notchesH: Int = 3,
+    notchesV: Int = 2,
+    borderColor: Color = Color.Transparent,
+    content: @Composable BoxScope.() -> Unit,
+) {
+    Box(
+        modifier = modifier
+            .size(width = width, height = height)
+            .drawBehind {
+                val p = buildStampBadgePath(
+                    w = size.width,
+                    h = size.height,
+                    notchesH = notchesH,
+                    notchesV = notchesV,
+                    notchRadius = 2.4.dp.toPx(),
+                )
+                drawPath(path = p, color = backgroundColor)
+                if (borderColor != Color.Transparent) {
+                    drawPath(path = p, color = borderColor, style = Stroke(width = 0.85.dp.toPx()))
+                }
+            },
+        contentAlignment = Alignment.Center,
+        content = content,
+    )
 }
