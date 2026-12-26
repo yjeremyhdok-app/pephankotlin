@@ -136,6 +136,7 @@ import kotlinx.coroutines.withContext
 import java.io.ByteArrayOutputStream
 import java.text.SimpleDateFormat
 import java.util.Locale
+import com.yjorimhdok.pephan.components.ui.themeSurface
 
 /**
  * Port 1:1 từ: artifacts/pephan/src/components/QrDataSyncModal.tsx
@@ -1430,8 +1431,7 @@ fun QrDataSyncModal(
                                         Row(
                                             modifier = Modifier
                                                 .height(32.dp)
-                                                .clip(RoundedCornerShape(999.dp))
-                                                .background(CN.surface)
+                                                .themeSurface(RoundedCornerShape(999.dp), elevation = 6.dp)
                                                 .clickable { generatedPayload = null }
                                                 .padding(horizontal = 12.dp),
                                             verticalAlignment = Alignment.CenterVertically,
@@ -2171,8 +2171,7 @@ private fun QrScanTabSection(
                         Column(
                             modifier = Modifier
                                 .weight(1f)
-                                .clip(RoundedCornerShape(18.dp))
-                                .background(CN.surface)
+                                .themeSurface(RoundedCornerShape(18.dp), elevation = 4.dp)
                                 .padding(horizontal = 12.dp, vertical = 10.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
                         ) {
@@ -2288,8 +2287,7 @@ private fun QrScanTabSection(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(104.dp)
-                        .clip(RoundedCornerShape(18.dp))
-                        .background(CN.surface)
+                        .themeSurface(RoundedCornerShape(18.dp), elevation = 4.dp)
                         .padding(12.dp),
                 ) {
                     BasicTextField(
@@ -2915,8 +2913,7 @@ private fun DocReviewSection(
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(42.dp)
-                            .clip(RoundedCornerShape(999.dp))
-                            .background(CN.surface)
+                            .themeSurface(RoundedCornerShape(999.dp), elevation = 6.dp)
                             .padding(horizontal = 14.dp),
                         contentAlignment = Alignment.CenterStart,
                     ) {
@@ -3044,8 +3041,7 @@ private fun DocReviewSection(
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(42.dp)
-                            .clip(RoundedCornerShape(999.dp))
-                            .background(CN.surface)
+                            .themeSurface(RoundedCornerShape(999.dp), elevation = 6.dp)
                             .clickable { onShowDatePickerChange(true) }
                             .padding(horizontal = 12.dp),
                         verticalAlignment = Alignment.CenterVertically,
@@ -3082,8 +3078,7 @@ private fun DocReviewSection(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .height(42.dp)
-                                .clip(RoundedCornerShape(999.dp))
-                                .background(CN.surface)
+                                .themeSurface(RoundedCornerShape(999.dp), elevation = 6.dp)
                                 .padding(horizontal = 12.dp),
                             contentAlignment = Alignment.CenterStart,
                         ) {
@@ -3123,8 +3118,7 @@ private fun DocReviewSection(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .height(42.dp)
-                                .clip(RoundedCornerShape(999.dp))
-                                .background(CN.surface)
+                                .themeSurface(RoundedCornerShape(999.dp), elevation = 6.dp)
                                 .clickable { onOpenOwnerPicker() }
                                 .padding(horizontal = 10.dp),
                             verticalAlignment = Alignment.CenterVertically,
@@ -3278,8 +3272,7 @@ private fun DocReviewSection(
                     Row(
                         modifier = Modifier
                             .height(28.dp)
-                            .clip(RoundedCornerShape(999.dp))
-                            .background(CN.surface)
+                            .themeSurface(RoundedCornerShape(999.dp), elevation = 6.dp)
                             .clickable {
                                 onColumnsChange(docColumns + listOf(List(DOC_ROWS_PER_COL) { "" }))
                             }
@@ -3352,8 +3345,7 @@ private fun DocReviewSection(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .height(36.dp)
-                                    .clip(RoundedCornerShape(12.dp))
-                                    .background(CN.surface),
+                                    .themeSurface(RoundedCornerShape(12.dp), elevation = 2.dp),
                                 contentAlignment = Alignment.Center,
                             ) {
                                 BasicTextField(
@@ -3471,8 +3463,7 @@ private fun DocReviewSection(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .heightIn(max = 96.dp)
-                                .clip(RoundedCornerShape(12.dp))
-                                .background(CN.surface)
+                                .themeSurface(RoundedCornerShape(12.dp), elevation = 2.dp)
                                 .verticalScroll(rememberScrollState())
                                 .padding(8.dp),
                         )

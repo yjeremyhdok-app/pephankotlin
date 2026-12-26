@@ -188,7 +188,6 @@ function ThemeColorStrip({ colors }: { colors: string[] }) {
 
 
 const OS_PALETTE: Record<string, string[]> = {
-  ios:       ["#007AFF", "#34C759", "#FF9500", "#AF52DE", "#8E8E93"],
   coloros:   ["#1BA462", "#FF6B35", "#4285F4", "#9C27B0", "#607D8B"],
   harmonyos: ["#1677FF", "#52C41A", "#FA8C16", "#722ED1", "#13C2C2"],
   oneui:     ["#1428A0", "#00BCD4", "#FF5722", "#9C27B0", "#607D8B"],
@@ -312,7 +311,6 @@ export default function AppSettingsPage() {
   };
 
   const themeLabel: Record<string, string> = {
-    ios: "iOS 18 Style",
     coloros: "ColorOS 15 Style",
     harmonyos: "HarmonyOS 4 Style",
     oneui: "One UI 7 Style",
@@ -321,7 +319,6 @@ export default function AppSettingsPage() {
   };
 
   const fontLabel: Record<string, string> = {
-    ios: "SF Pro Display",
     coloros: "Poppins / OPPO Sans",
     harmonyos: "Noto Sans / HarmonyOS Sans",
     oneui: "Roboto / Samsung One",
@@ -330,7 +327,6 @@ export default function AppSettingsPage() {
   };
 
   const radiusLabel: Record<string, string> = {
-    ios: "16pt (iOS Standard)",
     coloros: "20px (ColorOS Rounded)",
     harmonyos: "16px (HarmonyOS)",
     oneui: "28px (One UI Extra Round)",
@@ -339,7 +335,6 @@ export default function AppSettingsPage() {
   };
 
   const shadowLabel: Record<string, string> = {
-    ios: "Bóng nhẹ (Soft Shadow)",
     coloros: "Glassmorphism + Soft Shadow",
     harmonyos: "Background Blur + Soft Shadow",
     oneui: "Rất nhẹ / Minimal Shadow",
@@ -348,7 +343,6 @@ export default function AppSettingsPage() {
   };
 
   const navLabel: Record<string, string> = {
-    ios: "Frosted Glass (Kính mờ)",
     coloros: "Floating Notch Bar",
     harmonyos: "Frosted Glass + Blur",
     oneui: "Clean Flat Bar",

@@ -80,6 +80,7 @@ import com.yjorimhdok.pephan.lib.markIntroSeen
 import com.yjorimhdok.pephan.theme.CN
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import com.yjorimhdok.pephan.components.ui.themeSurface
 
 /**
  * Port 1:1 từ: artifacts/pephan/src/components/IntroScreen.tsx
@@ -349,8 +350,7 @@ fun IntroScreen(
                         modifier = Modifier
                             .widthIn(max = 384.dp)
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(30.dp))
-                            .background(CN.surface)
+                            .themeSurface(RoundedCornerShape(30.dp), elevation = 6.dp)
                             .padding(if (isLandscape) 20.dp else 28.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
@@ -463,8 +463,7 @@ fun IntroScreen(
                                     Box(
                                         modifier = Modifier
                                             .size(36.dp)
-                                            .clip(CircleShape)
-                                            .background(CN.surface),
+                                            .themeSurface(CircleShape, elevation = 3.dp),
                                         contentAlignment = Alignment.Center,
                                     ) {
                                         bullet.icon(18.dp, CN.ink)

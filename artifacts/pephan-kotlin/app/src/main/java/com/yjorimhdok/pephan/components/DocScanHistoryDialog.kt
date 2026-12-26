@@ -93,6 +93,7 @@ import kotlinx.coroutines.withContext
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import com.yjorimhdok.pephan.components.ui.themeSurface
 
 // ── CornerNook Duotone Icons (no CN.* calls inside Canvas!) ─────────────────
 
@@ -650,8 +651,7 @@ private fun ConfirmDeleteDialog(
                 modifier = Modifier
                     .widthIn(max = 360.dp)
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(28.dp))
-                    .background(CN.surface)
+                    .themeSurface(RoundedCornerShape(28.dp), elevation = 6.dp)
                     .consumeAndDismissKeyboard()
                     .padding(20.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -865,8 +865,7 @@ fun DocScanHistoryDialog(
                     .widthIn(max = 448.dp)
                     .fillMaxWidth()
                     .heightIn(max = maxSheetH)
-                    .clip(RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp))
-                    .background(CN.surface)
+                    .themeSurface(RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp), elevation = 12.dp, strongGlass = true)
                     .consumeAndDismissKeyboard()
                     .navigationBarsPadding()
                     .imePadding()
@@ -1613,8 +1612,7 @@ private fun ScanEntryDetailView(
                     Row(
                         modifier = Modifier
                             .height(28.dp)
-                            .clip(RoundedCornerShape(999.dp))
-                            .background(CN.surface)
+                            .themeSurface(RoundedCornerShape(999.dp), elevation = 6.dp)
                             .clickable {
                                 onColumnsChange(columns + listOf(List(DOC_ROWS_PER_COL) { "" }))
                             }
@@ -1691,8 +1689,7 @@ private fun ScanEntryDetailView(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .height(34.dp)
-                                    .clip(RoundedCornerShape(11.dp))
-                                    .background(CN.surface),
+                                    .themeSurface(RoundedCornerShape(11.dp), elevation = 2.dp),
                                 contentAlignment = Alignment.Center,
                             ) {
                                 BasicTextField(
@@ -1817,8 +1814,7 @@ private fun ScanEntryDetailView(
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(max = 140.dp)
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(CN.surface)
+                        .themeSurface(RoundedCornerShape(14.dp), elevation = 4.dp)
                         .verticalScroll(rememberScrollState())
                         .padding(10.dp),
                 )
@@ -1836,8 +1832,7 @@ private fun ScanMetaChip(
 ) {
     Row(
         modifier = modifier
-            .clip(RoundedCornerShape(16.dp))
-            .background(CN.surface)
+            .themeSurface(RoundedCornerShape(16.dp), elevation = 4.dp)
             .padding(horizontal = 10.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -1915,8 +1910,7 @@ fun DocPersonPickerDialog(
                     .widthIn(max = 400.dp)
                     .fillMaxWidth()
                     .heightIn(max = maxDialogH)
-                    .clip(RoundedCornerShape(28.dp))
-                    .background(CN.surface)
+                    .themeSurface(RoundedCornerShape(28.dp), elevation = 6.dp)
                     .consumeAndDismissKeyboard()
                     .padding(18.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -2135,8 +2129,7 @@ fun DocPersonPickerDialog(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .height(42.dp)
-                                    .clip(CircleShape)
-                                    .background(CN.surface)
+                                    .themeSurface(CircleShape, elevation = 3.dp)
                                     .padding(horizontal = 14.dp),
                                 contentAlignment = Alignment.CenterStart,
                             ) {

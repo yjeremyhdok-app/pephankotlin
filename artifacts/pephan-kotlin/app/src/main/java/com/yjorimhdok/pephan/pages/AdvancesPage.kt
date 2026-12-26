@@ -114,6 +114,8 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import kotlin.math.roundToLong
+import com.yjorimhdok.pephan.components.ui.themeSurface
+import com.yjorimhdok.pephan.components.ui.nookElevatedSurface
 
 /**
  * Port 1:1 từ: artifacts/pephan/src/pages/advances.tsx
@@ -1044,8 +1046,7 @@ fun AdvancesPage(
                     Row(
                         modifier = Modifier
                             .height(44.dp)
-                            .clip(CircleShape)
-                            .background(CN.surface)
+                            .themeSurface(CircleShape, elevation = 3.dp)
                             .clickable { handlePrint() }
                             .padding(horizontal = 16.dp),
                         verticalAlignment = Alignment.CenterVertically,
@@ -1081,8 +1082,7 @@ fun AdvancesPage(
                                     Row(
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .clip(RoundedCornerShape(18.dp))
-                                            .background(CN.surface)
+                                            .themeSurface(RoundedCornerShape(18.dp), elevation = 4.dp)
                                             .padding(horizontal = 12.dp, vertical = 9.dp),
                                         verticalAlignment = Alignment.CenterVertically,
                                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -1144,8 +1144,7 @@ fun AdvancesPage(
                                     Column(
                                         modifier = Modifier
                                             .weight(1f)
-                                            .clip(RoundedCornerShape(18.dp))
-                                            .background(CN.surface)
+                                            .themeSurface(RoundedCornerShape(18.dp), elevation = 4.dp)
                                             .padding(horizontal = 10.dp, vertical = 8.dp),
                                         verticalArrangement = Arrangement.spacedBy(3.dp),
                                     ) {
@@ -1203,8 +1202,7 @@ fun AdvancesPage(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(26.dp))
-                            .background(CN.cardInkBg)
+                            .nookElevatedSurface(RoundedCornerShape(26.dp), CN.cardInkBg, elevation = 6.dp, borderColor = Color.White.copy(alpha = 0.18f))
                             .padding(16.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -1259,8 +1257,7 @@ fun AdvancesPage(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(28.dp))
-                    .background(CN.surface)
+                    .themeSurface(RoundedCornerShape(28.dp), elevation = 6.dp)
                     .padding(12.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -1363,8 +1360,7 @@ fun AdvancesPage(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .alpha(if (isPaid) 0.72f else 1f)
-                                .clip(RoundedCornerShape(26.dp))
-                                .background(CN.surface)
+                                .themeSurface(RoundedCornerShape(26.dp), elevation = 6.dp)
                                 .padding(16.dp),
                             verticalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
@@ -1541,8 +1537,7 @@ fun AdvancesPage(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .alpha(if (isPaid) 0.72f else 1f)
-                                .clip(RoundedCornerShape(26.dp))
-                                .background(CN.surface)
+                                .themeSurface(RoundedCornerShape(26.dp), elevation = 6.dp)
                                 .padding(16.dp),
                             verticalArrangement = Arrangement.spacedBy(10.dp),
                         ) {
@@ -1670,8 +1665,7 @@ fun AdvancesPage(
                                     meta.parts.forEach { p ->
                                         Row(
                                             modifier = Modifier
-                                                .clip(CircleShape)
-                                                .background(CN.surface)
+                                                .themeSurface(CircleShape, elevation = 3.dp)
                                                 .padding(horizontal = 10.dp, vertical = 4.dp),
                                             verticalAlignment = Alignment.CenterVertically,
                                             horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -1732,8 +1726,7 @@ fun AdvancesPage(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(30.dp))
-                        .background(CN.surface)
+                        .themeSurface(RoundedCornerShape(30.dp), elevation = 6.dp)
                         .padding(32.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -1900,8 +1893,7 @@ fun AdvancesPage(
                             .fillMaxWidth()
                             .widthIn(max = 448.dp)
                             .heightIn(max = 480.dp)
-                            .clip(RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp))
-                            .background(CN.surface)
+                            .themeSurface(RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp), elevation = 12.dp, strongGlass = true)
                             .clickable(
                                 interactionSource = remember { MutableInteractionSource() },
                                 indication = null,
@@ -2045,8 +2037,7 @@ fun AdvancesPage(
                         modifier = Modifier
                             .fillMaxWidth()
                             .widthIn(max = 448.dp)
-                            .clip(RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp))
-                            .background(CN.surface)
+                            .themeSurface(RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp), elevation = 12.dp, strongGlass = true)
                             .clickable(
                                 interactionSource = remember { MutableInteractionSource() },
                                 indication = null,
@@ -2173,8 +2164,7 @@ fun AdvancesPage(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .widthIn(max = 448.dp)
-                                .clip(RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp))
-                                .background(CN.surface)
+                                .themeSurface(RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp), elevation = 12.dp, strongGlass = true)
                                 .clickable(
                                     interactionSource = remember { MutableInteractionSource() },
                                     indication = null,
@@ -2270,8 +2260,7 @@ fun AdvancesPage(
                                 }
                                 Box(
                                     modifier = Modifier
-                                        .clip(CircleShape)
-                                        .background(CN.surface)
+                                        .themeSurface(CircleShape, elevation = 3.dp)
                                         .padding(horizontal = 12.dp, vertical = 6.dp),
                                 ) {
                                     Text(
@@ -2411,8 +2400,7 @@ private fun AdvanceFormBottomSheet(
                         .fillMaxWidth()
                         .widthIn(max = 448.dp)
                         .heightIn(max = 680.dp)
-                        .clip(RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp))
-                        .background(CN.surface)
+                        .themeSurface(RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp), elevation = 12.dp, strongGlass = true)
                         .consumeAndDismissKeyboard()
                         .verticalScroll(rememberScrollState())
                         .imePadding()

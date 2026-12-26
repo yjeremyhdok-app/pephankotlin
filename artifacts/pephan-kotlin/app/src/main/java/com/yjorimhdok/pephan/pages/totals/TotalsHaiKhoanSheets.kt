@@ -76,6 +76,8 @@ import com.yjorimhdok.pephan.theme.CN
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
+import com.yjorimhdok.pephan.components.ui.themeSurface
+import com.yjorimhdok.pephan.components.ui.nookElevatedSurface
 
 /**
  * Port 1:1 các bottom sheets & dialogs của HaiKhoanTotals từ artifacts/pephan/src/pages/totals.tsx:
@@ -122,8 +124,7 @@ internal fun TotalsHkHistorySheet(
                         .fillMaxWidth()
                         .widthIn(max = 448.dp)
                         .heightIn(max = 680.dp)
-                        .clip(RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp))
-                        .background(CN.surface)
+                        .themeSurface(RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp), elevation = 12.dp, strongGlass = true)
                         .consumeAndDismissKeyboard()
                         .navigationBarsPadding()
                         .padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 36.dp),
@@ -283,8 +284,7 @@ internal fun TotalsHkHistorySheet(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .padding(top = 4.dp)
-                                    .clip(RoundedCornerShape(22.dp))
-                                    .background(CN.cardInkBg)
+                                    .nookElevatedSurface(RoundedCornerShape(22.dp), CN.cardInkBg, elevation = 4.dp, borderColor = Color.White.copy(alpha = 0.18f))
                                     .padding(horizontal = 16.dp, vertical = 14.dp),
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically,
@@ -363,8 +363,7 @@ internal fun TotalsHkRankingSheet(
                         .fillMaxWidth()
                         .widthIn(max = 448.dp)
                         .heightIn(max = 680.dp)
-                        .clip(RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp))
-                        .background(CN.surface)
+                        .themeSurface(RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp), elevation = 12.dp, strongGlass = true)
                         .consumeAndDismissKeyboard()
                         .navigationBarsPadding()
                         .padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 40.dp),
@@ -667,8 +666,7 @@ internal fun TotalsHkRankingSheet(
                                         modifier = Modifier
                                             .fillMaxWidth()
                                             .height(10.dp)
-                                            .clip(CircleShape)
-                                            .background(CN.surface),
+                                            .themeSurface(CircleShape, elevation = 3.dp),
                                     ) {
                                         Box(
                                             modifier = Modifier
@@ -750,8 +748,7 @@ internal fun TotalsHkDayDeductSheet(
                         .fillMaxWidth()
                         .widthIn(max = 448.dp)
                         .heightIn(max = 700.dp)
-                        .clip(RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp))
-                        .background(CN.surface)
+                        .themeSurface(RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp), elevation = 12.dp, strongGlass = true)
                         .consumeAndDismissKeyboard()
                         .navigationBarsPadding()
                         .padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 36.dp),
@@ -874,8 +871,7 @@ internal fun TotalsHkDayDeductSheet(
                             }
                             Box(
                                 modifier = Modifier
-                                    .clip(CircleShape)
-                                    .background(CN.surface)
+                                    .themeSurface(CircleShape, elevation = 3.dp)
                                     .padding(horizontal = 8.dp, vertical = 2.dp),
                             ) {
                                 Text(
@@ -1185,8 +1181,7 @@ internal fun TotalsHkDayDeductSheet(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(top = 16.dp)
-                                .clip(RoundedCornerShape(22.dp))
-                                .background(CN.cardInkBg)
+                                .nookElevatedSurface(RoundedCornerShape(22.dp), CN.cardInkBg, elevation = 4.dp, borderColor = Color.White.copy(alpha = 0.18f))
                                 .padding(horizontal = 16.dp, vertical = 14.dp),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically,
@@ -1521,8 +1516,7 @@ internal fun TotalsHkPrintSheet(
                         .fillMaxWidth()
                         .widthIn(max = 448.dp)
                         .heightIn(max = 760.dp)
-                        .clip(RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp))
-                        .background(CN.surface)
+                        .themeSurface(RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp), elevation = 12.dp, strongGlass = true)
                         .consumeAndDismissKeyboard()
                         .navigationBarsPadding()
                         .padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 36.dp),
@@ -1831,8 +1825,7 @@ internal fun TotalsHkPrintSheet(
                                 Column(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .clip(RoundedCornerShape(16.dp))
-                                        .background(CN.surface)
+                                        .themeSurface(RoundedCornerShape(16.dp), elevation = 4.dp)
                                         .padding(horizontal = 12.dp, vertical = 10.dp),
                                     verticalArrangement = Arrangement.spacedBy(8.dp),
                                 ) {
@@ -1930,8 +1923,7 @@ internal fun TotalsHkPrintSheet(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clip(RoundedCornerShape(22.dp))
-                                .background(CN.cardInkBg)
+                                .nookElevatedSurface(RoundedCornerShape(22.dp), CN.cardInkBg, elevation = 4.dp, borderColor = Color.White.copy(alpha = 0.18f))
                                 .padding(horizontal = 16.dp, vertical = 14.dp),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically,

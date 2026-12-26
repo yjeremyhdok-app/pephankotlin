@@ -43,6 +43,7 @@ import com.yjorimhdok.pephan.components.ui.TopographicContourOverlay
 import com.yjorimhdok.pephan.components.ui.themeSurface
 import com.yjorimhdok.pephan.hooks.useT
 import com.yjorimhdok.pephan.theme.AppDesignStyle
+import androidx.compose.ui.draw.shadow
 import com.yjorimhdok.pephan.theme.CN
 import androidx.compose.ui.graphics.Brush
 
@@ -125,16 +126,14 @@ fun AboutPage() {
         // Hero App Card: App Name + Version
         val heroShape = RoundedCornerShape(CN.cardRadius)
         val heroBg = Brush.linearGradient(listOf(CN.cardInkBg, CN.cardInkBg))
-        val heroBorder = if (CN.isIos && !CN.isDark) CN.cardBorder else Color.White.copy(alpha = 0.16f)
+        val heroBorder = Color.White.copy(alpha = 0.18f)
         Box(
             modifier = Modifier
                 .fillMaxWidth()
+                .shadow(8.dp, heroShape, ambientColor = CN.dockShadow, spotColor = CN.dockShadow)
                 .clip(heroShape)
                 .background(heroBg)
-                .then(
-                    if (CN.style != AppDesignStyle.CornerNook) Modifier.border(0.9.dp, heroBorder, heroShape)
-                    else Modifier,
-                ),
+                .border(CN.borderWidth, heroBorder, heroShape),
         ) {
             if (CN.isRelief) {
                 TopographicContourOverlay(color = Color.White, modifier = Modifier.matchParentSize())
@@ -158,7 +157,7 @@ fun AboutPage() {
             ) {
                 PephanLogoMark(
                     size = 72.dp,
-                    variant = if (CN.isIos && !CN.isDark) PephanLogoVariant.Dark else PephanLogoVariant.Light,
+                    variant = PephanLogoVariant.Light,
                 )
 
                 Column(
@@ -175,10 +174,12 @@ fun AboutPage() {
                         color = CN.cardInkFg,
                         textAlign = TextAlign.Center,
                     )
+                    val pillShape = if (CN.isStamp) RoundedCornerShape(8.dp) else CircleShape
                     Box(
                         modifier = Modifier
-                            .clip(if (CN.isStamp) RoundedCornerShape(8.dp) else CircleShape)
-                            .background(if (CN.isIos && !CN.isDark) CN.well else Color(0x24FFFFFF))
+                            .clip(pillShape)
+                            .background(Color(0x24FFFFFF))
+                            .border(CN.borderWidth, Color.White.copy(alpha = 0.18f), pillShape)
                             .padding(horizontal = 14.dp, vertical = 6.dp),
                     ) {
                         Text(

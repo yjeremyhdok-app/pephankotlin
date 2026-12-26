@@ -113,6 +113,8 @@ import java.util.UUID
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
+import com.yjorimhdok.pephan.components.ui.themeSurface
+import com.yjorimhdok.pephan.components.ui.nookElevatedSurface
 
 /**
  * Port 1:1 từ: artifacts/pephan/src/pages/scan.tsx
@@ -946,8 +948,7 @@ fun ScanPage(
                 Box(
                     modifier = Modifier
                         .size(40.dp)
-                        .clip(CircleShape)
-                        .background(CN.surface)
+                        .themeSurface(CircleShape, elevation = 3.dp)
                         .clickable {
                             if (step == ScanStep.Review) step = ScanStep.Capture else onNavigate("/")
                         },
@@ -984,8 +985,7 @@ fun ScanPage(
                 if (step == ScanStep.Review) {
                     Row(
                         modifier = Modifier
-                            .clip(CircleShape)
-                            .background(CN.surface)
+                            .themeSurface(CircleShape, elevation = 3.dp)
                             .clickable {
                                 step = ScanStep.Capture
                                 pickedBitmap = null
@@ -1030,8 +1030,7 @@ fun ScanPage(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .padding(bottom = 14.dp)
-                                    .clip(RoundedCornerShape(30.dp))
-                                    .background(CN.surface)
+                                    .themeSurface(RoundedCornerShape(30.dp), elevation = 6.dp)
                                     .padding(start = 24.dp, end = 24.dp, top = 36.dp, bottom = 24.dp),
                                 horizontalAlignment = Alignment.CenterHorizontally,
                                 verticalArrangement = Arrangement.spacedBy(20.dp),
@@ -1115,8 +1114,7 @@ fun ScanPage(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .padding(bottom = 14.dp)
-                                    .clip(RoundedCornerShape(22.dp))
-                                    .background(CN.surface)
+                                    .themeSurface(RoundedCornerShape(22.dp), elevation = 4.dp)
                                     .padding(horizontal = 16.dp, vertical = 12.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -1168,8 +1166,7 @@ fun ScanPage(
                             Column(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .clip(RoundedCornerShape(26.dp))
-                                    .background(CN.surface)
+                                    .themeSurface(RoundedCornerShape(26.dp), elevation = 6.dp)
                                     .padding(horizontal = 20.dp, vertical = 18.dp),
                             ) {
                                 Text(
@@ -1232,8 +1229,7 @@ fun ScanPage(
                             Column(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .clip(RoundedCornerShape(30.dp))
-                                    .background(CN.surface)
+                                    .themeSurface(RoundedCornerShape(30.dp), elevation = 6.dp)
                                     .padding(horizontal = 24.dp, vertical = 28.dp),
                                 horizontalAlignment = Alignment.CenterHorizontally,
                                 verticalArrangement = Arrangement.spacedBy(18.dp),
@@ -1342,8 +1338,7 @@ fun ScanPage(
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .padding(bottom = 12.dp)
-                                        .clip(RoundedCornerShape(24.dp))
-                                        .background(CN.surface)
+                                        .themeSurface(RoundedCornerShape(24.dp), elevation = 6.dp)
                                         .padding(horizontal = 16.dp, vertical = 14.dp),
                                 ) {
                                     Row(
@@ -1399,8 +1394,7 @@ fun ScanPage(
                                                 }
                                                 Box(
                                                     modifier = Modifier
-                                                        .clip(CircleShape)
-                                                        .background(CN.surface)
+                                                        .themeSurface(CircleShape, elevation = 3.dp)
                                                         .clickable { dismissNewWorker(r.id) }
                                                         .padding(horizontal = 10.dp, vertical = 6.dp),
                                                 ) {
@@ -1441,8 +1435,7 @@ fun ScanPage(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .padding(bottom = 12.dp)
-                                    .clip(RoundedCornerShape(22.dp))
-                                    .background(CN.surface)
+                                    .themeSurface(RoundedCornerShape(22.dp), elevation = 4.dp)
                                     .clickable { showDatePicker = true }
                                     .padding(horizontal = 16.dp, vertical = 12.dp),
                                 verticalAlignment = Alignment.CenterVertically,
@@ -1489,8 +1482,7 @@ fun ScanPage(
                                     modifier = Modifier
                                         .size(30.dp)
                                         .alpha(if (scan.numCols <= 1) 0.4f else 1f)
-                                        .clip(CircleShape)
-                                        .background(CN.surface)
+                                        .themeSurface(CircleShape, elevation = 3.dp)
                                         .clickable(enabled = scan.numCols > 1) { removeColumn() },
                                     contentAlignment = Alignment.Center,
                                 ) {
@@ -1505,8 +1497,7 @@ fun ScanPage(
                                     modifier = Modifier
                                         .size(30.dp)
                                         .alpha(if (scan.numCols >= 7) 0.4f else 1f)
-                                        .clip(CircleShape)
-                                        .background(CN.surface)
+                                        .themeSurface(CircleShape, elevation = 3.dp)
                                         .clickable(enabled = scan.numCols < 7) { addColumn() },
                                     contentAlignment = Alignment.Center,
                                 ) {
@@ -1519,8 +1510,7 @@ fun ScanPage(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .padding(bottom = 12.dp)
-                                    .clip(RoundedCornerShape(26.dp))
-                                    .background(CN.surface)
+                                    .themeSurface(RoundedCornerShape(26.dp), elevation = 6.dp)
                                     .horizontalScroll(rememberScrollState())
                                     .padding(horizontal = 12.dp, vertical = 14.dp),
                                 verticalArrangement = Arrangement.spacedBy(6.dp),
@@ -1736,8 +1726,7 @@ fun ScanPage(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .padding(bottom = 14.dp)
-                                    .clip(RoundedCornerShape(24.dp))
-                                    .background(CN.cardInkBg)
+                                    .nookElevatedSurface(RoundedCornerShape(24.dp), CN.cardInkBg, elevation = 6.dp, borderColor = Color.White.copy(alpha = 0.18f))
                                     .padding(horizontal = 20.dp, vertical = 16.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -1799,8 +1788,7 @@ fun ScanPage(
                             Column(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .clip(RoundedCornerShape(30.dp))
-                                    .background(CN.surface)
+                                    .themeSurface(RoundedCornerShape(30.dp), elevation = 6.dp)
                                     .padding(horizontal = 24.dp, vertical = 40.dp),
                                 horizontalAlignment = Alignment.CenterHorizontally,
                                 verticalArrangement = Arrangement.spacedBy(14.dp),
@@ -1990,8 +1978,7 @@ fun ScanPage(
                             Box(
                                 modifier = Modifier
                                     .size(44.dp)
-                                    .clip(RoundedCornerShape(14.dp))
-                                    .background(CN.surface),
+                                    .themeSurface(RoundedCornerShape(14.dp), elevation = 4.dp),
                                 contentAlignment = Alignment.Center,
                             ) {
                                 Text(text = "🔮", fontSize = 20.sp)
@@ -2156,8 +2143,7 @@ fun ScanPage(
                                     }
                                     Box(
                                         modifier = Modifier
-                                            .clip(CircleShape)
-                                            .background(CN.surface)
+                                            .themeSurface(CircleShape, elevation = 3.dp)
                                             .clickable { dismissNewWorker(r.id) }
                                             .padding(horizontal = 10.dp, vertical = 6.dp),
                                     ) {

@@ -104,12 +104,12 @@ import com.yjorimhdok.pephan.lib.getCurrentWorkerSummaries
 import com.yjorimhdok.pephan.lib.hasPin
 import com.yjorimhdok.pephan.components.cornernook.PephanLogoMark
 import com.yjorimhdok.pephan.components.ui.AirmailStripeBar
+import com.yjorimhdok.pephan.components.ui.nookElevatedSurface
 import com.yjorimhdok.pephan.components.ui.themeSurface
 import com.yjorimhdok.pephan.theme.AIRMAIL_PERF_COLORS
 import com.yjorimhdok.pephan.theme.AppDesignStyle
 import com.yjorimhdok.pephan.theme.CN
 import com.yjorimhdok.pephan.theme.CORNER_NOOK_COLORS
-import com.yjorimhdok.pephan.theme.IOS_GLASS_COLORS
 import com.yjorimhdok.pephan.theme.RIBBON_RELIEF_COLORS
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -235,47 +235,6 @@ private fun StyleMotifStrip(
                 }
             }
         }
-        AppDesignStyle.IosGlass -> {
-            Box(
-                modifier = modifier
-                    .height(10.dp)
-                    .clip(RoundedCornerShape(999.dp))
-                    .background(Color.White)
-                    .border(
-                        width = 0.9.dp,
-                        color = Color(0xFFDCDCE0),
-                        shape = RoundedCornerShape(999.dp),
-                    ),
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(horizontal = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .weight(1.2f)
-                            .height(3.5.dp)
-                            .clip(CircleShape)
-                            .background(Color(0xFF1C1C1E)),
-                    )
-                    Box(
-                        modifier = Modifier
-                            .size(4.5.dp)
-                            .clip(CircleShape)
-                            .background(Color(0xFF8E8E93)),
-                    )
-                    Box(
-                        modifier = Modifier
-                            .size(4.5.dp)
-                            .clip(CircleShape)
-                            .background(Color(0xFFC7C7CC)),
-                    )
-                }
-            }
-        }
     }
 }
 
@@ -290,8 +249,7 @@ private fun NotifToggleRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(22.dp))
-            .background(CN.canvas)
+            .nookElevatedSurface(RoundedCornerShape(22.dp), CN.canvas, elevation = 3.dp)
             .clickable { onCheckedChange(!checked) }
             .padding(horizontal = 14.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -300,8 +258,7 @@ private fun NotifToggleRow(
         Box(
             modifier = Modifier
                 .size(40.dp)
-                .clip(CircleShape)
-                .background(CN.surface),
+                .themeSurface(CircleShape, elevation = 3.dp),
             contentAlignment = Alignment.Center,
         ) {
             icon()
@@ -558,8 +515,7 @@ fun AppSettingsPage(
             if (SHOW_GOOGLE_DRIVE_BACKUP) Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(28.dp))
-                    .background(CN.surface)
+                    .themeSurface(RoundedCornerShape(28.dp), elevation = 6.dp)
                     .padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
@@ -799,8 +755,7 @@ fun AppSettingsPage(
                         Box(
                             modifier = Modifier
                                 .size(38.dp)
-                                .clip(CircleShape)
-                                .background(CN.surface),
+                                .themeSurface(CircleShape, elevation = 3.dp),
                             contentAlignment = Alignment.Center,
                         ) {
                             CloudIcon(size = 19.dp, color = CN.ink, strokeWidth = 2.1f)
@@ -910,8 +865,12 @@ fun AppSettingsPage(
                         Column(
                             modifier = Modifier
                                 .weight(1f)
-                                .clip(RoundedCornerShape(22.dp))
-                                .background(if (active) CN.ink else CN.canvas)
+                                .nookElevatedSurface(
+                                    shape = RoundedCornerShape(22.dp),
+                                    backgroundColor = if (active) CN.ink else CN.canvas,
+                                    elevation = 4.dp,
+                                    borderColor = if (active) Color.White.copy(alpha = 0.20f) else null,
+                                )
                                 .clickable { themeState.setTheme(mode) }
                                 .padding(horizontal = 12.dp, vertical = 16.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
@@ -954,7 +913,7 @@ fun AppSettingsPage(
                 )
             }
 
-            // ── DESIGN STYLE PICKER (Corner Nook / Ribbon Relief / Airmail Perf / iOS Liquid Glass) ──
+            // ── DESIGN STYLE PICKER (Corner Nook / Ribbon Relief / Airmail Perf) ──
             val styleCardShape = RoundedCornerShape(CN.cardRadius.coerceAtMost(28.dp))
             Column(
                 modifier = Modifier
@@ -985,7 +944,6 @@ fun AppSettingsPage(
                             AppDesignStyle.CornerNook to "Corner Nook",
                             AppDesignStyle.RibbonRelief to "Ribbon Relief",
                             AppDesignStyle.AirmailPerf to "Airmail Perf",
-                            AppDesignStyle.IosGlass to "iOS Liquid Glass",
                         )
 
                         styleSpecs.forEach { (style, name) ->
@@ -994,7 +952,6 @@ fun AppSettingsPage(
                                 when (style) {
                                     AppDesignStyle.AirmailPerf -> 16.dp
                                     AppDesignStyle.RibbonRelief -> 20.dp
-                                    AppDesignStyle.IosGlass -> 22.dp
                                     AppDesignStyle.CornerNook -> 22.dp
                                 },
                             )
@@ -1002,26 +959,25 @@ fun AppSettingsPage(
                                 AppDesignStyle.CornerNook -> CN.accent
                                 AppDesignStyle.RibbonRelief -> RIBBON_RELIEF_COLORS.light.accent
                                 AppDesignStyle.AirmailPerf -> AIRMAIL_PERF_COLORS.ultramarine
-                                AppDesignStyle.IosGlass -> if (CN.isDark) Color.White else Color.Black
                             }
                             val rowBg = if (active) {
-                                when {
-                                    style == AppDesignStyle.IosGlass && !CN.isDark -> Color.White
-                                    CN.isDark -> CN.well
-                                    else -> activeAccent.copy(alpha = 0.09f)
-                                }
+                                if (CN.isDark) CN.well else activeAccent.copy(alpha = 0.09f)
                             } else {
-                                if (CN.isIos) CN.canvas.copy(alpha = 0.65f) else CN.canvas
+                                CN.canvas
                             }
-                            val rowBorderColor = if (active) activeAccent else CN.hairline
+                            val rowBorderColor = if (active) activeAccent else CN.cardBorder
                             val rowBorderWidth = if (active) 1.6.dp else 1.dp
 
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clip(rowShape)
-                                .background(rowBg)
-                                .border(rowBorderWidth, rowBorderColor, rowShape)
+                                .nookElevatedSurface(
+                                    shape = rowShape,
+                                    backgroundColor = rowBg,
+                                    elevation = 4.dp,
+                                    borderWidth = rowBorderWidth,
+                                    borderColor = if (active) activeAccent else null,
+                                )
                                 .clickable { themeState.setDesignStyle(style) }
                                 .padding(horizontal = 12.dp, vertical = 12.dp),
                             verticalAlignment = Alignment.CenterVertically,
@@ -1107,8 +1063,12 @@ fun AppSettingsPage(
                         Column(
                             modifier = Modifier
                                 .weight(1f)
-                                .clip(RoundedCornerShape(22.dp))
-                                .background(if (active) CN.ink else CN.canvas)
+                                .nookElevatedSurface(
+                                    shape = RoundedCornerShape(22.dp),
+                                    backgroundColor = if (active) CN.ink else CN.canvas,
+                                    elevation = 4.dp,
+                                    borderColor = if (active) Color.White.copy(alpha = 0.20f) else null,
+                                )
                                 .clickable { langState.setLanguage(lang) }
                                 .padding(horizontal = 12.dp, vertical = 16.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
@@ -1201,8 +1161,7 @@ fun AppSettingsPage(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(22.dp))
-                            .background(CN.canvas)
+                            .nookElevatedSurface(RoundedCornerShape(22.dp), CN.canvas, elevation = 3.dp)
                             .clickable { requirePin { handleExport() } }
                             .padding(14.dp),
                         verticalAlignment = Alignment.CenterVertically,
@@ -1211,8 +1170,7 @@ fun AppSettingsPage(
                         Box(
                             modifier = Modifier
                                 .size(44.dp)
-                                .clip(CircleShape)
-                                .background(CN.surface),
+                                .themeSurface(CircleShape, elevation = 3.dp),
                             contentAlignment = Alignment.Center,
                         ) {
                             IcoXuatDuLieu(size = 22.dp, tint = CN.ink)
@@ -1239,8 +1197,7 @@ fun AppSettingsPage(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(22.dp))
-                            .background(CN.canvas)
+                            .nookElevatedSurface(RoundedCornerShape(22.dp), CN.canvas, elevation = 3.dp)
                             .clickable { handlePickImport() }
                             .padding(14.dp),
                         verticalAlignment = Alignment.CenterVertically,
@@ -1249,8 +1206,7 @@ fun AppSettingsPage(
                         Box(
                             modifier = Modifier
                                 .size(44.dp)
-                                .clip(CircleShape)
-                                .background(CN.surface),
+                                .themeSurface(CircleShape, elevation = 3.dp),
                             contentAlignment = Alignment.Center,
                         ) {
                             IcoNhapDuLieu(size = 22.dp, tint = CN.ink)
@@ -1305,8 +1261,7 @@ fun AppSettingsPage(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(22.dp))
-                        .background(CN.canvas)
+                        .nookElevatedSurface(RoundedCornerShape(22.dp), CN.canvas, elevation = 3.dp)
                         .padding(14.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(14.dp),
@@ -1314,8 +1269,7 @@ fun AppSettingsPage(
                     Box(
                         modifier = Modifier
                             .size(40.dp)
-                            .clip(CircleShape)
-                            .background(CN.surface),
+                            .themeSurface(CircleShape, elevation = 3.dp),
                         contentAlignment = Alignment.Center,
                     ) {
                         if (pinHasPin) {
@@ -1360,8 +1314,7 @@ fun AppSettingsPage(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(CircleShape)
-                            .background(CN.ink)
+                            .nookElevatedSurface(CircleShape, CN.ink, elevation = 4.dp, borderColor = Color.White.copy(alpha = 0.20f))
                             .clickable { showPinCreate = true }
                             .padding(vertical = 14.dp),
                         verticalAlignment = Alignment.CenterVertically,
@@ -1381,8 +1334,7 @@ fun AppSettingsPage(
                         Row(
                             modifier = Modifier
                                 .weight(1f)
-                                .clip(CircleShape)
-                                .background(CN.ink)
+                                .nookElevatedSurface(CircleShape, CN.ink, elevation = 4.dp, borderColor = Color.White.copy(alpha = 0.20f))
                                 .clickable { showPinChange = true }
                                 .padding(vertical = 12.dp),
                             verticalAlignment = Alignment.CenterVertically,
@@ -1400,8 +1352,7 @@ fun AppSettingsPage(
                         Row(
                             modifier = Modifier
                                 .weight(1f)
-                                .clip(CircleShape)
-                                .background(CN.accentSoft)
+                                .nookElevatedSurface(CircleShape, CN.accentSoft, elevation = 4.dp, borderColor = CN.accent.copy(alpha = 0.30f))
                                 .clickable {
                                     clearPin(prefs)
                                     pinHasPin = false

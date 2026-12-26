@@ -91,6 +91,8 @@ import com.yjorimhdok.pephan.components.icons.IcoHopTac
 import com.yjorimhdok.pephan.components.icons.IcoKetHop
 import com.yjorimhdok.pephan.components.icons.IcoPlus
 import com.yjorimhdok.pephan.components.icons.IcoVolumeOn
+import com.yjorimhdok.pephan.components.ui.nookElevatedSurface
+import com.yjorimhdok.pephan.components.ui.themeSurface
 import com.yjorimhdok.pephan.lib.LocalGardenOwner
 import com.yjorimhdok.pephan.lib.LocalWorker
 import com.yjorimhdok.pephan.lib.SPEECH_RATE_MAX
@@ -524,9 +526,7 @@ fun TodayBagPresetsRow(
         Row(
             modifier = Modifier
                 .horizontalScroll(rememberScrollState())
-                .clip(CircleShape)
-                .background(CN.canvas)
-                .border(1.dp, CN.hairline, CircleShape)
+                .nookElevatedSurface(CircleShape, CN.canvas, elevation = 3.dp)
                 .padding(4.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(4.dp),
@@ -537,11 +537,14 @@ fun TodayBagPresetsRow(
                     modifier = Modifier
                         .height(22.dp)
                         .widthIn(min = 26.dp)
-                        .then(
-                            if (active) Modifier.border(1.5.dp, CN.accentSoft, CircleShape) else Modifier,
+                        .nookElevatedSurface(
+                            shape = CircleShape,
+                            backgroundColor = if (active) CN.accent else CN.surface,
+                            elevation = 3.dp,
+                            borderWidth = if (active) 1.5.dp else 1.dp,
+                            borderColor = if (active) CN.accentSoft else null,
+                            showTopLip = !active,
                         )
-                        .clip(CircleShape)
-                        .background(if (active) CN.accent else CN.surface)
                         .clickable { onToggleWeight(w) }
                         .padding(horizontal = 8.dp),
                     contentAlignment = Alignment.Center,
@@ -559,8 +562,7 @@ fun TodayBagPresetsRow(
             Box(
                 modifier = Modifier
                     .size(22.dp)
-                    .clip(CircleShape)
-                    .background(CN.surface)
+                    .nookElevatedSurface(CircleShape, CN.surface, elevation = 3.dp, showTopLip = false)
                     .clickable(onClick = onOpenAdd),
                 contentAlignment = Alignment.Center,
             ) {
@@ -628,8 +630,7 @@ fun TodayHoLikeSection(
             Column(
                 modifier = Modifier
                     .weight(1f)
-                    .clip(RoundedCornerShape(24.dp))
-                    .background(CN.canvas)
+                    .nookElevatedSurface(RoundedCornerShape(24.dp), CN.canvas, elevation = 4.dp)
                     .padding(16.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
@@ -666,8 +667,7 @@ fun TodayHoLikeSection(
             Column(
                 modifier = Modifier
                     .weight(1f)
-                    .clip(RoundedCornerShape(24.dp))
-                    .background(CN.canvas)
+                    .nookElevatedSurface(RoundedCornerShape(24.dp), CN.canvas, elevation = 4.dp)
                     .padding(16.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
@@ -706,8 +706,7 @@ fun TodayHoLikeSection(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(24.dp))
-                .background(CN.canvas)
+                .nookElevatedSurface(RoundedCornerShape(24.dp), CN.canvas, elevation = 4.dp)
                 .padding(16.dp),
         ) {
             Text(
@@ -729,8 +728,12 @@ fun TodayHoLikeSection(
                         val active = gardenOwnerId == g.id
                         Row(
                             modifier = Modifier
-                                .clip(CircleShape)
-                                .background(if (active) CN.ink else CN.surface)
+                                .nookElevatedSurface(
+                                    shape = CircleShape,
+                                    backgroundColor = if (active) CN.ink else CN.surface,
+                                    elevation = 3.dp,
+                                    borderColor = if (active) Color.White.copy(alpha = 0.18f) else null,
+                                )
                                 .clickable { onSelectGarden(g.id) }
                                 .padding(start = 8.dp, end = 14.dp, top = 6.dp, bottom = 6.dp),
                             verticalAlignment = Alignment.CenterVertically,
@@ -754,8 +757,7 @@ fun TodayHoLikeSection(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(24.dp))
-                .background(CN.canvas)
+                .nookElevatedSurface(RoundedCornerShape(24.dp), CN.canvas, elevation = 4.dp)
                 .padding(16.dp),
         ) {
             Text(
@@ -783,8 +785,12 @@ fun TodayHoLikeSection(
                         val sel = w.id in hoWorkerIds
                         Row(
                             modifier = Modifier
-                                .clip(CircleShape)
-                                .background(if (sel) CN.ink else CN.surface)
+                                .nookElevatedSurface(
+                                    shape = CircleShape,
+                                    backgroundColor = if (sel) CN.ink else CN.surface,
+                                    elevation = 3.dp,
+                                    borderColor = if (sel) Color.White.copy(alpha = 0.18f) else null,
+                                )
                                 .clickable { onTapWorker(w.id) }
                                 .padding(start = 8.dp, end = 14.dp, top = 6.dp, bottom = 6.dp),
                             verticalAlignment = Alignment.CenterVertically,
@@ -864,8 +870,12 @@ fun TodayHoLikeSection(
         modifier = Modifier
             .fillMaxWidth()
             .padding(start = 16.dp, end = 16.dp, bottom = 12.dp)
-            .clip(RoundedCornerShape(26.dp))
-            .background(CN.cardInkBg)
+            .nookElevatedSurface(
+                shape = RoundedCornerShape(26.dp),
+                backgroundColor = CN.cardInkBg,
+                elevation = 7.dp,
+                borderColor = Color.White.copy(alpha = 0.18f),
+            )
             .padding(20.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -957,8 +967,7 @@ fun TodaySaoHectaSection(
             Column(
                 modifier = Modifier
                     .weight(1f)
-                    .clip(RoundedCornerShape(24.dp))
-                    .background(CN.canvas)
+                    .nookElevatedSurface(RoundedCornerShape(24.dp), CN.canvas, elevation = 4.dp)
                     .padding(16.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
@@ -987,8 +996,12 @@ fun TodaySaoHectaSection(
                         val active = areaUnit == u
                         Box(
                             modifier = Modifier
-                                .clip(CircleShape)
-                                .background(if (active) CN.ink else CN.surface)
+                                .nookElevatedSurface(
+                                    shape = CircleShape,
+                                    backgroundColor = if (active) CN.ink else CN.surface,
+                                    elevation = 3.dp,
+                                    borderColor = if (active) Color.White.copy(alpha = 0.18f) else null,
+                                )
                                 .clickable { onUnitChange(u) }
                                 .padding(horizontal = 10.dp, vertical = 4.dp),
                         ) {
@@ -1001,8 +1014,7 @@ fun TodaySaoHectaSection(
             Column(
                 modifier = Modifier
                     .weight(1f)
-                    .clip(RoundedCornerShape(24.dp))
-                    .background(CN.canvas)
+                    .nookElevatedSurface(RoundedCornerShape(24.dp), CN.canvas, elevation = 4.dp)
                     .padding(16.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
@@ -1035,8 +1047,7 @@ fun TodaySaoHectaSection(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(24.dp))
-                .background(CN.canvas)
+                .nookElevatedSurface(RoundedCornerShape(24.dp), CN.canvas, elevation = 4.dp)
                 .padding(16.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
@@ -1045,8 +1056,7 @@ fun TodaySaoHectaSection(
                 Box(
                     modifier = Modifier
                         .size(44.dp)
-                        .clip(CircleShape)
-                        .background(CN.surface)
+                        .themeSurface(CircleShape, elevation = 4.dp)
                         .clickable { onWorkerCountChange((workerCount - 1).coerceAtLeast(1)) },
                     contentAlignment = Alignment.Center,
                 ) {
@@ -1069,8 +1079,7 @@ fun TodaySaoHectaSection(
                 Box(
                     modifier = Modifier
                         .size(44.dp)
-                        .clip(CircleShape)
-                        .background(CN.ink)
+                        .nookElevatedSurface(CircleShape, CN.ink, elevation = 4.dp, borderColor = Color.White.copy(alpha = 0.18f))
                         .clickable { onWorkerCountChange(workerCount + 1) },
                     contentAlignment = Alignment.Center,
                 ) {
@@ -1085,8 +1094,12 @@ fun TodaySaoHectaSection(
         modifier = Modifier
             .fillMaxWidth()
             .padding(start = 16.dp, end = 16.dp, bottom = 12.dp)
-            .clip(RoundedCornerShape(26.dp))
-            .background(CN.cardInkBg)
+            .nookElevatedSurface(
+                shape = RoundedCornerShape(26.dp),
+                backgroundColor = CN.cardInkBg,
+                elevation = 7.dp,
+                borderColor = Color.White.copy(alpha = 0.18f),
+            )
             .padding(20.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -1321,8 +1334,12 @@ fun TodayKgGridSection(
             Column(
                 modifier = Modifier
                     .width(96.dp)
-                    .clip(RoundedCornerShape(18.dp))
-                    .background(if (isDel) CN.accentSoft else CN.canvas)
+                    .nookElevatedSurface(
+                        shape = RoundedCornerShape(18.dp),
+                        backgroundColor = if (isDel) CN.accentSoft else CN.canvas,
+                        elevation = 4.dp,
+                        borderColor = if (isDel) CN.accent.copy(alpha = 0.35f) else null,
+                    )
                     .padding(6.dp),
             ) {
                 // Header pill (long-press deletes empty col)
@@ -1341,15 +1358,19 @@ fun TodayKgGridSection(
                         .fillMaxWidth()
                         .padding(bottom = 6.dp)
                         .height(28.dp)
-                        .then(
-                            when {
-                                isColHeadSpeaking && !isDel -> Modifier.border(1.5.dp, CN.accentSoft, RoundedCornerShape(10.dp))
-                                hasPendingInCol && !isDel -> Modifier.border(1.5.dp, CN.accent, RoundedCornerShape(10.dp))
-                                else -> Modifier
+                        .nookElevatedSurface(
+                            shape = RoundedCornerShape(10.dp),
+                            backgroundColor = headerBg,
+                            elevation = 2.dp,
+                            borderWidth = if ((isColHeadSpeaking || hasPendingInCol) && !isDel) 1.5.dp else 1.dp,
+                            borderColor = when {
+                                isColHeadSpeaking && !isDel -> CN.accentSoft
+                                hasPendingInCol && !isDel -> CN.accent
+                                isDel -> CN.accent.copy(alpha = 0.35f)
+                                else -> null
                             },
+                            showTopLip = false,
                         )
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(headerBg)
                         .pointerInput(cIdx, columns) {
                             detectTapGestures(
                                 onLongPress = {
@@ -1454,16 +1475,23 @@ fun TodayKgGridSection(
                                         Modifier
                                     },
                                 )
-                                .then(
-                                    when {
-                                        isSpeakingThis -> Modifier.border(2.dp, CN.accent, RoundedCornerShape(11.dp))
-                                        focused -> Modifier.border(2.dp, if (isPendingCell || isSwipeQueued) CN.accent else CN.ink, RoundedCornerShape(11.dp))
-                                        isSwipeQueued || isPendingCell -> Modifier.border(1.5.dp, CN.accent, RoundedCornerShape(11.dp))
-                                        else -> Modifier
+                                .nookElevatedSurface(
+                                    shape = RoundedCornerShape(11.dp),
+                                    backgroundColor = if (isSpeakingThis || isSwipeQueued) CN.accentSoft else CN.surface,
+                                    elevation = 2.dp,
+                                    borderWidth = when {
+                                        isSpeakingThis || focused -> 2.dp
+                                        isSwipeQueued || isPendingCell -> 1.5.dp
+                                        else -> 1.dp
                                     },
-                                )
-                                .clip(RoundedCornerShape(11.dp))
-                                .background(if (isSpeakingThis || isSwipeQueued) CN.accentSoft else CN.surface),
+                                    borderColor = when {
+                                        isSpeakingThis -> CN.accent
+                                        focused -> if (isPendingCell || isSwipeQueued) CN.accent else CN.ink
+                                        isSwipeQueued || isPendingCell -> CN.accent
+                                        else -> null
+                                    },
+                                    showTopLip = false,
+                                ),
                             contentAlignment = Alignment.Center,
                         ) {
                             if (display.isEmpty() && !focused) {
@@ -1591,8 +1619,7 @@ fun TodayKgGridSection(
             Box(
                 modifier = Modifier
                     .size(32.dp)
-                    .clip(CircleShape)
-                    .background(CN.well),
+                    .nookElevatedSurface(CircleShape, CN.well, elevation = 3.dp, showTopLip = false),
                 contentAlignment = Alignment.Center,
             ) {
                 TodayLucidePlus(size = 16.dp, color = CN.ink)
@@ -1619,12 +1646,13 @@ fun TodayKgGridSection(
         modifier = Modifier
             .fillMaxWidth()
             .padding(start = 16.dp, end = 16.dp, bottom = 12.dp)
-            .then(
-                if (isGrandTotalSpeaking) Modifier.border(2.5.dp, CN.accent, RoundedCornerShape(26.dp))
-                else Modifier,
-            )
-            .clip(RoundedCornerShape(26.dp))
-            .background(CN.cardInkBg),
+            .nookElevatedSurface(
+                shape = RoundedCornerShape(26.dp),
+                backgroundColor = CN.cardInkBg,
+                elevation = 7.dp,
+                borderWidth = if (isGrandTotalSpeaking) 2.5.dp else 1.dp,
+                borderColor = if (isGrandTotalSpeaking) CN.accent else Color.White.copy(alpha = 0.18f),
+            ),
     ) {
         if (onSpeakDailyTotal != null) {
             val canSpeakTotal = dailyTotal > 0.0
@@ -1637,8 +1665,8 @@ fun TodayKgGridSection(
                     .background(
                         when {
                             isGrandTotalSpeaking -> CN.accent
-                            canSpeakTotal -> if (CN.isIos && !CN.isDark) CN.well else Color.White.copy(alpha = 0.14f)
-                            else -> if (CN.isIos && !CN.isDark) CN.well.copy(alpha = 0.6f) else Color.White.copy(alpha = 0.06f)
+                            canSpeakTotal -> Color.White.copy(alpha = 0.14f)
+                            else -> Color.White.copy(alpha = 0.06f)
                         },
                     )
                     .then(
@@ -1649,7 +1677,7 @@ fun TodayKgGridSection(
                 IcoVolumeOn(
                     size = 18.dp,
                     tint = when {
-                        isGrandTotalSpeaking -> if (CN.isIos) CN.inkInverse else Color.White
+                        isGrandTotalSpeaking -> Color.White
                         canSpeakTotal -> CN.cardInkFg
                         else -> CN.cardInkMuted.copy(alpha = 0.45f)
                     },
@@ -1699,8 +1727,13 @@ fun TodayKgGridSection(
             if (secondaryJobData != null && secTotalKg > 0.0) {
                 Column(
                     modifier = Modifier
-                        .clip(RoundedCornerShape(20.dp))
-                        .background(Color.White.copy(alpha = 0.10f))
+                        .nookElevatedSurface(
+                            shape = RoundedCornerShape(20.dp),
+                            backgroundColor = Color.White.copy(alpha = 0.10f),
+                            elevation = 0.dp,
+                            borderColor = Color.White.copy(alpha = 0.18f),
+                            showTopLip = false,
+                        )
                         .padding(horizontal = 14.dp, vertical = 10.dp),
                     horizontalAlignment = Alignment.End,
                 ) {

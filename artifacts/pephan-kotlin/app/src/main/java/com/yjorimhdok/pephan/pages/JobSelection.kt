@@ -76,6 +76,7 @@ import com.yjorimhdok.pephan.hooks.useT
 import com.yjorimhdok.pephan.theme.CN
 import org.json.JSONArray
 import org.json.JSONObject
+import com.yjorimhdok.pephan.components.ui.themeSurface
 
 /**
  * Port 1:1 từ: artifacts/pephan/src/pages/JobSelection.tsx
@@ -309,8 +310,7 @@ fun JobSelection(
         Row(
             modifier = Modifier
                 .padding(bottom = 12.dp)
-                .clip(CircleShape)
-                .background(CN.surface)
+                .themeSurface(CircleShape, elevation = 3.dp)
                 .clickable(onClick = onClick)
                 .padding(horizontal = 14.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -394,8 +394,7 @@ fun JobSelection(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clip(RoundedCornerShape(28.dp))
-                                .background(CN.surface)
+                                .themeSurface(RoundedCornerShape(28.dp), elevation = 6.dp)
                                 .clickable(onClick = item.onClick)
                                 .padding(16.dp),
                             verticalAlignment = Alignment.CenterVertically,
@@ -491,8 +490,7 @@ fun JobSelection(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clip(RoundedCornerShape(28.dp))
-                                .background(CN.surface)
+                                .themeSurface(RoundedCornerShape(28.dp), elevation = 6.dp)
                                 .clickable { selectJob(key) }
                                 .padding(16.dp),
                             verticalAlignment = Alignment.CenterVertically,
@@ -559,8 +557,7 @@ fun JobSelection(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clip(RoundedCornerShape(26.dp))
-                                .background(CN.surface)
+                                .themeSurface(RoundedCornerShape(26.dp), elevation = 6.dp)
                                 .clickable { selectJob(job.key) }
                                 .padding(16.dp),
                             verticalAlignment = Alignment.CenterVertically,
@@ -621,8 +618,7 @@ fun JobSelection(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clip(RoundedCornerShape(26.dp))
-                                .background(CN.surface)
+                                .themeSurface(RoundedCornerShape(26.dp), elevation = 6.dp)
                                 .padding(12.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -731,8 +727,7 @@ fun JobSelection(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clip(RoundedCornerShape(24.dp))
-                                .background(CN.surface)
+                                .themeSurface(RoundedCornerShape(24.dp), elevation = 6.dp)
                                 .clickable { handleCalcTypeSelect(opt.key) }
                                 .padding(16.dp),
                             verticalAlignment = Alignment.CenterVertically,
@@ -799,8 +794,7 @@ fun JobSelection(
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(28.dp))
-                            .background(CN.surface)
+                            .themeSurface(RoundedCornerShape(28.dp), elevation = 6.dp)
                             .padding(16.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
@@ -933,8 +927,7 @@ fun JobSelection(
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(28.dp))
-                            .background(CN.surface)
+                            .themeSurface(RoundedCornerShape(28.dp), elevation = 6.dp)
                             .padding(16.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
@@ -1150,8 +1143,7 @@ fun JobSelection(
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(28.dp))
-                            .background(CN.surface)
+                            .themeSurface(RoundedCornerShape(28.dp), elevation = 6.dp)
                             .padding(16.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {

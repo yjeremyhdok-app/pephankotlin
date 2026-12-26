@@ -74,6 +74,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.text.NumberFormat
 import java.util.Locale
+import com.yjorimhdok.pephan.components.ui.themeSurface
 
 data class HistReportOvertimeDay(
     val dateLabel: String,
@@ -377,8 +378,7 @@ fun HistoryReportDialog(
                     .widthIn(max = 520.dp)
                     .fillMaxWidth()
                     .heightIn(max = maxSheetH)
-                    .clip(RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp))
-                    .background(CN.surface)
+                    .themeSurface(RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp), elevation = 12.dp, strongGlass = true)
                     .clickable(
                         interactionSource = remember { MutableInteractionSource() },
                         indication = null,
@@ -579,8 +579,8 @@ fun HistoryReportDialog(
                         RptKpiCard(
                             modifier = Modifier.weight(1f),
                             bg = CN.cardInkBg,
-                            iconBg = if (CN.isIos && !CN.isDark) CN.well else Color.White.copy(alpha = 0.16f),
-                            iconTint = if (CN.isIos && !CN.isDark) CN.cardInkFg else Color.White,
+                            iconBg = Color.White.copy(alpha = 0.16f),
+                            iconTint = Color.White,
                             labelColor = CN.cardInkMuted,
                             valueColor = CN.cardInkFg,
                             subColor = CN.cardInkMuted,
@@ -744,8 +744,7 @@ fun HistoryReportDialog(
                                 Row(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .clip(RoundedCornerShape(14.dp))
-                                        .background(CN.surface)
+                                        .themeSurface(RoundedCornerShape(14.dp), elevation = 4.dp)
                                         .padding(horizontal = 12.dp, vertical = 9.dp),
                                     horizontalArrangement = Arrangement.SpaceBetween,
                                     verticalAlignment = Alignment.CenterVertically,
@@ -817,8 +816,7 @@ fun HistoryReportDialog(
                             Box(
                                 modifier = Modifier
                                     .size(28.dp)
-                                    .clip(CircleShape)
-                                    .background(CN.surface),
+                                    .themeSurface(CircleShape, elevation = 3.dp),
                                 contentAlignment = Alignment.Center,
                             ) {
                                 RptCalendarIcon(size = 15.dp, tint = CN.ink)
@@ -848,8 +846,7 @@ fun HistoryReportDialog(
                                 Row(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .clip(RoundedCornerShape(16.dp))
-                                        .background(CN.surface)
+                                        .themeSurface(RoundedCornerShape(16.dp), elevation = 4.dp)
                                         .padding(horizontal = 12.dp, vertical = 10.dp),
                                     verticalAlignment = Alignment.Top,
                                     horizontalArrangement = Arrangement.spacedBy(10.dp),

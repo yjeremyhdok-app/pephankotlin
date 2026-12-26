@@ -57,7 +57,6 @@ import kotlinx.coroutines.delay
  * - Corner Nook: sleek monochrome ink pill
  * - Ribbon Relief: pine survey pill with subtle rim + amber→poppy dot
  * - Airmail Perf: navy dispatch pill (14.dp rounded square) + vermilion dot
- * - iOS Liquid Glass: authentic pitch-black Apple Dynamic Island capsule
  */
 @Stable
 class DynamicIslandController(private val sound: SoundEngine? = null) {
@@ -129,19 +128,12 @@ fun DynamicIslandProvider(
                     AppDesignStyle.AirmailPerf -> RoundedCornerShape(14.dp)
                     else -> RoundedCornerShape(999.dp)
                 }
-                val bg = when (style) {
-                    AppDesignStyle.IosGlass -> CN.surface
-                    else -> CN.cardInkBg
-                }
-                val fg = when (style) {
-                    AppDesignStyle.IosGlass -> CN.ink
-                    else -> CN.cardInkFg
-                }
+                val bg = CN.cardInkBg
+                val fg = CN.cardInkFg
                 val borderMod = when (style) {
-                    AppDesignStyle.IosGlass -> Modifier.border(0.9.dp, CN.cardBorder, shape)
                     AppDesignStyle.RibbonRelief -> Modifier.border(1.dp, Color.White.copy(alpha = 0.16f), shape)
                     AppDesignStyle.AirmailPerf -> Modifier.border(1.dp, Color.White.copy(alpha = 0.22f), shape)
-                    AppDesignStyle.CornerNook -> Modifier
+                    AppDesignStyle.CornerNook -> Modifier.border(1.dp, Color.White.copy(alpha = 0.14f), shape)
                 }
 
                 Row(
@@ -178,19 +170,14 @@ fun DynamicIslandProvider(
                                 .background(CN.spark),
                         )
                     } else {
-                        val logoVariant = if (style == AppDesignStyle.IosGlass && !CN.isDark) {
-                            PephanLogoVariant.Dark
-                        } else {
-                            PephanLogoVariant.Light
-                        }
-                        PephanLogoMark(size = 18.dp, variant = logoVariant)
+                        PephanLogoMark(size = 18.dp, variant = PephanLogoVariant.Light)
                     }
                     Spacer(Modifier.width(8.dp))
                     Text(
                         text = controller.message,
                         color = fg,
                         fontFamily = CN.fontRounded,
-                        fontWeight = if (style == AppDesignStyle.IosGlass) FontWeight.SemiBold else FontWeight.Bold,
+                        fontWeight = FontWeight.Bold,
                         fontSize = 13.5.sp,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,

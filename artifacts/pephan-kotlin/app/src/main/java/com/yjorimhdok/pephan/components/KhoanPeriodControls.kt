@@ -59,6 +59,7 @@ import com.yjorimhdok.pephan.hooks.useLamCong
 import com.yjorimhdok.pephan.hooks.useLocalData
 import com.yjorimhdok.pephan.hooks.useT
 import com.yjorimhdok.pephan.lib.hasPin
+import com.yjorimhdok.pephan.components.ui.themeSurface
 import com.yjorimhdok.pephan.theme.CN
 import kotlinx.coroutines.delay
 import java.text.SimpleDateFormat
@@ -270,8 +271,7 @@ fun KhoanPeriodControls(
                         modifier = Modifier
                             .widthIn(max = 384.dp) // max-w-sm
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(30.dp))
-                            .background(CN.surface)
+                            .themeSurface(RoundedCornerShape(30.dp), elevation = 12.dp)
                             .clickable(
                                 interactionSource = remember { MutableInteractionSource() },
                                 indication = null,

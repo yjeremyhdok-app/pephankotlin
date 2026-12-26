@@ -102,6 +102,8 @@ import org.json.JSONArray
 import java.text.SimpleDateFormat
 import java.util.Locale
 import kotlin.math.roundToLong
+import com.yjorimhdok.pephan.components.ui.themeSurface
+import com.yjorimhdok.pephan.components.ui.nookElevatedSurface
 
 /**
  * Port 1:1 từ các Dialog trong: artifacts/pephan/src/pages/today.tsx
@@ -374,8 +376,7 @@ fun TodayPriceDialog(
                         Box(
                             modifier = Modifier
                                 .size(32.dp)
-                                .clip(CircleShape)
-                                .background(CN.surface)
+                                .themeSurface(CircleShape, elevation = 3.dp)
                                 .clickable {
                                     showCustom = false
                                     customVal = ""
@@ -603,8 +604,7 @@ fun TodaySecondaryJobDialog(
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clip(CircleShape)
-                                .background(CN.surface)
+                                .themeSurface(CircleShape, elevation = 3.dp)
                                 .padding(horizontal = 16.dp, vertical = 10.dp),
                         ) {
                             if (jobName.isEmpty()) {
@@ -887,8 +887,7 @@ fun TodaySecondaryJobDialog(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(22.dp))
-                            .background(CN.cardInkBg)
+                            .nookElevatedSurface(RoundedCornerShape(22.dp), CN.cardInkBg, elevation = 4.dp, borderColor = Color.White.copy(alpha = 0.18f))
                             .padding(horizontal = 16.dp, vertical = 12.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically,

@@ -50,6 +50,7 @@ import com.yjorimhdok.pephan.lib.getDayName
 import com.yjorimhdok.pephan.theme.CN
 import java.text.SimpleDateFormat
 import java.util.Locale
+import com.yjorimhdok.pephan.components.ui.themeSurface
 
 /**
  * Port 1:1 từ: artifacts/pephan/src/pages/print.tsx
@@ -189,8 +190,7 @@ fun PrintPage() {
                 modifier = Modifier
                     .widthIn(max = 320.dp)
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(30.dp))
-                    .background(CN.surface)
+                    .themeSurface(RoundedCornerShape(30.dp), elevation = 6.dp)
                     .padding(32.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
@@ -265,8 +265,7 @@ fun PrintPage() {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(28.dp))
-                .background(CN.surface)
+                .themeSurface(RoundedCornerShape(28.dp), elevation = 6.dp)
                 .padding(20.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(16.dp),

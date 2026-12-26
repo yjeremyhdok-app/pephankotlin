@@ -23,7 +23,6 @@ import com.yjorimhdok.pephan.theme.CN
  * - Corner Nook: Flat cool mist-grey / charcoal canvas
  * - Ribbon Relief: Morning sky wash over chalk canvas + cream radial sun bloom + faint topographic contours
  * - Airmail Perf: Vertical ice-blue / midnight sky gradient + subtle postal grid & cancellation watermark
- * - iOS Liquid Glass: Luminous multi-orb atmospheric mesh sky so frosted glass surfaces glow realistically
  */
 @Composable
 fun AuroraBackground(
@@ -141,11 +140,6 @@ fun AuroraBackground(
                             drawCircle(wmColor, radius = 84.dp.toPx(), center = wmCenter, style = Stroke(1.6.dp.toPx()))
                             drawCircle(wmColor, radius = 62.dp.toPx(), center = wmCenter, style = Stroke(1.dp.toPx()))
                         }
-                    }
-
-                    AppDesignStyle.IosGlass -> {
-                        // Pure colorless white (light) / pure OLED black (dark) backdrop
-                        drawRect(color = canvas)
                     }
                 }
             },

@@ -60,6 +60,7 @@ import com.yjorimhdok.pephan.lib.SoundEngine
 import com.yjorimhdok.pephan.theme.AppDesignStyle
 import com.yjorimhdok.pephan.theme.CN
 import androidx.compose.foundation.border
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 
 /**
@@ -173,16 +174,14 @@ fun MenuPage(
         // ── Greeting card (Ink surface, styled per theme) ──
         val greetCardShape = RoundedCornerShape(CN.cardRadius)
         val greetBg = Brush.linearGradient(listOf(CN.cardInkBg, CN.cardInkBg))
-        val greetBorder = if (CN.isIos && !CN.isDark) CN.cardBorder else Color.White.copy(alpha = 0.16f)
+        val greetBorder = Color.White.copy(alpha = 0.18f)
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .shadow(8.dp, greetCardShape, ambientColor = CN.dockShadow, spotColor = CN.dockShadow)
                 .clip(greetCardShape)
                 .background(greetBg)
-                .then(
-                    if (CN.style != AppDesignStyle.CornerNook) Modifier.border(0.9.dp, greetBorder, greetCardShape)
-                    else Modifier,
-                )
+                .border(CN.borderWidth, greetBorder, greetCardShape)
                 .clickable {
                     sound.tap()
                     onNavigate("/settings")
@@ -271,7 +270,8 @@ fun MenuPage(
                 modifier = Modifier
                     .size(40.dp)
                     .clip(CircleShape)
-                    .background(if (CN.isIos && !CN.isDark) CN.well else Color(0x1FFFFFFF)),
+                    .background(Color(0x1FFFFFFF))
+                    .border(CN.borderWidth, Color.White.copy(alpha = 0.16f), CircleShape),
                 contentAlignment = Alignment.Center,
             ) {
                 MenuChevronRight(size = 18.dp, color = CN.cardInkFg)
@@ -299,7 +299,8 @@ fun MenuPage(
                         modifier = Modifier
                             .size(48.dp)
                             .clip(CircleShape)
-                            .background(CN.well),
+                            .background(CN.well)
+                            .border(CN.borderWidth, CN.cardBorder, CircleShape),
                         contentAlignment = Alignment.Center,
                     ) {
                         item.icon()
@@ -331,7 +332,8 @@ fun MenuPage(
                         modifier = Modifier
                             .size(36.dp)
                             .clip(CircleShape)
-                            .background(CN.canvas),
+                            .background(CN.canvas)
+                            .border(CN.borderWidth, CN.cardBorder, CircleShape),
                         contentAlignment = Alignment.Center,
                     ) {
                         MenuChevronRight(size = 16.dp, color = CN.secondary)

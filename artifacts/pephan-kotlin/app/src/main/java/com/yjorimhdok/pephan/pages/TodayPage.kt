@@ -88,6 +88,8 @@ import com.yjorimhdok.pephan.components.icons.IconHomNay
 import com.yjorimhdok.pephan.components.icons.IconLich
 import com.yjorimhdok.pephan.components.icons.IconNguoi
 import com.yjorimhdok.pephan.components.ui.CornerNookDatePicker
+import com.yjorimhdok.pephan.components.ui.nookElevatedSurface
+import com.yjorimhdok.pephan.components.ui.themeSurface
 import com.yjorimhdok.pephan.hooks.HarvestNotificationsEffect
 import com.yjorimhdok.pephan.hooks.useAppState
 import com.yjorimhdok.pephan.hooks.useLocalData
@@ -1008,8 +1010,7 @@ private fun HaiKhoanPage(
                         modifier = Modifier
                             .fillMaxWidth()
                             .heightIn(min = 38.dp)
-                            .clip(RoundedCornerShape(19.dp))
-                            .background(CN.surface)
+                            .themeSurface(RoundedCornerShape(19.dp), elevation = 5.dp)
                             .clickable { showJobDialog = true }
                             .padding(horizontal = 8.dp, vertical = 6.dp),
                         verticalAlignment = Alignment.CenterVertically,
@@ -1052,8 +1053,7 @@ private fun HaiKhoanPage(
                         Row(
                             modifier = Modifier
                                 .height(38.dp)
-                                .clip(CircleShape)
-                                .background(CN.well)
+                                .nookElevatedSurface(CircleShape, CN.well, elevation = 5.dp)
                                 .padding(4.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
@@ -1101,8 +1101,12 @@ private fun HaiKhoanPage(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .heightIn(min = 38.dp)
-                                .clip(RoundedCornerShape(19.dp))
-                                .background(if (activeDayPrice == null) CN.accentSoft else CN.ink)
+                                .nookElevatedSurface(
+                                    shape = RoundedCornerShape(19.dp),
+                                    backgroundColor = if (activeDayPrice == null) CN.accentSoft else CN.ink,
+                                    elevation = 5.dp,
+                                    borderColor = if (activeDayPrice == null) CN.accent.copy(alpha = 0.30f) else Color.White.copy(alpha = 0.18f),
+                                )
                                 .clickable { showPriceDialog = true }
                                 .padding(horizontal = 8.dp, vertical = 6.dp),
                             verticalAlignment = Alignment.CenterVertically,
@@ -1130,8 +1134,7 @@ private fun HaiKhoanPage(
                         modifier = Modifier
                             .weight(1f)
                             .heightIn(min = 38.dp)
-                            .clip(RoundedCornerShape(19.dp))
-                            .background(CN.surface)
+                            .themeSurface(RoundedCornerShape(19.dp), elevation = 5.dp)
                             .clickable { showDatePicker = true }
                             .padding(horizontal = 8.dp, vertical = 6.dp),
                         verticalAlignment = Alignment.CenterVertically,
@@ -1157,8 +1160,12 @@ private fun HaiKhoanPage(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(22.dp))
-                        .background(CN.accentSoft)
+                        .nookElevatedSurface(
+                            shape = RoundedCornerShape(22.dp),
+                            backgroundColor = CN.accentSoft,
+                            elevation = 4.dp,
+                            borderColor = CN.accent.copy(alpha = 0.30f),
+                        )
                         .padding(14.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -1180,8 +1187,12 @@ private fun HaiKhoanPage(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(22.dp))
-                        .background(CN.accentSoft)
+                        .nookElevatedSurface(
+                            shape = RoundedCornerShape(22.dp),
+                            backgroundColor = CN.accentSoft,
+                            elevation = 4.dp,
+                            borderColor = CN.accent.copy(alpha = 0.30f),
+                        )
                         .padding(14.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -1206,8 +1217,18 @@ private fun HaiKhoanPage(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(22.dp))
-                        .background(if (hasSec) CN.ink else CN.surface)
+                        .then(
+                            if (hasSec) {
+                                Modifier.nookElevatedSurface(
+                                    shape = RoundedCornerShape(22.dp),
+                                    backgroundColor = CN.ink,
+                                    elevation = 5.dp,
+                                    borderColor = Color.White.copy(alpha = 0.18f),
+                                )
+                            } else {
+                                Modifier.themeSurface(RoundedCornerShape(22.dp), elevation = 5.dp)
+                            },
+                        )
                         .clickable { showSecondaryDialog = true }
                         .padding(horizontal = 16.dp, vertical = 12.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -1246,8 +1267,7 @@ private fun HaiKhoanPage(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(24.dp))
-                        .background(CN.surface)
+                        .themeSurface(RoundedCornerShape(24.dp), elevation = 6.dp)
                         .clickable { showDatePicker = true }
                         .padding(horizontal = 16.dp, vertical = 14.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -1255,8 +1275,7 @@ private fun HaiKhoanPage(
                     Box(
                         modifier = Modifier
                             .size(36.dp)
-                            .clip(CircleShape)
-                            .background(CN.well),
+                            .nookElevatedSurface(CircleShape, CN.well, elevation = 3.dp, showTopLip = false),
                         contentAlignment = Alignment.Center,
                     ) {
                         IconHomNay(size = 16.dp, tint = CN.ink)
@@ -1278,8 +1297,7 @@ private fun HaiKhoanPage(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(30.dp))
-                    .background(CN.surface),
+                    .themeSurface(RoundedCornerShape(30.dp), elevation = 7.dp),
             ) {
                 // Card header row
                 Row(
@@ -1302,8 +1320,7 @@ private fun HaiKhoanPage(
                         Box(
                             modifier = Modifier
                                 .height(28.dp)
-                                .clip(CircleShape)
-                                .background(CN.well)
+                                .nookElevatedSurface(CircleShape, CN.well, elevation = 3.dp)
                                 .padding(horizontal = 8.dp),
                             contentAlignment = Alignment.Center,
                         ) {
@@ -1334,8 +1351,12 @@ private fun HaiKhoanPage(
                             Box(
                                 modifier = Modifier
                                     .height(28.dp)
-                                    .clip(CircleShape)
-                                    .background(if (displayDailyTotalBags > 0.0) CN.accentSoft else CN.well)
+                                    .nookElevatedSurface(
+                                        shape = CircleShape,
+                                        backgroundColor = if (displayDailyTotalBags > 0.0) CN.accentSoft else CN.well,
+                                        elevation = 3.dp,
+                                        borderColor = if (displayDailyTotalBags > 0.0) CN.accent.copy(alpha = 0.28f) else null,
+                                    )
                                     .padding(horizontal = 6.dp),
                                 contentAlignment = Alignment.Center,
                             ) {
@@ -1353,8 +1374,7 @@ private fun HaiKhoanPage(
                                 Box(
                                     modifier = Modifier
                                         .height(24.dp)
-                                        .clip(CircleShape)
-                                        .background(CN.well)
+                                        .nookElevatedSurface(CircleShape, CN.well, elevation = 2.dp, showTopLip = false)
                                         .padding(horizontal = 7.dp),
                                     contentAlignment = Alignment.Center,
                                 ) {
@@ -1373,9 +1393,12 @@ private fun HaiKhoanPage(
                             Row(
                                 modifier = Modifier
                                     .height(28.dp)
-                                    .clip(CircleShape)
-                                    .background(CN.well)
-                                    .border(1.dp, if (isActiveBorder) CN.accent else CN.hairline, CircleShape),
+                                    .nookElevatedSurface(
+                                        shape = CircleShape,
+                                        backgroundColor = CN.well,
+                                        elevation = 3.dp,
+                                        borderColor = if (isActiveBorder) CN.accent else null,
+                                    ),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 Row(
@@ -1422,8 +1445,13 @@ private fun HaiKhoanPage(
                                 Box(
                                     modifier = Modifier
                                         .fillMaxSize()
-                                        .clip(CircleShape)
-                                        .background(if (showTodayAudioSettings) CN.ink else CN.well)
+                                        .nookElevatedSurface(
+                                            shape = CircleShape,
+                                            backgroundColor = if (showTodayAudioSettings) CN.ink else CN.well,
+                                            elevation = 3.dp,
+                                            borderColor = if (showTodayAudioSettings) Color.White.copy(alpha = 0.18f) else null,
+                                            showTopLip = false,
+                                        )
                                         .clickable { showTodayAudioSettings = !showTodayAudioSettings },
                                     contentAlignment = Alignment.Center,
                                 ) {
@@ -1452,8 +1480,12 @@ private fun HaiKhoanPage(
                             Row(
                                 modifier = Modifier
                                     .height(28.dp)
-                                    .clip(CircleShape)
-                                    .background(CN.accentSoft)
+                                    .nookElevatedSurface(
+                                        shape = CircleShape,
+                                        backgroundColor = CN.accentSoft,
+                                        elevation = 3.dp,
+                                        borderColor = CN.accent.copy(alpha = 0.28f),
+                                    )
                                     .padding(horizontal = 8.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(4.dp),
@@ -1466,8 +1498,7 @@ private fun HaiKhoanPage(
                             Box(
                                 modifier = Modifier
                                     .height(28.dp)
-                                    .clip(CircleShape)
-                                    .background(CN.well)
+                                    .nookElevatedSurface(CircleShape, CN.well, elevation = 3.dp)
                                     .padding(horizontal = 7.dp),
                                 contentAlignment = Alignment.Center,
                             ) {
@@ -1486,8 +1517,7 @@ private fun HaiKhoanPage(
                             Box(
                                 modifier = Modifier
                                     .size(28.dp)
-                                    .clip(CircleShape)
-                                    .background(CN.well)
+                                    .nookElevatedSurface(CircleShape, CN.well, elevation = 3.dp, showTopLip = false)
                                     .clickable { showAdvMenu = true },
                                 contentAlignment = Alignment.Center,
                             ) {

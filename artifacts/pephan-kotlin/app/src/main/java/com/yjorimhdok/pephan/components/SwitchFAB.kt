@@ -94,6 +94,8 @@ import com.yjorimhdok.pephan.lib.SoundEngine
 import com.yjorimhdok.pephan.lib.WORKER_AVATARS_KEY
 import com.yjorimhdok.pephan.lib.getRecordPartnerIds
 import com.yjorimhdok.pephan.lib.userKeys
+import com.yjorimhdok.pephan.components.ui.nookElevatedSurface
+import com.yjorimhdok.pephan.components.ui.themeSurface
 import com.yjorimhdok.pephan.theme.CN
 import org.json.JSONArray
 import org.json.JSONObject
@@ -421,9 +423,12 @@ fun SwitchFabInlineButton(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .shadow(elevation = CN.dockShadowElevation, shape = CircleShape)
-                .clip(CircleShape)
-                .background(CN.ink)
+                .nookElevatedSurface(
+                    shape = CircleShape,
+                    backgroundColor = CN.ink,
+                    elevation = CN.dockShadowElevation,
+                    borderColor = Color.White.copy(alpha = 0.20f),
+                )
                 .clickable(
                     interactionSource = fabInteraction,
                     indication = null,
@@ -473,9 +478,7 @@ fun GardenSwitchFabInlineButton(
         modifier = Modifier
             .size(48.dp)
             .scale(fabScale)
-            .shadow(elevation = CN.dockShadowElevation, shape = CircleShape)
-            .clip(CircleShape)
-            .background(CN.surface)
+            .themeSurface(CircleShape, elevation = CN.dockShadowElevation)
             .clickable(
                 interactionSource = fabInteraction,
                 indication = null,
@@ -1006,9 +1009,12 @@ fun SwitchFAB(
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .shadow(elevation = CN.dockShadowElevation, shape = CircleShape)
-                        .clip(CircleShape)
-                        .background(CN.ink)
+                        .nookElevatedSurface(
+                            shape = CircleShape,
+                            backgroundColor = CN.ink,
+                            elevation = CN.dockShadowElevation,
+                            borderColor = Color.White.copy(alpha = 0.20f),
+                        )
                         .clickable(
                             interactionSource = fabInteraction,
                             indication = null,
@@ -1305,9 +1311,7 @@ fun GardenSwitchFAB(
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .shadow(elevation = CN.dockShadowElevation, shape = CircleShape)
-                        .clip(CircleShape)
-                        .background(CN.surface)
+                        .themeSurface(CircleShape, elevation = CN.dockShadowElevation)
                         .clickable(
                             interactionSource = fabInteraction,
                             indication = null,
@@ -1383,9 +1387,7 @@ fun CombineModeFAB(
                 Column(
                     modifier = Modifier
                         .width(224.dp) // w-56
-                        .shadow(elevation = CN.dockShadowElevation, shape = RoundedCornerShape(26.dp))
-                        .clip(RoundedCornerShape(26.dp))
-                        .background(CN.surface)
+                        .themeSurface(RoundedCornerShape(26.dp), elevation = CN.dockShadowElevation)
                         .padding(12.dp),
                 ) {
                     Text(
@@ -1452,9 +1454,12 @@ fun CombineModeFAB(
                 modifier = Modifier
                     .size(48.dp)
                     .scale(fabScale)
-                    .shadow(elevation = CN.dockShadowElevation, shape = CircleShape)
-                    .clip(CircleShape)
-                    .background(CN.accent)
+                    .nookElevatedSurface(
+                        shape = CircleShape,
+                        backgroundColor = CN.accent,
+                        elevation = CN.dockShadowElevation,
+                        borderColor = Color.White.copy(alpha = 0.28f),
+                    )
                     .clickable(
                         interactionSource = fabInteraction,
                         indication = null,

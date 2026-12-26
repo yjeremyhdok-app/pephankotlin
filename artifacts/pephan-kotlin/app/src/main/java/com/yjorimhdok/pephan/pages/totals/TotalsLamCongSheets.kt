@@ -66,6 +66,8 @@ import com.yjorimhdok.pephan.lib.getDayName
 import com.yjorimhdok.pephan.theme.CN
 import kotlin.math.max
 import kotlin.math.min
+import com.yjorimhdok.pephan.components.ui.themeSurface
+import com.yjorimhdok.pephan.components.ui.nookElevatedSurface
 
 /**
  * Port 1:1 từ các bottom sheets / dialogs của LamCongTotals trong: artifacts/pephan/src/pages/totals.tsx
@@ -101,8 +103,7 @@ internal fun TotalsLcRankingSheet(
                     .widthIn(max = 448.dp)
                     .fillMaxWidth()
                     .heightIn(max = 680.dp)
-                    .clip(RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp))
-                    .background(CN.surface)
+                    .themeSurface(RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp), elevation = 12.dp, strongGlass = true)
                     .consumeAndDismissKeyboard()
                     .navigationBarsPadding()
                     .padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 40.dp),
@@ -271,7 +272,7 @@ internal fun TotalsLcRankingSheet(
                                     )
                                 }
                                 Box(
-                                    modifier = Modifier.fillMaxWidth().height(10.dp).clip(CircleShape).background(CN.surface),
+                                    modifier = Modifier.fillMaxWidth().height(10.dp).themeSurface(CircleShape, elevation = 3.dp),
                                 ) {
                                     Box(
                                         modifier = Modifier
@@ -333,8 +334,7 @@ internal fun TotalsLcDayDeductSheet(
                     .widthIn(max = 448.dp)
                     .fillMaxWidth()
                     .heightIn(max = 680.dp)
-                    .clip(RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp))
-                    .background(CN.surface)
+                    .themeSurface(RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp), elevation = 12.dp, strongGlass = true)
                     .consumeAndDismissKeyboard()
                     .navigationBarsPadding()
                     .padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 36.dp),
@@ -408,7 +408,7 @@ internal fun TotalsLcDayDeductSheet(
                             }
                             Text(if (allChecked) t("deselect_all") else t("select_all"), color = CN.ink, fontFamily = CN.fontRounded, fontWeight = FontWeight.Bold, fontSize = 14.sp)
                         }
-                        Box(Modifier.clip(CircleShape).background(CN.surface).padding(horizontal = 8.dp, vertical = 2.dp)) {
+                        Box(Modifier.themeSurface(CircleShape, elevation = 3.dp).padding(horizontal = 8.dp, vertical = 2.dp)) {
                             Text("${deductedDayKeys.size}/${workedEntries.size}", color = CN.secondary, fontFamily = CN.fontRounded, fontWeight = FontWeight.Bold, fontSize = 11.5.sp)
                         }
                     }
@@ -524,8 +524,7 @@ internal fun TotalsLcDayDeductSheet(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(top = 16.dp)
-                            .clip(RoundedCornerShape(22.dp))
-                            .background(CN.cardInkBg)
+                            .nookElevatedSurface(RoundedCornerShape(22.dp), CN.cardInkBg, elevation = 4.dp, borderColor = Color.White.copy(alpha = 0.18f))
                             .padding(horizontal = 16.dp, vertical = 14.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically,
@@ -606,8 +605,7 @@ internal fun TotalsLcCustomAmountDialog(
                     .widthIn(max = 384.dp)
                     .fillMaxWidth()
                     .padding(horizontal = 20.dp)
-                    .clip(RoundedCornerShape(30.dp))
-                    .background(CN.surface)
+                    .themeSurface(RoundedCornerShape(30.dp), elevation = 6.dp)
                     .consumeAndDismissKeyboard()
                     .padding(20.dp),
             ) {
@@ -871,8 +869,7 @@ internal fun TotalsLcHistorySheet(
                     .widthIn(max = 448.dp)
                     .fillMaxWidth()
                     .heightIn(max = 680.dp)
-                    .clip(RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp))
-                    .background(CN.surface)
+                    .themeSurface(RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp), elevation = 12.dp, strongGlass = true)
                     .consumeAndDismissKeyboard()
                     .navigationBarsPadding()
                     .padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 36.dp),
@@ -937,7 +934,7 @@ internal fun TotalsLcHistorySheet(
                             }
                         }
                         Row(
-                            modifier = Modifier.fillMaxWidth().padding(top = 4.dp).clip(RoundedCornerShape(22.dp)).background(CN.cardInkBg).padding(horizontal = 16.dp, vertical = 14.dp),
+                            modifier = Modifier.fillMaxWidth().padding(top = 4.dp).nookElevatedSurface(RoundedCornerShape(22.dp), CN.cardInkBg, elevation = 4.dp, borderColor = Color.White.copy(alpha = 0.18f)).padding(horizontal = 16.dp, vertical = 14.dp),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
@@ -994,8 +991,7 @@ internal fun TotalsLcPrintSheet(
                     .widthIn(max = 448.dp)
                     .fillMaxWidth()
                     .heightIn(max = 720.dp)
-                    .clip(RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp))
-                    .background(CN.surface)
+                    .themeSurface(RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp), elevation = 12.dp, strongGlass = true)
                     .consumeAndDismissKeyboard()
                     .navigationBarsPadding()
                     .padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 36.dp),
@@ -1163,7 +1159,7 @@ internal fun TotalsLcPrintSheet(
                     }
 
                     Row(
-                        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(CN.cardInkBg).padding(horizontal = 16.dp, vertical = 14.dp),
+                        modifier = Modifier.fillMaxWidth().nookElevatedSurface(RoundedCornerShape(22.dp), CN.cardInkBg, elevation = 4.dp, borderColor = Color.White.copy(alpha = 0.18f)).padding(horizontal = 16.dp, vertical = 14.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically,
                     ) {

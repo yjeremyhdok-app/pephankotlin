@@ -40,6 +40,7 @@ import com.yjorimhdok.pephan.lib.formatBagCount
 import com.yjorimhdok.pephan.lib.getRecordPrice
 import com.yjorimhdok.pephan.lib.getRecordTotalBags
 import com.yjorimhdok.pephan.theme.CN
+import com.yjorimhdok.pephan.components.ui.themeSurface
 
 /**
  * Port 1:1 từ CombineTotals trong: artifacts/pephan/src/pages/totals.tsx
@@ -189,8 +190,7 @@ internal fun CombineTotals(
             Row(
                 modifier = Modifier
                     .weight(1f)
-                    .clip(RoundedCornerShape(24.dp))
-                    .background(CN.surface)
+                    .themeSurface(RoundedCornerShape(24.dp), elevation = 6.dp)
                     .padding(horizontal = 14.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -220,8 +220,7 @@ internal fun CombineTotals(
             Row(
                 modifier = Modifier
                     .weight(1f)
-                    .clip(RoundedCornerShape(24.dp))
-                    .background(CN.surface)
+                    .themeSurface(RoundedCornerShape(24.dp), elevation = 6.dp)
                     .padding(horizontal = 14.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -330,8 +329,7 @@ internal fun CombineTotals(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(28.dp))
-                        .background(CN.surface)
+                        .themeSurface(RoundedCornerShape(28.dp), elevation = 6.dp)
                         .padding(32.dp),
                     contentAlignment = Alignment.Center,
                 ) {
@@ -358,8 +356,7 @@ internal fun CombineTotals(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(26.dp))
-                            .background(CN.surface)
+                            .themeSurface(RoundedCornerShape(26.dp), elevation = 6.dp)
                             .padding(horizontal = 20.dp, vertical = 16.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.Top,

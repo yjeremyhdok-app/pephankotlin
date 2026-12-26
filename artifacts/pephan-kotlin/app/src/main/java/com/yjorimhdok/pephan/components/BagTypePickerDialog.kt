@@ -42,6 +42,7 @@ import com.yjorimhdok.pephan.lib.formatBagCount
 import com.yjorimhdok.pephan.theme.CN
 import java.text.NumberFormat
 import java.util.Locale
+import com.yjorimhdok.pephan.components.ui.themeSurface
 
 private fun fmtDialogKg(v: Double): String {
     val nf = NumberFormat.getNumberInstance(Locale("vi", "VN"))
@@ -65,8 +66,7 @@ fun BagTypePickerDialog(
                 .fillMaxWidth()
                 .padding(horizontal = 20.dp)
                 .widthIn(max = 420.dp)
-                .clip(RoundedCornerShape(28.dp))
-                .background(CN.surface)
+                .themeSurface(RoundedCornerShape(28.dp), elevation = 6.dp)
                 .padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
@@ -232,8 +232,7 @@ fun CellBagPickerDialog(
                 .fillMaxWidth()
                 .padding(horizontal = 20.dp)
                 .widthIn(max = 400.dp)
-                .clip(RoundedCornerShape(28.dp))
-                .background(CN.surface)
+                .themeSurface(RoundedCornerShape(28.dp), elevation = 6.dp)
                 .padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
@@ -296,8 +295,7 @@ fun CellBagPickerDialog(
                     )
                     Box(
                         modifier = Modifier
-                            .clip(CircleShape)
-                            .background(CN.surface)
+                            .themeSurface(CircleShape, elevation = 3.dp)
                             .clickable { showLocalTypePicker = true }
                             .padding(horizontal = 10.dp, vertical = 5.dp),
                     ) {

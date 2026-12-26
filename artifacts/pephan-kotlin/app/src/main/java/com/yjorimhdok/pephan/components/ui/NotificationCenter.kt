@@ -70,6 +70,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import kotlin.random.Random
+import com.yjorimhdok.pephan.components.ui.themeSurface
 
 /**
  * Port 1:1 từ: artifacts/pephan/src/components/ui/NotificationCenter.tsx
@@ -313,8 +314,7 @@ private fun NotificationCenter(controller: NotificationController) {
                         elevation = CN.dockShadowElevation,
                         shape = RoundedCornerShape(bottomStart = 30.dp, bottomEnd = 30.dp),
                     )
-                    .clip(RoundedCornerShape(bottomStart = 30.dp, bottomEnd = 30.dp))
-                    .background(CN.surface)
+                    .themeSurface(RoundedCornerShape(bottomStart = 30.dp, bottomEnd = 30.dp), elevation = 6.dp)
                     .clickable(
                         interactionSource = remember { MutableInteractionSource() },
                         indication = null,

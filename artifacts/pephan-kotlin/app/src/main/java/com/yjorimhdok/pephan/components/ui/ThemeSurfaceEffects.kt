@@ -35,10 +35,9 @@ import com.yjorimhdok.pephan.theme.CN
 
 /**
  * Shared craft surfaces & signature motifs for deep multi-theme styling:
- * - Corner Nook: Flat borderless mist/white surfaces
+ * - Corner Nook: Cool mist/white surfaces with glossy shadow rim
  * - Ribbon Relief: Ridge hairline borders, blue-tinted shadows, topographic contour rings, amber→poppy ribbons
  * - Airmail Perf: Crisp perforation borders, dashed inner stamp frames, red/blue diagonal chevron bars, postmarks
- * - iOS Liquid Glass: Multi-layered frosted translucency, specular top glass sheen, caustic diagonal rim refraction
  */
 
 @Composable
@@ -47,66 +46,62 @@ fun themeAccentBrush(): Brush {
         AppDesignStyle.RibbonRelief -> Brush.linearGradient(
             colors = listOf(CN.ribbonLow, CN.ribbonHigh),
         )
-        AppDesignStyle.IosGlass -> SolidColor(CN.ink)
         AppDesignStyle.AirmailPerf -> SolidColor(CN.accent)
         AppDesignStyle.CornerNook -> SolidColor(CN.accent)
     }
 }
 
 @Composable
-fun Modifier.liquidGlassChrome(
+fun Modifier.nookElevatedSurface(
     shape: Shape,
-    elevation: Dp = 18.dp,
-    strong: Boolean = false,
+    backgroundColor: Color,
+    elevation: Dp = 5.dp,
+    borderWidth: Dp = 1.dp,
+    borderColor: Color? = null,
+    showTopLip: Boolean = true,
 ): Modifier {
-    val isDark = CN.isDark
-    val topFill = if (isDark) {
-        Color(0xFF1A1A1D).copy(alpha = if (strong) 0.90f else 0.82f)
-    } else {
-        Color.White.copy(alpha = if (strong) 0.96f else 0.94f)
-    }
-    val bottomFill = if (isDark) {
-        Color(0xFF111113).copy(alpha = if (strong) 0.86f else 0.78f)
-    } else {
-        Color.White.copy(alpha = if (strong) 0.92f else 0.90f)
-    }
-    val rimTop = if (isDark) Color.White.copy(alpha = 0.24f) else Color.Black.copy(alpha = 0.08f)
-    val rimMid = if (isDark) Color.White.copy(alpha = 0.10f) else Color.Black.copy(alpha = 0.05f)
-    val rimBottom = if (isDark) Color.White.copy(alpha = 0.16f) else Color.Black.copy(alpha = 0.10f)
-    val sheen = if (isDark) Color.White.copy(alpha = 0.06f) else Color.White.copy(alpha = 0.55f)
     val shadowColor = CN.dockShadow
-    val strokeWidth = if (strong) 0.9.dp else 0.8.dp
-
-    return this
-        .shadow(
+    val rimBrush = if (borderColor != null) {
+        SolidColor(borderColor)
+    } else {
+        Brush.verticalGradient(
+            0.0f to CN.rimTop,
+            0.45f to CN.cardBorder,
+            1.0f to CN.rimBottom,
+        )
+    }
+    val topLipColor = CN.glassSheen
+    val base = if (elevation > 0.dp) {
+        this.shadow(
             elevation = elevation,
             shape = shape,
             ambientColor = shadowColor,
             spotColor = shadowColor,
         )
+    } else {
+        this
+    }
+    return base
         .clip(shape)
-        .background(
-            brush = Brush.verticalGradient(colors = listOf(topFill, bottomFill)),
-            shape = shape,
-        )
-        .drawWithContent {
-            drawRect(
-                brush = Brush.verticalGradient(
-                    0.0f to sheen,
-                    0.35f to Color.Transparent,
-                    1.0f to Color.Transparent,
-                ),
-            )
-            drawContent()
-        }
-        .border(
-            width = strokeWidth,
-            brush = Brush.linearGradient(
-                0.0f to rimTop,
-                0.5f to rimMid,
-                1.0f to rimBottom,
-            ),
-            shape = shape,
+        .background(backgroundColor, shape)
+        .border(width = borderWidth, brush = rimBrush, shape = shape)
+        .then(
+            if (showTopLip) {
+                Modifier.drawBehind {
+                    val inset = (size.height * 0.35f).coerceIn(10f, 22f)
+                    if (size.width > inset * 2f + 4f) {
+                        drawLine(
+                            color = topLipColor,
+                            start = Offset(inset, 1.5f),
+                            end = Offset(size.width - inset, 1.5f),
+                            strokeWidth = 2f,
+                            cap = StrokeCap.Round,
+                        )
+                    }
+                }
+            } else {
+                Modifier
+            },
         )
 }
 
@@ -117,59 +112,35 @@ fun Modifier.themeSurface(
     bgOverride: Color? = null,
     strongGlass: Boolean = false,
 ): Modifier {
-    val style = CN.style
-    return when (style) {
-        AppDesignStyle.CornerNook -> {
-            val base = if (elevation > 0.dp) this.shadow(elevation, shape) else this
-            base.clip(shape).background(bgOverride ?: CN.surface)
-        }
-        AppDesignStyle.RibbonRelief -> {
-            val sh = if (elevation > 0.dp) elevation else 8.dp
-            val topLipColor = CN.glassSheen
-            this
-                .shadow(sh, shape, ambientColor = CN.dockShadow, spotColor = CN.dockShadow)
-                .clip(shape)
-                .background(bgOverride ?: CN.surface)
-                .border(1.dp, CN.cardBorder, shape)
-                .drawBehind {
-                    // Subtle sunlit top inner lip
-                    drawLine(
-                        color = topLipColor,
-                        start = Offset(20f, 1.5f),
-                        end = Offset(size.width - 20f, 1.5f),
-                        strokeWidth = 2f,
-                        cap = StrokeCap.Round,
-                    )
-                }
-        }
-        AppDesignStyle.AirmailPerf -> {
-            val sh = if (elevation > 0.dp) elevation else 6.dp
-            this
-                .shadow(sh, shape, ambientColor = CN.dockShadow, spotColor = CN.dockShadow)
-                .clip(shape)
-                .background(bgOverride ?: CN.surface)
-                .border(1.dp, CN.cardBorder, shape)
-        }
-        AppDesignStyle.IosGlass -> {
-            if (bgOverride != null) {
-                this
-                    .shadow(if (elevation > 0.dp) elevation else 10.dp, shape, ambientColor = CN.dockShadow, spotColor = CN.dockShadow)
-                    .clip(shape)
-                    .background(bgOverride)
-                    .border(
-                        width = 0.85.dp,
-                        brush = Brush.verticalGradient(listOf(CN.rimTop, CN.rimBottom)),
-                        shape = shape,
-                    )
-            } else {
-                this.liquidGlassChrome(
-                    shape = shape,
-                    elevation = if (elevation > 0.dp) elevation else 12.dp,
-                    strong = strongGlass,
+    val defaultElevation = when (CN.style) {
+        AppDesignStyle.CornerNook -> if (strongGlass) 10.dp else 6.dp
+        AppDesignStyle.RibbonRelief -> if (strongGlass) 10.dp else 8.dp
+        AppDesignStyle.AirmailPerf -> if (strongGlass) 9.dp else 6.dp
+    }
+    val sh = if (elevation > 0.dp) elevation else defaultElevation
+    val topLipColor = CN.glassSheen
+    val rimBrush = Brush.verticalGradient(
+        0.0f to CN.rimTop,
+        0.45f to CN.cardBorder,
+        1.0f to CN.rimBottom,
+    )
+    return this
+        .shadow(sh, shape, ambientColor = CN.dockShadow, spotColor = CN.dockShadow)
+        .clip(shape)
+        .background(bgOverride ?: CN.surface, shape)
+        .border(width = CN.borderWidth.coerceAtLeast(1.dp), brush = rimBrush, shape = shape)
+        .drawBehind {
+            val inset = (size.height * 0.30f).coerceIn(12f, 24f)
+            if (size.width > inset * 2f + 4f) {
+                drawLine(
+                    color = topLipColor,
+                    start = Offset(inset, 1.5f),
+                    end = Offset(size.width - inset, 1.5f),
+                    strokeWidth = 2f,
+                    cap = StrokeCap.Round,
                 )
             }
         }
-    }
 }
 
 @Composable

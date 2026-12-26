@@ -57,7 +57,6 @@ import com.yjorimhdok.pephan.components.ui.PerforatedStampBadge
 import com.yjorimhdok.pephan.components.ui.PostalPostmarkStamp
 import com.yjorimhdok.pephan.components.ui.TopographicContourOverlay
 import com.yjorimhdok.pephan.components.ui.dashedStampBorder
-import com.yjorimhdok.pephan.components.ui.liquidGlassChrome
 import com.yjorimhdok.pephan.components.ui.themeAccentBrush
 import com.yjorimhdok.pephan.components.ui.themeSurface
 import com.yjorimhdok.pephan.theme.AppDesignStyle
@@ -69,8 +68,8 @@ import kotlin.math.max
 import kotlin.math.roundToInt
 
 /**
- * Shared signature primitives adapted across all 4 design languages:
- * Corner Nook · Ribbon Relief · Airmail Perf · iOS Liquid Glass
+ * Shared signature primitives adapted across all 3 design languages:
+ * Corner Nook · Ribbon Relief · Airmail Perf
  */
 
 /* ─────────────────────────────────────────────────────────────
@@ -163,7 +162,6 @@ fun PastelAvatar(
  * - Corner Nook: notched squircle + Tomato disc
  * - Ribbon Relief: pine plinth + contour rings + amber→poppy top ribbon
  * - Airmail Perf: navy parcel + diagonal airmail stripe + dashed frame + postmark
- * - iOS Liquid Glass: pure colorless white frosted glass card + crisp hairline rim
  * ───────────────────────────────────────────────────────────── */
 @Composable
 fun NookInkCard(
@@ -399,53 +397,6 @@ fun NookInkCard(
                 }
             }
         }
-
-        AppDesignStyle.IosGlass -> {
-            val shape = RoundedCornerShape(26.dp)
-            val heroBg = if (CN.isDark) Color(0xFF161618) else Color.White
-            val heroBorder = if (CN.isDark) Color.White.copy(alpha = 0.14f) else CN.cardBorder
-            val badgeBg = if (CN.isDark) Color(0xFF242428) else Color(0xFFF5F5F7)
-            Box(
-                modifier = modifier
-                    .fillMaxWidth()
-                    .shadow(
-                        elevation = 16.dp,
-                        shape = shape,
-                        ambientColor = CN.dockShadow,
-                        spotColor = CN.dockShadow,
-                    )
-                    .clip(shape)
-                    .background(heroBg)
-                    .border(width = 0.9.dp, color = heroBorder, shape = shape)
-                    .then(clickModifier),
-            ) {
-                if (badge != null) {
-                    Box(
-                        modifier = Modifier
-                            .align(Alignment.TopEnd)
-                            .padding(top = 16.dp, end = 16.dp)
-                            .size(badgeSize)
-                            .clip(CircleShape)
-                            .background(badgeBg)
-                            .border(width = 0.85.dp, color = heroBorder, shape = CircleShape),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        CompositionLocalProvider(LocalContentColor provides cardFg) {
-                            badge()
-                        }
-                    }
-                }
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(20.dp),
-                ) {
-                    CompositionLocalProvider(LocalContentColor provides cardFg) {
-                        content()
-                    }
-                }
-            }
-        }
     }
 }
 
@@ -498,22 +449,17 @@ fun NookCard(
         modifier.themeSurface(shape = shape)
     } else {
         modifier
+            .shadow(6.dp, shape, ambientColor = CN.dockShadow, spotColor = CN.dockShadow)
             .clip(shape)
             .background(bgOverride ?: CN.surface)
-            .then(
-                if (CN.isIos || CN.isRelief || CN.isStamp) {
-                    Modifier.border(
-                        width = 0.85.dp,
-                        color = if (tone == NookCardTone.Ink && !(CN.isIos && !CN.isDark)) {
-                            Color.White.copy(alpha = 0.14f)
-                        } else {
-                            CN.cardBorder.copy(alpha = 0.7f)
-                        },
-                        shape = shape,
-                    )
+            .border(
+                width = 1.dp,
+                color = if (tone == NookCardTone.Ink) {
+                    Color.White.copy(alpha = 0.14f)
                 } else {
-                    Modifier
+                    CN.cardBorder.copy(alpha = 0.85f)
                 },
+                shape = shape,
             )
     }
 
@@ -561,7 +507,6 @@ fun NookRankingBar(
         AppDesignStyle.CornerNook -> 12.dp
         AppDesignStyle.RibbonRelief -> 10.dp
         AppDesignStyle.AirmailPerf -> 10.dp
-        AppDesignStyle.IosGlass -> 8.dp
     }
     val barShape = when (CN.style) {
         AppDesignStyle.AirmailPerf -> RoundedCornerShape(4.dp)
@@ -569,7 +514,6 @@ fun NookRankingBar(
     }
     val leaderBrush = when (CN.style) {
         AppDesignStyle.RibbonRelief -> Brush.horizontalGradient(listOf(CN.ribbonLow, CN.ribbonHigh))
-        AppDesignStyle.IosGlass -> Brush.horizontalGradient(listOf(CN.ink, CN.ink))
         else -> Brush.horizontalGradient(listOf(CN.accent, CN.accent))
     }
 
@@ -616,7 +560,7 @@ fun NookRankingBar(
                 .weight(1f)
                 .height(barHeight)
                 .clip(barShape)
-                .background(if (CN.isIos) CN.well.copy(alpha = 0.72f) else CN.canvas),
+                .background(CN.canvas),
         ) {
             Box(
                 modifier = Modifier
@@ -672,7 +616,7 @@ fun NookCircleButton(
     }
     val fg = when (tone) {
         NookCircleTone.Ink -> CN.inkInverse
-        NookCircleTone.Accent -> if (CN.isIos) CN.inkInverse else Color.White
+        NookCircleTone.Accent -> Color.White
         else -> CN.ink
     }
 
@@ -685,28 +629,23 @@ fun NookCircleButton(
         label = "NookCircleButtonScale",
     )
 
-    val themedBgModifier = when {
-        tone == NookCircleTone.Surface && CN.isIos -> Modifier.liquidGlassChrome(shape, elevation = 10.dp)
-        tone == NookCircleTone.Surface && CN.isRelief -> Modifier
-            .shadow(8.dp, shape, ambientColor = CN.dockShadow, spotColor = CN.dockShadow)
-            .clip(shape)
-            .background(CN.surface)
-            .border(1.dp, CN.cardBorder, shape)
-        tone == NookCircleTone.Surface && CN.isStamp -> Modifier
+    val themedBgModifier = when (tone) {
+        NookCircleTone.Surface -> Modifier.themeSurface(shape = shape, elevation = 8.dp)
+        NookCircleTone.Accent -> Modifier
             .shadow(6.dp, shape, ambientColor = CN.dockShadow, spotColor = CN.dockShadow)
             .clip(shape)
-            .background(CN.surface)
-            .border(1.1.dp, CN.cardBorder, shape)
-        tone == NookCircleTone.Accent && CN.isIos -> Modifier
-            .clip(shape)
-            .background(CN.surface)
-            .border(1.3.dp, CN.ink, shape)
-        tone == NookCircleTone.Accent -> Modifier
-            .clip(shape)
             .background(themeAccentBrush())
-        else -> Modifier
+            .border(1.dp, Color.White.copy(alpha = 0.25f), shape)
+        NookCircleTone.Ink -> Modifier
+            .shadow(6.dp, shape, ambientColor = CN.dockShadow, spotColor = CN.dockShadow)
             .clip(shape)
             .background(bg)
+            .border(1.dp, Color.White.copy(alpha = 0.14f), shape)
+        NookCircleTone.Well -> Modifier
+            .shadow(4.dp, shape, ambientColor = CN.dockShadow, spotColor = CN.dockShadow)
+            .clip(shape)
+            .background(bg)
+            .border(1.dp, CN.cardBorder, shape)
     }
 
     Box(
@@ -759,7 +698,7 @@ fun NookPageHeader(
                     fontSize = if (isTechEyebrow) 11.5.sp else 13.5.sp,
                     lineHeight = 16.sp,
                     letterSpacing = if (isTechEyebrow) 1.1.sp else 0.sp,
-                    fontWeight = if (CN.isIos) FontWeight.SemiBold else FontWeight.Bold,
+                    fontWeight = FontWeight.Bold,
                     fontFamily = CN.fontRounded,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -782,10 +721,10 @@ fun NookPageHeader(
                 Text(
                     text = title,
                     color = CN.ink,
-                    fontSize = if (CN.isIos) 33.sp else 32.sp,
+                    fontSize = 32.sp,
                     lineHeight = 34.sp,
-                    letterSpacing = if (CN.isIos) (-0.6).sp else (-0.8).sp,
-                    fontWeight = if (CN.isIos) FontWeight.Bold else FontWeight.ExtraBold,
+                    letterSpacing = (-0.8).sp,
+                    fontWeight = FontWeight.ExtraBold,
                     fontFamily = CN.fontRounded,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,

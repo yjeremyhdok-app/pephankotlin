@@ -75,6 +75,7 @@ import java.text.Normalizer
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Locale
+import com.yjorimhdok.pephan.components.ui.themeSurface
 
 /**
  * Port 1:1 từ: artifacts/pephan/src/pages/search.tsx
@@ -541,8 +542,7 @@ fun SearchPage(
                     Box(
                         modifier = Modifier
                             .size(40.dp)
-                            .clip(CircleShape)
-                            .background(CN.surface)
+                            .themeSurface(CircleShape, elevation = 3.dp)
                             .clickable { view = "search" },
                         contentAlignment = Alignment.Center,
                     ) {
@@ -584,8 +584,7 @@ fun SearchPage(
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .clip(RoundedCornerShape(26.dp))
-                                    .background(CN.surface)
+                                    .themeSurface(RoundedCornerShape(26.dp), elevation = 6.dp)
                                     .clickable { goToHistory(item) }
                                     .padding(16.dp),
                                 verticalAlignment = Alignment.CenterVertically,
@@ -632,8 +631,7 @@ fun SearchPage(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(CircleShape)
-                        .background(CN.surface)
+                        .themeSurface(CircleShape, elevation = 3.dp)
                         .padding(start = 16.dp, end = 10.dp, top = 12.dp, bottom = 12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -707,8 +705,7 @@ fun SearchPage(
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clip(RoundedCornerShape(28.dp))
-                                .background(CN.surface)
+                                .themeSurface(RoundedCornerShape(28.dp), elevation = 6.dp)
                                 .padding(16.dp),
                             verticalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
@@ -789,8 +786,7 @@ fun SearchPage(
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clip(RoundedCornerShape(28.dp))
-                                .background(CN.surface)
+                                .themeSurface(RoundedCornerShape(28.dp), elevation = 6.dp)
                                 .padding(8.dp),
                             verticalArrangement = Arrangement.spacedBy(6.dp),
                         ) {
@@ -956,8 +952,7 @@ fun SearchPage(
                             recentSearches.forEach { s ->
                                 Row(
                                     modifier = Modifier
-                                        .clip(CircleShape)
-                                        .background(CN.surface)
+                                        .themeSurface(CircleShape, elevation = 3.dp)
                                         .padding(start = 14.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.spacedBy(6.dp),

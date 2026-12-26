@@ -110,6 +110,7 @@ import org.json.JSONObject
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToLong
+import com.yjorimhdok.pephan.components.ui.themeSurface
 
 /**
  * Port 1:1 từ HaiKhoanTotals trong: artifacts/pephan/src/pages/totals.tsx (lines 3006–6810).
@@ -869,8 +870,7 @@ internal fun HaiKhoanTotals(
                 }
                 Row(
                     modifier = Modifier
-                        .clip(CircleShape)
-                        .background(CN.surface)
+                        .themeSurface(CircleShape, elevation = 3.dp)
                         .padding(horizontal = 12.dp, vertical = 4.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -947,8 +947,7 @@ internal fun HaiKhoanTotals(
             Row(
                 modifier = Modifier
                     .weight(1f)
-                    .clip(RoundedCornerShape(24.dp))
-                    .background(CN.surface)
+                    .themeSurface(RoundedCornerShape(24.dp), elevation = 6.dp)
                     .padding(horizontal = 14.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -980,8 +979,7 @@ internal fun HaiKhoanTotals(
             Row(
                 modifier = Modifier
                     .weight(1f)
-                    .clip(RoundedCornerShape(24.dp))
-                    .background(CN.surface)
+                    .themeSurface(RoundedCornerShape(24.dp), elevation = 6.dp)
                     .padding(horizontal = 14.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -1016,8 +1014,7 @@ internal fun HaiKhoanTotals(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(30.dp))
-                    .background(CN.surface)
+                    .themeSurface(RoundedCornerShape(30.dp), elevation = 6.dp)
                     .padding(40.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
@@ -1040,8 +1037,7 @@ internal fun HaiKhoanTotals(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(30.dp))
-                    .background(CN.surface)
+                    .themeSurface(RoundedCornerShape(30.dp), elevation = 6.dp)
                     .padding(32.dp),
                 contentAlignment = Alignment.Center,
             ) {
@@ -1159,8 +1155,7 @@ internal fun HaiKhoanTotals(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(30.dp))
-                        .background(CN.surface)
+                        .themeSurface(RoundedCornerShape(30.dp), elevation = 6.dp)
                         .clickable { showTotalIncome = !showTotalIncome }
                         .padding(20.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -1528,8 +1523,7 @@ internal fun HaiKhoanTotals(
                             .weight(if (showDeduct) 0.96f else 1f)
                             .fillMaxHeight()
                             .heightIn(min = 38.dp)
-                            .clip(CircleShape)
-                            .background(CN.surface)
+                            .themeSurface(CircleShape, elevation = 3.dp)
                             .clickable { showStatsDialog = true }
                             .padding(horizontal = 8.dp, vertical = 7.dp),
                         verticalAlignment = Alignment.CenterVertically,
@@ -1550,8 +1544,7 @@ internal fun HaiKhoanTotals(
                                 .weight(1.42f)
                                 .fillMaxHeight()
                                 .heightIn(min = 38.dp)
-                                .clip(RoundedCornerShape(20.dp))
-                                .background(CN.surface)
+                                .themeSurface(RoundedCornerShape(20.dp), elevation = 4.dp)
                                 .clickable { showDayDeductDialog = true }
                                 .padding(horizontal = 9.dp, vertical = 6.dp),
                             verticalAlignment = Alignment.CenterVertically,
@@ -1606,8 +1599,7 @@ internal fun HaiKhoanTotals(
                                     .weight(if (showDeduct) 0.84f else 1f)
                                     .fillMaxHeight()
                                     .heightIn(min = 38.dp)
-                                    .clip(CircleShape)
-                                    .background(CN.surface)
+                                    .themeSurface(CircleShape, elevation = 3.dp)
                                     .clickable {
                                         rankingDateFilter = "today"
                                         rankingCustomDate = totalsTodayYmd()
@@ -1633,8 +1625,7 @@ internal fun HaiKhoanTotals(
                                     .weight(if (showDeduct) 0.96f else 1f)
                                     .fillMaxHeight()
                                     .heightIn(min = 38.dp)
-                                    .clip(CircleShape)
-                                    .background(CN.surface)
+                                    .themeSurface(CircleShape, elevation = 3.dp)
                                     .clickable {
                                         reconcileOwnerId = gardenOwnerId
                                         reconcileWorkerId = workerId
@@ -1660,8 +1651,7 @@ internal fun HaiKhoanTotals(
                                     .weight(1.42f)
                                     .fillMaxHeight()
                                     .heightIn(min = 38.dp)
-                                    .clip(RoundedCornerShape(20.dp))
-                                    .background(CN.surface)
+                                    .themeSurface(RoundedCornerShape(20.dp), elevation = 4.dp)
                                     .clickable { showDeductDialog = true }
                                     .padding(horizontal = 9.dp, vertical = 6.dp),
                                 verticalAlignment = Alignment.CenterVertically,

@@ -46,12 +46,14 @@ import com.yjorimhdok.pephan.lib.KEYS
 import com.yjorimhdok.pephan.lib.getRecordCoopCount
 import com.yjorimhdok.pephan.lib.getRecordPrice
 import com.yjorimhdok.pephan.lib.userKeys
+import com.yjorimhdok.pephan.components.ui.nookElevatedSurface
 import com.yjorimhdok.pephan.theme.CN
 import java.text.NumberFormat
 import java.util.Locale
 import kotlin.math.max
 import kotlin.math.roundToInt
 import kotlin.math.roundToLong
+import com.yjorimhdok.pephan.components.ui.themeSurface
 
 /**
  * Port 1:1 từ: artifacts/pephan/src/components/TeamRankingCard.tsx
@@ -121,8 +123,7 @@ private fun RankColumnPanel(
 
     Column(
         modifier = modifier
-            .clip(RoundedCornerShape(18.dp))
-            .background(CN.canvas)
+            .nookElevatedSurface(RoundedCornerShape(18.dp), CN.canvas, elevation = 4.dp)
             .padding(horizontal = 8.dp, vertical = 8.dp),
     ) {
         Row(
@@ -145,8 +146,7 @@ private fun RankColumnPanel(
             if (items.isNotEmpty()) {
                 Box(
                     modifier = Modifier
-                        .clip(RoundedCornerShape(999.dp))
-                        .background(CN.surface)
+                        .nookElevatedSurface(RoundedCornerShape(999.dp), CN.surface, elevation = 2.dp, showTopLip = false)
                         .padding(horizontal = 6.dp, vertical = 2.dp), // px-1.5 py-0.5
                 ) {
                     Text(
@@ -421,8 +421,7 @@ fun TeamRankingCard(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(24.dp))
-            .background(CN.surface)
+            .themeSurface(RoundedCornerShape(24.dp), elevation = 6.dp)
             .padding(horizontal = 12.dp, vertical = 10.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {

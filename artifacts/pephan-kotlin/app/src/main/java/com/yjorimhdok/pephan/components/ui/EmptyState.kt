@@ -57,8 +57,7 @@ fun EmptyState(
         Column(
             modifier = modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(30.dp))
-                .background(CN.surface)
+                .themeSurface(RoundedCornerShape(30.dp), elevation = 6.dp)
                 .padding(24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
@@ -119,8 +118,12 @@ fun EmptyState(
                 Box(
                     modifier = Modifier
                         .height(42.dp)
-                        .clip(RoundedCornerShape(999.dp))
-                        .background(CN.accent)
+                        .nookElevatedSurface(
+                            shape = RoundedCornerShape(999.dp),
+                            backgroundColor = CN.accent,
+                            elevation = 5.dp,
+                            borderColor = Color.White.copy(alpha = 0.28f),
+                        )
                         .clickable(onClick = action.onClick)
                         .padding(horizontal = 20.dp),
                     contentAlignment = Alignment.Center,

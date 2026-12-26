@@ -153,6 +153,7 @@ import kotlin.math.floor
 import kotlin.math.max
 import kotlin.math.round
 import kotlin.math.roundToInt
+import com.yjorimhdok.pephan.components.ui.themeSurface
 
 /**
  * Port 1:1 từ: artifacts/pephan/src/pages/history.tsx
@@ -1440,8 +1441,7 @@ private fun PeriodHistorySection(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(26.dp))
-            .background(CN.surface),
+            .themeSurface(RoundedCornerShape(26.dp), elevation = 6.dp),
     ) {
         Row(
             modifier = Modifier
@@ -1522,7 +1522,7 @@ private fun PeriodHistorySection(
                                         Text("✓ ${t("status_worked")}", fontFamily = CornerNookFonts.Rounded, fontWeight = FontWeight.Bold, fontSize = 11.sp, color = CN.surface)
                                     }
                                     if (entry.customHours != null) {
-                                        Box(Modifier.clip(CircleShape).background(CN.surface).padding(horizontal = 8.dp, vertical = 2.dp)) {
+                                        Box(Modifier.themeSurface(CircleShape, elevation = 3.dp).padding(horizontal = 8.dp, vertical = 2.dp)) {
                                             Text(
                                                 text = if (entry.customHours == 4.0) "½ ${t("days_unit")}" else "${histFmtNum(entry.customHours)}${t("ot_hour_unit")} ${t("ot_hour_unit_plural")}",
                                                 fontFamily = CornerNookFonts.Rounded, fontWeight = FontWeight.Bold, fontSize = 11.sp, color = CN.ink,
@@ -1530,7 +1530,7 @@ private fun PeriodHistorySection(
                                         }
                                     } else if (entry.overtimeHours > 0.0) {
                                         Row(
-                                            modifier = Modifier.clip(CircleShape).background(CN.surface).padding(horizontal = 8.dp, vertical = 2.dp),
+                                            modifier = Modifier.themeSurface(CircleShape, elevation = 3.dp).padding(horizontal = 8.dp, vertical = 2.dp),
                                             verticalAlignment = Alignment.CenterVertically,
                                             horizontalArrangement = Arrangement.spacedBy(4.dp),
                                         ) {
@@ -1541,7 +1541,7 @@ private fun PeriodHistorySection(
                                     val wc = entry.workerCount ?: 1
                                     if (wc > 1) {
                                         Row(
-                                            modifier = Modifier.clip(CircleShape).background(CN.surface).padding(horizontal = 8.dp, vertical = 2.dp),
+                                            modifier = Modifier.themeSurface(CircleShape, elevation = 3.dp).padding(horizontal = 8.dp, vertical = 2.dp),
                                             verticalAlignment = Alignment.CenterVertically,
                                             horizontalArrangement = Arrangement.spacedBy(4.dp),
                                         ) {
@@ -1634,7 +1634,7 @@ private fun HarvestPeriodEntryPreview(
                     Text(getDayName(dateObj, t), fontFamily = CornerNookFonts.Rounded, fontWeight = FontWeight.ExtraBold, fontSize = 14.sp, color = CN.ink)
                     Text(histFmtDmy(item.date), fontFamily = CornerNookFonts.Body, fontSize = 12.sp, color = CN.secondary)
                     Row(
-                        modifier = Modifier.padding(top = 4.dp).clip(CircleShape).background(CN.surface).padding(horizontal = 10.dp, vertical = 2.dp),
+                        modifier = Modifier.padding(top = 4.dp).themeSurface(CircleShape, elevation = 3.dp).padding(horizontal = 10.dp, vertical = 2.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
@@ -1729,7 +1729,7 @@ private fun HarvestPeriodEntryPreview(
                                 }
                             }
                             Row(
-                                modifier = Modifier.clip(CircleShape).background(CN.surface).padding(horizontal = 10.dp, vertical = 2.dp),
+                                modifier = Modifier.themeSurface(CircleShape, elevation = 3.dp).padding(horizontal = 10.dp, vertical = 2.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(4.dp),
                             ) {
@@ -1764,7 +1764,7 @@ private fun HarvestPeriodEntryPreview(
                                 Text("${ci + 1}", fontFamily = CornerNookFonts.Rounded, fontWeight = FontWeight.Bold, fontSize = 11.sp, color = CN.secondary, modifier = Modifier.width(16.dp), textAlign = TextAlign.Center)
                                 col.forEach { v ->
                                     Box(
-                                        modifier = Modifier.width(36.dp).height(28.dp).clip(RoundedCornerShape(10.dp)).background(CN.surface),
+                                        modifier = Modifier.width(36.dp).height(28.dp).themeSurface(RoundedCornerShape(10.dp), elevation = 2.dp),
                                         contentAlignment = Alignment.Center,
                                     ) {
                                         Text(if (v > 0.0) histFmtNum(v) else "-", fontFamily = CornerNookFonts.Rounded, fontWeight = FontWeight.Bold, fontSize = 12.sp, color = CN.ink)
@@ -1923,8 +1923,7 @@ private fun LamCongHistory(prefs: SharedPreferences) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(26.dp))
-                    .background(CN.surface)
+                    .themeSurface(RoundedCornerShape(26.dp), elevation = 6.dp)
                     .padding(28.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -1943,7 +1942,7 @@ private fun LamCongHistory(prefs: SharedPreferences) {
         displayedEntries.forEach { entry ->
             val dateObj = histParseDate(entry.date)
             val isWorked = entry.status == "worked"
-            Column(modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(26.dp)).background(CN.surface)) {
+            Column(modifier = Modifier.fillMaxWidth().themeSurface(RoundedCornerShape(26.dp), elevation = 6.dp)) {
                 Row(
                     modifier = Modifier.fillMaxWidth().padding(16.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -2148,7 +2147,7 @@ private fun CombineHistory(prefs: SharedPreferences, combineMode: HistCombineMod
 
         if (entries.isEmpty()) {
             Column(
-                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(30.dp)).background(CN.surface).padding(32.dp),
+                modifier = Modifier.fillMaxWidth().themeSurface(RoundedCornerShape(30.dp), elevation = 6.dp).padding(32.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Box(Modifier.size(56.dp).clip(CircleShape).background(CN.well), contentAlignment = Alignment.Center) {
@@ -2191,7 +2190,7 @@ private fun CombineHistory(prefs: SharedPreferences, combineMode: HistCombineMod
                         entry.pricePerKg?.takeIf { it > 0.0 }?.let { add("${histFmtVnd(it)} đ/kg") }
                     }
                 }
-                Column(modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(26.dp)).background(CN.surface)) {
+                Column(modifier = Modifier.fillMaxWidth().themeSurface(RoundedCornerShape(26.dp), elevation = 6.dp)) {
                     Row(
                         modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 12.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -2579,8 +2578,7 @@ private fun HistoryNoWorkerCard(isCustomJob: Boolean, t: (String) -> String) {
             modifier = Modifier
                 .fillMaxWidth()
                 .widthIn(max = 384.dp)
-                .clip(RoundedCornerShape(30.dp))
-                .background(CN.surface)
+                .themeSurface(RoundedCornerShape(30.dp), elevation = 6.dp)
                 .padding(32.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
@@ -2649,7 +2647,7 @@ private fun HistoryHeader(
         ) {
             if (isCustomJob && jobType != null) {
                 Row(
-                    modifier = Modifier.clip(CircleShape).background(CN.surface).padding(horizontal = 12.dp, vertical = 4.dp),
+                    modifier = Modifier.themeSurface(CircleShape, elevation = 3.dp).padding(horizontal = 12.dp, vertical = 4.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
@@ -2696,7 +2694,7 @@ private fun HistoryClosedPeriodsSection(
             val periodEntries = mergedEntries.filter { periodContainsDate(period, it.date) }
             val isOpen = selectedPeriodId == period.id
             val chevronAngle by animateFloatAsState(if (isOpen) 180f else 0f, label = "hpChev")
-            Column(modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(26.dp)).background(CN.surface)) {
+            Column(modifier = Modifier.fillMaxWidth().themeSurface(RoundedCornerShape(26.dp), elevation = 6.dp)) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -2754,7 +2752,7 @@ private fun HistorySecOnlyCard(
     val sec = item.secJob
     val secTotal = calcSecondaryTotal(sec.columns)
     val secInc = if (sec.price != null && secTotal > 0.0) secTotal * sec.price * 1000.0 else 0.0
-    Column(modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(26.dp)).background(CN.surface)) {
+    Column(modifier = Modifier.fillMaxWidth().themeSurface(RoundedCornerShape(26.dp), elevation = 6.dp)) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(16.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -2789,7 +2787,7 @@ private fun HistorySecOnlyCard(
                 ) {
                     Text("${ci + 1}", fontFamily = CornerNookFonts.Rounded, fontWeight = FontWeight.Bold, fontSize = 11.sp, color = CN.secondary, modifier = Modifier.width(16.dp), textAlign = TextAlign.Center)
                     col.forEach { v ->
-                        Box(Modifier.width(36.dp).height(28.dp).clip(RoundedCornerShape(10.dp)).background(CN.surface), contentAlignment = Alignment.Center) {
+                        Box(Modifier.width(36.dp).height(28.dp).themeSurface(RoundedCornerShape(10.dp), elevation = 2.dp), contentAlignment = Alignment.Center) {
                             Text(if (v > 0.0) histFmtNum(v) else "-", fontFamily = CornerNookFonts.Rounded, fontWeight = FontWeight.Bold, fontSize = 12.sp, color = CN.ink)
                         }
                     }
@@ -2820,7 +2818,7 @@ private fun HistoryNgayCard(
         calcSlotsTotalIncome(prefs, item.date, wc, sal, ot).takeIf { it > 0.0 }
             ?: (calcDayIncome(sal, ot, entry.overtimeHours, entry.customHours) * wc)
     } else 0.0
-    Column(modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(26.dp)).background(CN.surface)) {
+    Column(modifier = Modifier.fillMaxWidth().themeSurface(RoundedCornerShape(26.dp), elevation = 6.dp)) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(16.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -3045,7 +3043,7 @@ private fun HistoryKhoanColumnsGrid(
                     Text("${t("col_label")} ${cIdx + 1}", fontFamily = CornerNookFonts.Rounded, fontWeight = FontWeight.ExtraBold, fontSize = 12.sp, color = CN.secondary)
                     if (isEditing) {
                         Row(
-                            modifier = Modifier.clip(CircleShape).background(CN.surface).padding(horizontal = 4.dp, vertical = 2.dp),
+                            modifier = Modifier.themeSurface(CircleShape, elevation = 3.dp).padding(horizontal = 4.dp, vertical = 2.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(4.dp),
                         ) {
@@ -3114,8 +3112,7 @@ private fun HistoryKhoanColumnsGrid(
                                             modifier = Modifier
                                                 .weight(1f)
                                                 .aspectRatio(1f)
-                                                .clip(RoundedCornerShape(12.dp))
-                                                .background(CN.surface),
+                                                .themeSurface(RoundedCornerShape(12.dp), elevation = 2.dp),
                                             contentAlignment = Alignment.Center,
                                         ) {
                                             Text(if (v > 0.0) histFmtNum(v) else "-", fontFamily = CornerNookFonts.Rounded, fontWeight = FontWeight.Bold, fontSize = 12.sp, color = CN.ink)
@@ -3163,7 +3160,7 @@ private fun HistoryKhoanSecondaryJob(
                 Text("${histFmtNum(secTotal)} kg", fontFamily = CornerNookFonts.Rounded, fontWeight = FontWeight.Black, fontSize = 14.sp, color = CN.ink)
                 if (!isEditingSec && !isEditing) {
                     Box(
-                        modifier = Modifier.size(28.dp).clip(CircleShape).background(CN.surface).clickable(onClick = onStartEditSec),
+                        modifier = Modifier.size(28.dp).themeSurface(CircleShape, elevation = 3.dp).clickable(onClick = onStartEditSec),
                         contentAlignment = Alignment.Center,
                     ) { HEdit2(12.dp, CN.ink) }
                 }
@@ -3199,7 +3196,7 @@ private fun HistoryKhoanSecondaryJob(
                                 )
                             }
                         } else {
-                            Box(Modifier.width(36.dp).height(28.dp).clip(RoundedCornerShape(10.dp)).background(CN.surface), contentAlignment = Alignment.Center) {
+                            Box(Modifier.width(36.dp).height(28.dp).themeSurface(RoundedCornerShape(10.dp), elevation = 2.dp), contentAlignment = Alignment.Center) {
                                 Text(if (v > 0.0) histFmtNum(v) else "-", fontFamily = CornerNookFonts.Rounded, fontWeight = FontWeight.Bold, fontSize = 12.sp, color = CN.ink)
                             }
                         }
@@ -3213,7 +3210,7 @@ private fun HistoryKhoanSecondaryJob(
                 horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
             ) {
                 Row(
-                    modifier = Modifier.clip(CircleShape).background(CN.surface).clickable {
+                    modifier = Modifier.themeSurface(CircleShape, elevation = 3.dp).clickable {
                         onDraftSecColumnsChange(draftSecColumns + listOf(listOf(0.0, 0.0, 0.0, 0.0, 0.0)))
                     }.padding(horizontal = 12.dp, vertical = 6.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -3223,7 +3220,7 @@ private fun HistoryKhoanSecondaryJob(
                     Text(t("col_label"), fontFamily = CornerNookFonts.Rounded, fontWeight = FontWeight.Bold, fontSize = 12.sp, color = CN.ink)
                 }
                 Row(
-                    modifier = Modifier.clip(CircleShape).background(CN.surface).clickable(onClick = onCancelEditSec).padding(horizontal = 14.dp, vertical = 6.dp),
+                    modifier = Modifier.themeSurface(CircleShape, elevation = 3.dp).clickable(onClick = onCancelEditSec).padding(horizontal = 14.dp, vertical = 6.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
@@ -3769,7 +3766,7 @@ fun HistoryPage(
                     if (lamCong.periods.isEmpty() || selectedPeriodId == "current") {
                         if (displayedEntries.isEmpty()) {
                             Column(
-                                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(30.dp)).background(CN.surface).padding(32.dp),
+                                modifier = Modifier.fillMaxWidth().themeSurface(RoundedCornerShape(30.dp), elevation = 6.dp).padding(32.dp),
                                 horizontalAlignment = Alignment.CenterHorizontally,
                             ) {
                                 Box(Modifier.size(56.dp).clip(CircleShape).background(CN.well), contentAlignment = Alignment.Center) {

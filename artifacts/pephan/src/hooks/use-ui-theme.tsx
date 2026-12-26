@@ -1,7 +1,6 @@
 import { createContext, useContext, useState, useCallback, useEffect, ReactNode } from "react";
 
 export type OSThemeKey =
-  | "ios"
   | "coloros"
   | "harmonyos"
   | "oneui"
@@ -36,29 +35,6 @@ export type UIPreset = {
 const CN_FONT = "'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif";
 
 export const OS_THEMES: UIPreset[] = [
-  {
-    key: "ios",
-    brandName: "Corner Nook",
-    deviceBrand: "Mist Grey",
-    osVersion: "Light",
-    tagline: "Airy · Rounded · Monochrome",
-    swatch: "#15171C",
-    accentColor: "#FF5533",
-    primaryHsl: "223 14% 10%",
-    primaryDarkHsl: "220 14% 96%",
-    navBg: "#FFFFFF",
-    navBorder: "transparent",
-    navShadow: "0 10px 22px rgba(21,23,28,0.10)",
-    headerFrom: "#15171C",
-    headerTo: "#15171C",
-    fontFamily: CN_FONT,
-    cardRadius: "1.875rem",
-    buttonRadius: "9999px",
-    cardShadow: "none",
-    navEffect: "floating",
-    cssRadius: "1.875rem",
-    brandLetter: "C",
-  },
   {
     key: "coloros",
     brandName: "OPPO ColorOS",

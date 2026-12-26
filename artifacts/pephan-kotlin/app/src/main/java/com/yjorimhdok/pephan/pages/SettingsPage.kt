@@ -103,6 +103,7 @@ import com.yjorimhdok.pephan.theme.CN
 import kotlinx.coroutines.delay
 import org.json.JSONArray
 import org.json.JSONObject
+import com.yjorimhdok.pephan.components.ui.themeSurface
 
 /**
  * Port 1:1 từ: artifacts/pephan/src/pages/settings.tsx
@@ -489,8 +490,7 @@ fun SettingsPage(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(28.dp))
-                    .background(CN.surface)
+                    .themeSurface(RoundedCornerShape(28.dp), elevation = 6.dp)
                     .padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
@@ -637,8 +637,7 @@ fun SettingsPage(
                                             Box(
                                                 modifier = Modifier
                                                     .weight(1f)
-                                                    .clip(CircleShape)
-                                                    .background(CN.surface)
+                                                    .themeSurface(CircleShape, elevation = 3.dp)
                                                     .padding(horizontal = 14.dp, vertical = 8.dp),
                                             ) {
                                                 BasicTextField(
@@ -833,8 +832,7 @@ fun SettingsPage(
                                     Box(
                                         modifier = Modifier
                                             .weight(1f)
-                                            .clip(CircleShape)
-                                            .background(CN.surface)
+                                            .themeSurface(CircleShape, elevation = 3.dp)
                                             .padding(horizontal = 16.dp, vertical = 10.dp),
                                     ) {
                                         if (newJobName.isEmpty()) {
@@ -881,8 +879,7 @@ fun SettingsPage(
                                     Box(
                                         modifier = Modifier
                                             .size(40.dp)
-                                            .clip(CircleShape)
-                                            .background(CN.surface)
+                                            .themeSurface(CircleShape, elevation = 3.dp)
                                             .clickable {
                                                 showAddJob = false
                                                 newJobName = ""
@@ -984,8 +981,7 @@ fun SettingsPage(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(28.dp))
-                    .background(CN.surface)
+                    .themeSurface(RoundedCornerShape(28.dp), elevation = 6.dp)
                     .padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
@@ -1141,8 +1137,7 @@ fun SettingsPage(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(28.dp))
-                    .background(CN.surface)
+                    .themeSurface(RoundedCornerShape(28.dp), elevation = 6.dp)
                     .padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
@@ -1256,8 +1251,7 @@ fun SettingsPage(
                                     Box(
                                         modifier = Modifier
                                             .weight(1f)
-                                            .clip(CircleShape)
-                                            .background(CN.surface)
+                                            .themeSurface(CircleShape, elevation = 3.dp)
                                             .padding(horizontal = 14.dp, vertical = 8.dp),
                                     ) {
                                         BasicTextField(
@@ -1330,8 +1324,7 @@ fun SettingsPage(
                                     Box(
                                         modifier = Modifier
                                             .size(32.dp)
-                                            .clip(CircleShape)
-                                            .background(CN.surface)
+                                            .themeSurface(CircleShape, elevation = 3.dp)
                                             .clickable {
                                                 editingWorkerId = w.id
                                                 editWorkerName = w.name
@@ -1376,8 +1369,7 @@ fun SettingsPage(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(28.dp))
-                    .background(CN.surface)
+                    .themeSurface(RoundedCornerShape(28.dp), elevation = 6.dp)
                     .padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
@@ -1491,8 +1483,7 @@ fun SettingsPage(
                                     Box(
                                         modifier = Modifier
                                             .weight(1f)
-                                            .clip(CircleShape)
-                                            .background(CN.surface)
+                                            .themeSurface(CircleShape, elevation = 3.dp)
                                             .padding(horizontal = 14.dp, vertical = 8.dp),
                                     ) {
                                         BasicTextField(
@@ -1565,8 +1556,7 @@ fun SettingsPage(
                                     Box(
                                         modifier = Modifier
                                             .size(32.dp)
-                                            .clip(CircleShape)
-                                            .background(CN.surface)
+                                            .themeSurface(CircleShape, elevation = 3.dp)
                                             .clickable {
                                                 editingGardenId = g.id
                                                 editGardenName = g.name
@@ -1681,8 +1671,7 @@ fun SettingsPage(
                                 ambientColor = Color(0x1F15171C),
                                 spotColor = Color(0x1F15171C),
                             )
-                            .clip(RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp))
-                            .background(CN.surface)
+                            .themeSurface(RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp), elevation = 12.dp, strongGlass = true)
                             .clickable(
                                 interactionSource = remember { MutableInteractionSource() },
                                 indication = null,
@@ -1752,8 +1741,7 @@ fun SettingsPage(
                                     Box(
                                         modifier = Modifier
                                             .size(44.dp)
-                                            .clip(CircleShape)
-                                            .background(CN.surface),
+                                            .themeSurface(CircleShape, elevation = 3.dp),
                                         contentAlignment = Alignment.Center,
                                     ) {
                                         when (key) {
@@ -1860,8 +1848,7 @@ private fun SettingsConfirmDeleteModal(
                             ambientColor = CN.dockShadow,
                             spotColor = CN.dockShadow,
                         )
-                        .clip(RoundedCornerShape(30.dp))
-                        .background(CN.surface)
+                        .themeSurface(RoundedCornerShape(30.dp), elevation = 6.dp)
                         .clickable(
                             interactionSource = remember { MutableInteractionSource() },
                             indication = null,

@@ -92,6 +92,7 @@ import org.json.JSONObject
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.round
+import com.yjorimhdok.pephan.components.ui.themeSurface
 
 /**
  * Port 1:1 từ LamCongTotals trong: artifacts/pephan/src/pages/totals.tsx
@@ -486,7 +487,7 @@ internal fun LamCongTotals(
         // Inline worker / owner display
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(
-                modifier = Modifier.weight(1f).clip(RoundedCornerShape(24.dp)).background(CN.surface).padding(horizontal = 14.dp, vertical = 12.dp),
+                modifier = Modifier.weight(1f).themeSurface(RoundedCornerShape(24.dp), elevation = 6.dp).padding(horizontal = 14.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
@@ -498,7 +499,7 @@ internal fun LamCongTotals(
                 }
             }
             Row(
-                modifier = Modifier.weight(1f).clip(RoundedCornerShape(24.dp)).background(CN.surface).padding(horizontal = 14.dp, vertical = 12.dp),
+                modifier = Modifier.weight(1f).themeSurface(RoundedCornerShape(24.dp), elevation = 6.dp).padding(horizontal = 14.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
@@ -557,7 +558,7 @@ internal fun LamCongTotals(
         // Total Income Card (GuestGate)
         GuestGate(feature = "Tính thu nhập") {
             Column(
-                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(30.dp)).background(CN.surface).padding(20.dp),
+                modifier = Modifier.fillMaxWidth().themeSurface(RoundedCornerShape(30.dp), elevation = 6.dp).padding(20.dp),
             ) {
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.Top) {
                     Column(modifier = Modifier.weight(1f)) {
@@ -677,8 +678,7 @@ internal fun LamCongTotals(
                         .weight(0.96f)
                         .fillMaxHeight()
                         .heightIn(min = 38.dp)
-                        .clip(CircleShape)
-                        .background(CN.surface)
+                        .themeSurface(CircleShape, elevation = 3.dp)
                         .clickable { showStatsDialog = true }
                         .padding(horizontal = 8.dp, vertical = 7.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -698,8 +698,7 @@ internal fun LamCongTotals(
                         .weight(1.42f)
                         .fillMaxHeight()
                         .heightIn(min = 38.dp)
-                        .clip(RoundedCornerShape(20.dp))
-                        .background(CN.surface)
+                        .themeSurface(RoundedCornerShape(20.dp), elevation = 4.dp)
                         .clickable { showDayDeductDialog = true }
                         .padding(horizontal = 9.dp, vertical = 6.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -748,8 +747,7 @@ internal fun LamCongTotals(
                         .weight(1.80f)
                         .fillMaxHeight()
                         .heightIn(min = 38.dp)
-                        .clip(CircleShape)
-                        .background(CN.surface)
+                        .themeSurface(CircleShape, elevation = 3.dp)
                         .clickable { showRankingDialog = true }
                         .padding(horizontal = 8.dp, vertical = 7.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -769,8 +767,7 @@ internal fun LamCongTotals(
                         .weight(1.42f)
                         .fillMaxHeight()
                         .heightIn(min = 38.dp)
-                        .clip(RoundedCornerShape(20.dp))
-                        .background(CN.surface)
+                        .themeSurface(RoundedCornerShape(20.dp), elevation = 4.dp)
                         .clickable { showDeductDialog = true }
                         .padding(horizontal = 9.dp, vertical = 6.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -840,8 +837,7 @@ internal fun LamCongTotals(
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(24.dp))
-                            .background(CN.surface)
+                            .themeSurface(RoundedCornerShape(24.dp), elevation = 6.dp)
                             .padding(horizontal = 20.dp, vertical = 24.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -870,7 +866,7 @@ internal fun LamCongTotals(
                     val rot by animateFloatAsState(if (isExpanded) 180f else 0f, label = "lcExp")
 
                     Column(
-                        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(26.dp)).background(CN.surface),
+                        modifier = Modifier.fillMaxWidth().themeSurface(RoundedCornerShape(26.dp), elevation = 6.dp),
                     ) {
                         Row(
                             modifier = Modifier

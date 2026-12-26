@@ -105,6 +105,8 @@ import kotlinx.coroutines.launch
 import java.io.ByteArrayOutputStream
 import java.text.SimpleDateFormat
 import java.util.Locale
+import com.yjorimhdok.pephan.components.ui.themeSurface
+import com.yjorimhdok.pephan.components.ui.nookElevatedSurface
 
 /**
  * Port 1:1 từ: artifacts/pephan/src/components/ReconcileQrSheets.tsx
@@ -576,8 +578,7 @@ fun ReconcileQrCodeModal(
                     .widthIn(max = 448.dp)
                     .fillMaxWidth()
                     .heightIn(max = 760.dp)
-                    .clip(RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp))
-                    .background(CN.surface)
+                    .themeSurface(RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp), elevation = 12.dp, strongGlass = true)
                     .consumeAndDismissKeyboard()
                     .navigationBarsPadding()
                     .padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 36.dp),
@@ -1015,8 +1016,7 @@ fun ReconcileQrCodeModal(
                                     Row(
                                         modifier = Modifier
                                             .height(36.dp)
-                                            .clip(CircleShape)
-                                            .background(CN.surface)
+                                            .themeSurface(CircleShape, elevation = 3.dp)
                                             .clickable { handleCopyCode() }
                                             .padding(horizontal = 16.dp),
                                         verticalAlignment = Alignment.CenterVertically,
@@ -1106,8 +1106,7 @@ fun ReconcileQrCodeModal(
                                         fontWeight = FontWeight.ExtraBold,
                                         fontSize = 11.sp,
                                         modifier = Modifier
-                                            .clip(CircleShape)
-                                            .background(CN.surface)
+                                            .themeSurface(CircleShape, elevation = 3.dp)
                                             .padding(horizontal = 10.dp, vertical = 2.dp),
                                     )
                                     Text(
@@ -1117,8 +1116,7 @@ fun ReconcileQrCodeModal(
                                         fontWeight = FontWeight.ExtraBold,
                                         fontSize = 11.sp,
                                         modifier = Modifier
-                                            .clip(CircleShape)
-                                            .background(CN.surface)
+                                            .themeSurface(CircleShape, elevation = 3.dp)
                                             .padding(horizontal = 10.dp, vertical = 2.dp),
                                     )
                                     if (!isSoftLarge) {
@@ -1395,8 +1393,7 @@ fun ReconcileQrScannerModal(
                     .widthIn(max = 448.dp)
                     .fillMaxWidth()
                     .heightIn(max = 760.dp)
-                    .clip(RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp))
-                    .background(CN.surface)
+                    .themeSurface(RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp), elevation = 12.dp, strongGlass = true)
                     .consumeAndDismissKeyboard()
                     .navigationBarsPadding()
                     .padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 36.dp),
@@ -2355,8 +2352,7 @@ fun ReconcileQrScannerModal(
                                                     Column(
                                                         modifier = Modifier
                                                             .fillMaxWidth()
-                                                            .clip(RoundedCornerShape(14.dp))
-                                                            .background(CN.surface)
+                                                            .themeSurface(RoundedCornerShape(14.dp), elevation = 4.dp)
                                                             .padding(10.dp),
                                                         verticalArrangement = Arrangement.spacedBy(6.dp),
                                                     ) {
@@ -2509,8 +2505,7 @@ fun ReconcileQrScannerModal(
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clip(RoundedCornerShape(22.dp))
-                                .background(CN.cardInkBg)
+                                .nookElevatedSurface(RoundedCornerShape(22.dp), CN.cardInkBg, elevation = 4.dp, borderColor = Color.White.copy(alpha = 0.18f))
                                 .padding(16.dp),
                             verticalArrangement = Arrangement.spacedBy(8.dp),
                         ) {

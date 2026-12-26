@@ -52,11 +52,10 @@ import com.yjorimhdok.pephan.theme.CN
 import kotlin.math.roundToInt
 
 /**
- * Themed BottomSheet across all 4 design languages:
+ * Themed BottomSheet across all 3 design languages:
  * - Corner Nook: clean monochrome rounded sheet
  * - Ribbon Relief: ridge hairline border + amber→poppy gradient grab handle
  * - Airmail Perf: top diagonal airmail stripe bar + navy handle + perforation divider
- * - iOS Liquid Glass: frosted translucent glass sheet + specular top rim + SF grabber
  */
 @Composable
 fun BottomSheet(
@@ -70,7 +69,6 @@ fun BottomSheet(
     var dragOffsetY by remember(open) { mutableFloatStateOf(0f) }
 
     val scrimColor = when {
-        CN.isIos -> Color.Black.copy(alpha = 0.34f)
         CN.isStamp -> Color(0xFF0A102E).copy(alpha = 0.44f)
         else -> Color(0x6115171C)
     }
@@ -119,9 +117,14 @@ fun BottomSheet(
 
             val sheetSurfaceModifier = when (style) {
                 AppDesignStyle.CornerNook -> Modifier
-                    .shadow(32.dp, shape, ambientColor = Color(0x1F15171C), spotColor = Color(0x1F15171C))
+                    .shadow(32.dp, shape, ambientColor = CN.dockShadow, spotColor = CN.dockShadow)
                     .clip(shape)
                     .background(CN.surface)
+                    .border(
+                        width = 1.dp,
+                        brush = Brush.verticalGradient(listOf(CN.rimTop, CN.cardBorder)),
+                        shape = shape,
+                    )
 
                 AppDesignStyle.RibbonRelief -> Modifier
                     .shadow(28.dp, shape, ambientColor = CN.dockShadow, spotColor = CN.dockShadow)
@@ -138,23 +141,6 @@ fun BottomSheet(
                     .clip(shape)
                     .background(CN.surface)
                     .border(1.dp, CN.cardBorder, shape)
-
-                AppDesignStyle.IosGlass -> {
-                    val glassFill = if (CN.isDark) {
-                        Color(0xFF141416).copy(alpha = 0.96f)
-                    } else {
-                        Color.White.copy(alpha = 0.96f)
-                    }
-                    Modifier
-                        .shadow(28.dp, shape, ambientColor = CN.dockShadow, spotColor = CN.dockShadow)
-                        .clip(shape)
-                        .background(glassFill)
-                        .border(
-                            width = 0.9.dp,
-                            color = CN.cardBorder,
-                            shape = shape,
-                        )
-                }
             }
 
             Column(
@@ -206,13 +192,6 @@ fun BottomSheet(
                                 .clip(RoundedCornerShape(2.dp))
                                 .background(CN.ink.copy(alpha = 0.72f)),
                         )
-                        AppDesignStyle.IosGlass -> Box(
-                            modifier = Modifier
-                                .width(36.dp)
-                                .height(5.dp)
-                                .clip(RoundedCornerShape(999.dp))
-                                .background(CN.tertiary.copy(alpha = 0.55f)),
-                        )
                         AppDesignStyle.CornerNook -> Box(
                             modifier = Modifier
                                 .width(40.dp)
@@ -228,26 +207,20 @@ fun BottomSheet(
                         text = title,
                         color = CN.ink,
                         fontFamily = CN.fontRounded,
-                        fontWeight = if (style == AppDesignStyle.IosGlass) FontWeight.Bold else FontWeight.ExtraBold,
-                        fontSize = if (style == AppDesignStyle.IosGlass) 17.sp else 18.sp,
-                        letterSpacing = if (style == AppDesignStyle.IosGlass) (-0.25).sp else (-0.36).sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        fontSize = 18.sp,
+                        letterSpacing = (-0.36).sp,
                         textAlign = TextAlign.Center,
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(horizontal = 24.dp)
                             .padding(bottom = 12.dp),
                     )
-                    when (style) {
-                        AppDesignStyle.AirmailPerf -> PerforationDivider(
+                    if (style == AppDesignStyle.AirmailPerf) {
+                        PerforationDivider(
                             color = CN.hairline,
                             modifier = Modifier.padding(horizontal = 20.dp).padding(bottom = 12.dp),
                         )
-                        AppDesignStyle.IosGlass -> HorizontalDivider(
-                            thickness = 0.5.dp,
-                            color = CN.hairline.copy(alpha = 0.55f),
-                            modifier = Modifier.padding(bottom = 10.dp),
-                        )
-                        else -> Unit
                     }
                 }
 

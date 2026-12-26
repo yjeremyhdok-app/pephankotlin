@@ -280,8 +280,7 @@ fun CornerNookDatePicker(
                     modifier = Modifier
                         .widthIn(max = 440.dp)
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp))
-                        .background(CN.surface)
+                        .themeSurface(RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp), elevation = 12.dp, strongGlass = true)
                         .clickable(
                             interactionSource = remember { MutableInteractionSource() },
                             indication = null,

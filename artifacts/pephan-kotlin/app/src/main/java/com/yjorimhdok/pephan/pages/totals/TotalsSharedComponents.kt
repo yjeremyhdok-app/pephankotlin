@@ -84,6 +84,8 @@ import com.yjorimhdok.pephan.lib.workerKeys
 import com.yjorimhdok.pephan.theme.CN
 import kotlin.math.max
 import kotlin.math.roundToLong
+import com.yjorimhdok.pephan.components.ui.themeSurface
+import com.yjorimhdok.pephan.components.ui.nookElevatedSurface
 
 /**
  * Port 1:1 từ shared components trong: artifacts/pephan/src/pages/totals.tsx
@@ -272,8 +274,7 @@ internal fun TotalsDeductAdvanceSheet(
                     .widthIn(max = 448.dp)
                     .fillMaxWidth()
                     .heightIn(max = 680.dp)
-                    .clip(RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp))
-                    .background(CN.surface)
+                    .themeSurface(RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp), elevation = 12.dp, strongGlass = true)
                     .consumeAndDismissKeyboard()
                     .navigationBarsPadding()
                     .padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 36.dp),
@@ -402,8 +403,7 @@ internal fun TotalsDeductAdvanceSheet(
                         }
                         Box(
                             modifier = Modifier
-                                .clip(CircleShape)
-                                .background(CN.surface)
+                                .themeSurface(CircleShape, elevation = 3.dp)
                                 .padding(horizontal = 8.dp, vertical = 2.dp),
                         ) {
                             Text(
@@ -516,8 +516,7 @@ internal fun TotalsDeductAdvanceSheet(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(top = 16.dp)
-                            .clip(RoundedCornerShape(22.dp))
-                            .background(CN.cardInkBg)
+                            .nookElevatedSurface(RoundedCornerShape(22.dp), CN.cardInkBg, elevation = 4.dp, borderColor = Color.White.copy(alpha = 0.18f))
                             .padding(horizontal = 16.dp, vertical = 14.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -695,8 +694,7 @@ internal fun TotalsStatsDialog(
                     .widthIn(max = 448.dp)
                     .fillMaxWidth()
                     .heightIn(max = 720.dp)
-                    .clip(RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp))
-                    .background(CN.surface)
+                    .themeSurface(RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp), elevation = 12.dp, strongGlass = true)
                     .consumeAndDismissKeyboard()
                     .navigationBarsPadding()
                     .padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 36.dp),
@@ -995,8 +993,7 @@ internal fun TotalsStatsDialog(
                                 Column(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .clip(RoundedCornerShape(24.dp))
-                                        .background(CN.cardInkBg)
+                                        .nookElevatedSurface(RoundedCornerShape(24.dp), CN.cardInkBg, elevation = 6.dp, borderColor = Color.White.copy(alpha = 0.18f))
                                         .padding(16.dp),
                                     verticalArrangement = Arrangement.spacedBy(12.dp),
                                 ) {
@@ -1155,7 +1152,6 @@ internal fun TotalsStatsDialog(
                                                             .clip(CircleShape)
                                                             .background(
                                                                 if (active) CN.cardInkFg
-                                                                else if (CN.isIos && !CN.isDark) CN.well
                                                                 else Color(0x1FFFFFFF),
                                                             )
                                                             .clickable {
@@ -1214,7 +1210,6 @@ internal fun TotalsStatsDialog(
                                                             .clip(CircleShape)
                                                             .background(
                                                                 if (customActive) CN.cardInkFg
-                                                                else if (CN.isIos && !CN.isDark) CN.well
                                                                 else Color(0x1FFFFFFF),
                                                             )
                                                             .clickable {
@@ -1242,8 +1237,7 @@ internal fun TotalsStatsDialog(
                                         modifier = Modifier
                                             .fillMaxWidth()
                                             .padding(top = 14.dp)
-                                            .clip(RoundedCornerShape(18.dp))
-                                            .background(CN.surface)
+                                            .themeSurface(RoundedCornerShape(18.dp), elevation = 4.dp)
                                             .clickable { showDeductDialog = true }
                                             .padding(horizontal = 16.dp, vertical = 12.dp),
                                         horizontalArrangement = Arrangement.SpaceBetween,

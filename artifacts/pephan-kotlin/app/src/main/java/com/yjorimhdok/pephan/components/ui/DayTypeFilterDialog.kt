@@ -29,6 +29,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -170,33 +171,25 @@ fun FilterFunnelIcon(
     Canvas(modifier = modifier.size(size)) {
         val w = this.size.width
         val h = this.size.height
-        val stroke = if (style == AppDesignStyle.IosGlass) w * 0.11f else w * 0.13f
-        if (style == AppDesignStyle.IosGlass) {
-            // SF Symbols style line.3.horizontal.decrease
-            val cap = StrokeCap.Round
-            drawLine(tint, androidx.compose.ui.geometry.Offset(w * 0.12f, h * 0.28f), androidx.compose.ui.geometry.Offset(w * 0.88f, h * 0.28f), stroke, cap)
-            drawLine(tint, androidx.compose.ui.geometry.Offset(w * 0.25f, h * 0.52f), androidx.compose.ui.geometry.Offset(w * 0.75f, h * 0.52f), stroke, cap)
-            drawLine(tint, androidx.compose.ui.geometry.Offset(w * 0.39f, h * 0.76f), androidx.compose.ui.geometry.Offset(w * 0.61f, h * 0.76f), stroke, cap)
-        } else {
-            val path = Path().apply {
-                moveTo(w * 0.14f, h * 0.22f)
-                lineTo(w * 0.86f, h * 0.22f)
-                lineTo(w * 0.58f, h * 0.54f)
-                lineTo(w * 0.58f, h * 0.82f)
-                lineTo(w * 0.42f, h * 0.74f)
-                lineTo(w * 0.42f, h * 0.54f)
-                close()
-            }
-            drawPath(
-                path = path,
-                color = tint,
-                style = Stroke(
-                    width = stroke,
-                    cap = StrokeCap.Round,
-                    join = if (style == AppDesignStyle.AirmailPerf) StrokeJoin.Miter else StrokeJoin.Round,
-                ),
-            )
+        val stroke = w * 0.13f
+        val path = Path().apply {
+            moveTo(w * 0.14f, h * 0.22f)
+            lineTo(w * 0.86f, h * 0.22f)
+            lineTo(w * 0.58f, h * 0.54f)
+            lineTo(w * 0.58f, h * 0.82f)
+            lineTo(w * 0.42f, h * 0.74f)
+            lineTo(w * 0.42f, h * 0.54f)
+            close()
         }
+        drawPath(
+            path = path,
+            color = tint,
+            style = Stroke(
+                width = stroke,
+                cap = StrokeCap.Round,
+                join = if (style == AppDesignStyle.AirmailPerf) StrokeJoin.Miter else StrokeJoin.Round,
+            ),
+        )
     }
 }
 
@@ -212,29 +205,25 @@ fun DayTypeFilterButton(
     val chipShape = RoundedCornerShape(CN.buttonRadius)
 
     val chipModifier = when {
-        isActive && style == AppDesignStyle.IosGlass -> modifier
-            .clip(chipShape)
-            .background(CN.surface)
-            .border(1.5.dp, CN.ink, chipShape)
         isActive && style == AppDesignStyle.RibbonRelief -> modifier
-            .clip(chipShape)
-            .background(CN.cardInkBg)
+            .nookElevatedSurface(
+                shape = chipShape,
+                backgroundColor = CN.cardInkBg,
+                elevation = 5.dp,
+                borderColor = Color.White.copy(alpha = 0.18f),
+            )
         isActive -> modifier
-            .clip(chipShape)
-            .background(CN.ink)
-        style == AppDesignStyle.IosGlass -> modifier
-            .liquidGlassChrome(chipShape, elevation = 6.dp)
+            .nookElevatedSurface(
+                shape = chipShape,
+                backgroundColor = CN.ink,
+                elevation = 5.dp,
+                borderColor = Color.White.copy(alpha = 0.18f),
+            )
         else -> modifier
-            .clip(chipShape)
-            .background(CN.surface)
-            .border(1.dp, if (style == AppDesignStyle.CornerNook) CN.hairline else CN.cardBorder, chipShape)
+            .themeSurface(shape = chipShape, elevation = 5.dp)
     }
 
-    val fg = when {
-        isActive && style == AppDesignStyle.IosGlass -> CN.ink
-        isActive -> CN.inkInverse
-        else -> CN.ink
-    }
+    val fg = if (isActive) CN.inkInverse else CN.ink
 
     Row(
         modifier = chipModifier
@@ -256,13 +245,13 @@ fun DayTypeFilterButton(
             Box(
                 modifier = Modifier
                     .clip(if (style == AppDesignStyle.AirmailPerf) RoundedCornerShape(6.dp) else CircleShape)
-                    .background(if (style == AppDesignStyle.IosGlass) CN.ink else CN.spark)
+                    .background(CN.spark)
                     .padding(horizontal = 6.dp, vertical = 1.dp),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
                     text = "$activeCount",
-                    color = if (style == AppDesignStyle.IosGlass) CN.inkInverse else Color.White,
+                    color = Color.White,
                     fontFamily = CN.fontRounded,
                     fontWeight = FontWeight.ExtraBold,
                     fontSize = 10.5.sp,
@@ -302,23 +291,11 @@ fun DayTypeFilterDialog(
     val btnShape = RoundedCornerShape(CN.buttonRadius)
 
     val cardModifier = when (style) {
-        AppDesignStyle.CornerNook -> Modifier
-            .clip(dialogShape)
-            .background(CN.surface)
-            .border(1.dp, CN.hairline, dialogShape)
-
-        AppDesignStyle.RibbonRelief -> Modifier
+        AppDesignStyle.CornerNook, AppDesignStyle.RibbonRelief, AppDesignStyle.AirmailPerf -> Modifier
+            .shadow(16.dp, dialogShape, ambientColor = CN.dockShadow, spotColor = CN.dockShadow)
             .clip(dialogShape)
             .background(CN.surface)
             .border(1.dp, CN.cardBorder, dialogShape)
-
-        AppDesignStyle.AirmailPerf -> Modifier
-            .clip(dialogShape)
-            .background(CN.surface)
-            .border(1.dp, CN.cardBorder, dialogShape)
-
-        AppDesignStyle.IosGlass -> Modifier
-            .liquidGlassChrome(dialogShape, elevation = 24.dp, strong = true)
     }
 
     Dialog(
@@ -328,7 +305,7 @@ fun DayTypeFilterDialog(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(Color.Black.copy(alpha = if (style == AppDesignStyle.IosGlass) 0.34f else 0.45f))
+                .background(Color.Black.copy(alpha = 0.45f))
                 .clickable(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null,
@@ -417,16 +394,6 @@ fun DayTypeFilterDialog(
                                 ) {
                                     FilterFunnelIcon(size = 18.dp, tint = Color.White)
                                 }
-                                AppDesignStyle.IosGlass -> Box(
-                                    modifier = Modifier
-                                        .size(38.dp)
-                                        .clip(CircleShape)
-                                        .background(CN.surface)
-                                        .border(0.9.dp, CN.cardBorder, CircleShape),
-                                    contentAlignment = Alignment.Center,
-                                ) {
-                                    FilterFunnelIcon(size = 18.dp, tint = CN.ink)
-                                }
                                 AppDesignStyle.CornerNook -> Box(
                                     modifier = Modifier
                                         .size(38.dp)
@@ -441,8 +408,8 @@ fun DayTypeFilterDialog(
                                 text = t("filter_day_title"),
                                 color = CN.ink,
                                 fontFamily = CN.fontRounded,
-                                fontWeight = if (style == AppDesignStyle.IosGlass) FontWeight.Bold else FontWeight.Black,
-                                fontSize = if (style == AppDesignStyle.IosGlass) 17.5.sp else 18.sp,
+                                fontWeight = FontWeight.Black,
+                                fontSize = 18.sp,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                                 modifier = Modifier.weight(1f),
@@ -465,103 +432,54 @@ fun DayTypeFilterDialog(
                         PerforationDivider(color = CN.hairline, modifier = Modifier.padding(bottom = 14.dp))
                     }
 
-                    // Options list — Authentic iOS Inset Grouped Modal vs distinct cards per theme
+                    // Options list
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
                             .heightIn(max = 380.dp)
                             .verticalScroll(rememberScrollState()),
-                        verticalArrangement = Arrangement.spacedBy(if (style == AppDesignStyle.IosGlass) 12.dp else 8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        if (style == AppDesignStyle.IosGlass) {
-                            // Inset Grouped Container for Day Filters
-                            if (availableOptions.isNotEmpty()) {
-                                IosInsetGroup {
-                                    availableOptions.forEachIndexed { idx, filter ->
-                                        val labelKey = optionLabels[filter] ?: return@forEachIndexed
-                                        IosFilterRow(
-                                            checked = filter in selected,
-                                            label = t(labelKey),
-                                            count = counts.countFor(filter),
-                                            onClick = { onToggle(filter) },
-                                            icon = { tint ->
-                                                FilterOptionIcon(filter, tint)
-                                            },
-                                            tabularStyle = tabularStyle,
-                                            showDivider = idx < availableOptions.lastIndex,
-                                        )
-                                    }
-                                }
-                            }
-                            if (priceOptions.isNotEmpty() && onTogglePrice != null) {
-                                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                    Text(
-                                        text = t("filter_price_title").uppercase(),
-                                        color = CN.secondary,
-                                        fontFamily = CN.fontRounded,
-                                        fontWeight = FontWeight.SemiBold,
-                                        fontSize = 11.5.sp,
-                                        letterSpacing = 0.5.sp,
-                                        modifier = Modifier.padding(start = 12.dp),
-                                    )
-                                    IosInsetGroup {
-                                        priceOptions.forEachIndexed { idx, opt ->
-                                            val key = normalizePriceFilterKey(opt.price)
-                                            IosFilterRow(
-                                                checked = key in selectedPrices,
-                                                label = formatPriceFilterLabel(key, t),
-                                                count = opt.count,
-                                                onClick = { onTogglePrice(key) },
-                                                icon = { tint -> IcoDollar(size = 16.dp, tint = tint) },
-                                                tabularStyle = tabularStyle,
-                                                showDivider = idx < priceOptions.lastIndex,
-                                            )
-                                        }
-                                    }
-                                }
-                            }
-                        } else {
-                            availableOptions.forEach { filter ->
-                                val labelKey = optionLabels[filter] ?: return@forEach
+                        availableOptions.forEach { filter ->
+                            val labelKey = optionLabels[filter] ?: return@forEach
+                            FilterOptionRow(
+                                checked = filter in selected,
+                                label = t(labelKey),
+                                count = counts.countFor(filter),
+                                onClick = { onToggle(filter) },
+                                icon = { iconTint -> FilterOptionIcon(filter, iconTint) },
+                                tabularStyle = tabularStyle,
+                            )
+                        }
+
+                        if (priceOptions.isNotEmpty() && onTogglePrice != null) {
+                            Text(
+                                text = if (style == AppDesignStyle.AirmailPerf || style == AppDesignStyle.RibbonRelief) {
+                                    t("filter_price_title").uppercase()
+                                } else {
+                                    t("filter_price_title")
+                                },
+                                color = CN.secondary,
+                                fontFamily = CN.fontRounded,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 11.5.sp,
+                                letterSpacing = if (style == AppDesignStyle.AirmailPerf || style == AppDesignStyle.RibbonRelief) 0.9.sp else 0.sp,
+                                modifier = Modifier.padding(
+                                    start = 4.dp,
+                                    top = if (availableOptions.isNotEmpty()) 8.dp else 0.dp,
+                                    bottom = 2.dp,
+                                ),
+                            )
+                            priceOptions.forEach { opt ->
+                                val key = normalizePriceFilterKey(opt.price)
                                 FilterOptionRow(
-                                    checked = filter in selected,
-                                    label = t(labelKey),
-                                    count = counts.countFor(filter),
-                                    onClick = { onToggle(filter) },
-                                    icon = { iconTint -> FilterOptionIcon(filter, iconTint) },
+                                    checked = key in selectedPrices,
+                                    label = formatPriceFilterLabel(key, t),
+                                    count = opt.count,
+                                    onClick = { onTogglePrice(key) },
+                                    icon = { iconTint -> IcoDollar(size = 15.dp, tint = iconTint) },
                                     tabularStyle = tabularStyle,
                                 )
-                            }
-
-                            if (priceOptions.isNotEmpty() && onTogglePrice != null) {
-                                Text(
-                                    text = if (style == AppDesignStyle.AirmailPerf || style == AppDesignStyle.RibbonRelief) {
-                                        t("filter_price_title").uppercase()
-                                    } else {
-                                        t("filter_price_title")
-                                    },
-                                    color = CN.secondary,
-                                    fontFamily = CN.fontRounded,
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 11.5.sp,
-                                    letterSpacing = if (style == AppDesignStyle.AirmailPerf || style == AppDesignStyle.RibbonRelief) 0.9.sp else 0.sp,
-                                    modifier = Modifier.padding(
-                                        start = 4.dp,
-                                        top = if (availableOptions.isNotEmpty()) 8.dp else 0.dp,
-                                        bottom = 2.dp,
-                                    ),
-                                )
-                                priceOptions.forEach { opt ->
-                                    val key = normalizePriceFilterKey(opt.price)
-                                    FilterOptionRow(
-                                        checked = key in selectedPrices,
-                                        label = formatPriceFilterLabel(key, t),
-                                        count = opt.count,
-                                        onClick = { onTogglePrice(key) },
-                                        icon = { iconTint -> IcoDollar(size = 15.dp, tint = iconTint) },
-                                        tabularStyle = tabularStyle,
-                                    )
-                                }
                             }
                         }
                     }
@@ -579,19 +497,16 @@ fun DayTypeFilterDialog(
                                 .weight(1f)
                                 .height(46.dp)
                                 .alpha(if (hasSelection) 1f else 0.55f)
+                                .shadow(4.dp, actionShape, ambientColor = CN.dockShadow, spotColor = CN.dockShadow)
                                 .clip(actionShape)
-                                .background(if (style == AppDesignStyle.IosGlass) CN.surface else CN.well)
-                                .then(
-                                    if (style == AppDesignStyle.IosGlass) Modifier.border(0.9.dp, CN.hairline, actionShape)
-                                    else if (style == AppDesignStyle.AirmailPerf) Modifier.border(1.dp, CN.cardBorder, actionShape)
-                                    else Modifier,
-                                )
+                                .background(CN.well)
+                                .border(1.dp, CN.cardBorder, actionShape)
                                 .clickable(onClick = onClear),
                             contentAlignment = Alignment.Center,
                         ) {
                             Text(
                                 text = t("filter_clear"),
-                                color = if (style == AppDesignStyle.IosGlass) CN.secondary else CN.ink,
+                                color = CN.ink,
                                 fontFamily = CN.fontRounded,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 13.5.sp,
@@ -603,16 +518,9 @@ fun DayTypeFilterDialog(
                             modifier = Modifier
                                 .weight(1f)
                                 .height(46.dp)
+                                .shadow(6.dp, actionShape, ambientColor = CN.dockShadow, spotColor = CN.dockShadow)
                                 .clip(actionShape)
-                                .then(
-                                    if (style == AppDesignStyle.IosGlass) {
-                                        Modifier
-                                            .background(CN.surface)
-                                            .border(1.4.dp, CN.ink, actionShape)
-                                    } else {
-                                        Modifier.background(themeAccentBrush())
-                                    },
-                                )
+                                .background(themeAccentBrush())
                                 .then(
                                     if (style == AppDesignStyle.AirmailPerf) {
                                         Modifier.dashedStampBorder(
@@ -632,7 +540,7 @@ fun DayTypeFilterDialog(
                         ) {
                             Text(
                                 text = t("filter_apply"),
-                                color = if (style == AppDesignStyle.IosGlass) CN.ink else Color.White,
+                                color = Color.White,
                                 fontFamily = CN.fontRounded,
                                 fontWeight = FontWeight.ExtraBold,
                                 fontSize = 13.5.sp,
@@ -655,87 +563,6 @@ private fun FilterOptionIcon(filter: DayTypeFilter, tint: Color) {
         DayTypeFilter.BelowAdminHours -> IcoDockClock(size = 15.dp, tint = tint)
         DayTypeFilter.NoOvertime -> IcoDockClock(size = 15.dp, tint = tint)
         DayTypeFilter.HasOvertime -> IcoTrendingUp(size = 15.dp, tint = tint)
-    }
-}
-
-@Composable
-private fun IosInsetGroup(content: @Composable () -> Unit) {
-    val bg = if (CN.isDark) Color(0xFF18181B) else Color.White
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(18.dp))
-            .background(bg)
-            .border(0.8.dp, CN.cardBorder, RoundedCornerShape(18.dp)),
-    ) {
-        content()
-    }
-}
-
-@Composable
-private fun IosFilterRow(
-    checked: Boolean,
-    label: String,
-    count: Int,
-    onClick: () -> Unit,
-    icon: @Composable (Color) -> Unit,
-    tabularStyle: TextStyle,
-    showDivider: Boolean,
-) {
-    Column(modifier = Modifier.fillMaxWidth()) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clickable(onClick = onClick)
-                .padding(horizontal = 14.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            icon(if (checked) CN.accent else CN.secondary)
-            Text(
-                text = label,
-                color = CN.ink,
-                fontFamily = CN.fontRounded,
-                fontWeight = if (checked) FontWeight.SemiBold else FontWeight.Medium,
-                fontSize = 14.5.sp,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f),
-            )
-            if (count > 0) {
-                Box(
-                    modifier = Modifier
-                        .clip(CircleShape)
-                        .background(if (checked) CN.accentSoft else CN.well.copy(alpha = 0.8f))
-                        .padding(horizontal = 8.dp, vertical = 2.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(
-                        text = "$count",
-                        color = if (checked) CN.accent else CN.secondary,
-                        fontFamily = CN.fontRounded,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 12.sp,
-                        style = tabularStyle,
-                    )
-                }
-            }
-            Box(
-                modifier = Modifier.size(22.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                if (checked) {
-                    IcoCheck(size = 17.dp, tint = CN.accent)
-                }
-            }
-        }
-        if (showDivider) {
-            HorizontalDivider(
-                thickness = 0.5.dp,
-                color = CN.hairline.copy(alpha = 0.45f),
-                modifier = Modifier.padding(start = 42.dp),
-            )
-        }
     }
 }
 

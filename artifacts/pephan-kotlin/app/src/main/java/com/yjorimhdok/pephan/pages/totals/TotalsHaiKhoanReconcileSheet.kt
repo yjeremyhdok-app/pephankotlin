@@ -71,6 +71,7 @@ import com.yjorimhdok.pephan.pages.today.AudioVoiceSelectorSection
 import com.yjorimhdok.pephan.theme.CN
 import kotlin.math.abs
 import kotlin.math.roundToInt
+import com.yjorimhdok.pephan.components.ui.themeSurface
 
 /**
  * Port 1:1 của Reconcile Dialog (Đối chiếu) trong HaiKhoanTotals — artifacts/pephan/src/pages/totals.tsx (lines 4900–5503).
@@ -142,8 +143,7 @@ internal fun TotalsHkReconcileSheet(
                         .fillMaxWidth()
                         .widthIn(max = 448.dp)
                         .heightIn(max = 720.dp)
-                        .clip(RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp))
-                        .background(CN.surface)
+                        .themeSurface(RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp), elevation = 12.dp, strongGlass = true)
                         .clickable(
                             interactionSource = remember { MutableInteractionSource() },
                             indication = null,

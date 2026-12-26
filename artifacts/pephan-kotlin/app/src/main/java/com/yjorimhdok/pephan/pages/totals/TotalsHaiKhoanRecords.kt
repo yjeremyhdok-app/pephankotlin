@@ -65,6 +65,9 @@ import com.yjorimhdok.pephan.lib.getRecordTotalBags
 import com.yjorimhdok.pephan.lib.normalizeBagValue
 import com.yjorimhdok.pephan.theme.CN
 import kotlin.math.roundToLong
+import com.yjorimhdok.pephan.components.ui.themeSurface
+import com.yjorimhdok.pephan.components.ui.nookElevatedSurface
+import androidx.compose.ui.graphics.Color
 
 /**
  * Port 1:1 phần danh sách chi tiết từng ngày (sortedRecords + ngayWorkedEntries)
@@ -164,8 +167,7 @@ internal fun TotalsHkDayRecordsList(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(24.dp))
-                    .background(CN.surface)
+                    .themeSurface(RoundedCornerShape(24.dp), elevation = 6.dp)
                     .padding(horizontal = 20.dp, vertical = 24.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -220,8 +222,7 @@ internal fun TotalsHkDayRecordsList(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(26.dp))
-                    .background(CN.surface),
+                    .themeSurface(RoundedCornerShape(26.dp), elevation = 6.dp),
             ) {
                 Row(
                     modifier = Modifier
@@ -789,8 +790,7 @@ internal fun TotalsHkDayRecordsList(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(26.dp))
-                    .background(CN.surface),
+                    .themeSurface(RoundedCornerShape(26.dp), elevation = 6.dp),
             ) {
                 Row(
                     modifier = Modifier
@@ -972,8 +972,7 @@ private fun HkTotalInkRow(label: String, value: String) {
         modifier = Modifier
             .fillMaxWidth()
             .padding(top = 4.dp)
-            .clip(RoundedCornerShape(18.dp))
-            .background(CN.cardInkBg)
+            .nookElevatedSurface(RoundedCornerShape(18.dp), CN.cardInkBg, elevation = 4.dp, borderColor = Color.White.copy(alpha = 0.18f))
             .padding(horizontal = 16.dp, vertical = 12.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,

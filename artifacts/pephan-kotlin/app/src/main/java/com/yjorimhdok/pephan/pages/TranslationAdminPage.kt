@@ -67,6 +67,7 @@ import org.json.JSONObject
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import com.yjorimhdok.pephan.components.ui.themeSurface
 
 /**
  * Port 1:1 từ: artifacts/pephan/src/pages/translation-admin.tsx
@@ -350,8 +351,7 @@ fun TranslationAdminPage(
                     Box(
                         modifier = Modifier
                             .size(40.dp)
-                            .clip(CircleShape)
-                            .background(CN.surface)
+                            .themeSurface(CircleShape, elevation = 3.dp)
                             .clickable(onClick = onBack),
                         contentAlignment = Alignment.Center,
                     ) {
@@ -426,8 +426,7 @@ fun TranslationAdminPage(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(CircleShape)
-                        .background(CN.surface)
+                        .themeSurface(CircleShape, elevation = 3.dp)
                         .padding(start = 16.dp, end = 10.dp, top = 10.dp, bottom = 10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -572,8 +571,7 @@ fun TranslationAdminPage(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(horizontal = 16.dp, vertical = 6.dp)
-                                .clip(RoundedCornerShape(26.dp))
-                                .background(CN.surface)
+                                .themeSurface(RoundedCornerShape(26.dp), elevation = 6.dp)
                                 .padding(40.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
                         ) {
@@ -602,8 +600,7 @@ fun TranslationAdminPage(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(horizontal = 16.dp)
-                                .clip(RoundedCornerShape(24.dp))
-                                .background(CN.surface),
+                                .themeSurface(RoundedCornerShape(24.dp), elevation = 6.dp),
                         ) {
                             Row(
                                 modifier = Modifier
@@ -739,8 +736,7 @@ fun TranslationAdminPage(
                                                 Column(
                                                     modifier = Modifier
                                                         .weight(1f)
-                                                        .clip(RoundedCornerShape(14.dp))
-                                                        .background(CN.surface)
+                                                        .themeSurface(RoundedCornerShape(14.dp), elevation = 4.dp)
                                                         .padding(10.dp),
                                                 ) {
                                                     Text(

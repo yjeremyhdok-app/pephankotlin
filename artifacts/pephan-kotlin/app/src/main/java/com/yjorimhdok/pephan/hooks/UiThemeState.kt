@@ -14,7 +14,6 @@ import androidx.compose.ui.graphics.Color
  * Port 1:1 từ: artifacts/pephan/src/hooks/use-ui-theme.tsx
  */
 enum class OSThemeKey(val raw: String) {
-    Ios("ios"),
     ColorOS("coloros"),
     HarmonyOS("harmonyos"),
     OneUI("oneui"),
@@ -44,7 +43,6 @@ data class UIPreset(
 )
 
 val OS_THEMES: List<UIPreset> = listOf(
-    UIPreset(OSThemeKey.Ios, "Corner Nook", "Mist Grey", "Light", "Airy · Rounded · Monochrome", Color(0xFF15171C), Color(0xFFFF5533), Color(0xFFFFFFFF), Color(0xFF15171C), Color(0xFF15171C), 30, "C"),
     UIPreset(OSThemeKey.ColorOS, "OPPO ColorOS", "Corner Nook", "ColorOS 15", "Cool mist · Borderless white", Color(0xFF15171C), Color(0xFFFF5533), Color(0xFFFFFFFF), Color(0xFF15171C), Color(0xFF15171C), 30, "O"),
     UIPreset(OSThemeKey.HarmonyOS, "Huawei HarmonyOS", "Corner Nook", "HarmonyOS 4", "Cool mist · Borderless white", Color(0xFF15171C), Color(0xFFFF5533), Color(0xFFFFFFFF), Color(0xFF15171C), Color(0xFF15171C), 30, "H"),
     UIPreset(OSThemeKey.OneUI, "Samsung One UI", "Corner Nook", "One UI 7", "Cool mist · Borderless white", Color(0xFF15171C), Color(0xFFFF5533), Color(0xFFFFFFFF), Color(0xFF15171C), Color(0xFF15171C), 30, "S"),

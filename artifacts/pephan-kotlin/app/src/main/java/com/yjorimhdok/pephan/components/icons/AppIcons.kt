@@ -23,11 +23,10 @@ import com.yjorimhdok.pephan.theme.AppDesignStyle
 import com.yjorimhdok.pephan.theme.CN
 
 /**
- * Adaptive Icon System for PEPHAN across 4 distinct visual languages:
+ * Adaptive Icon System for PEPHAN across 3 distinct visual languages:
  * - Corner Nook: Chunky rounded monochrome duotone with Tomato spark accents
  * - Ribbon Relief: Bold cartographic technical outline icons with amber/poppy accents
  * - Airmail Perf: Sharp Swiss editorial monoline postage icons with vermilion/ultramarine accents
- * - iOS Liquid Glass: Airy SF Symbols-inspired hierarchical rounded icons with soft translucent fills
  */
 
 @Composable
@@ -110,18 +109,6 @@ fun IcoCaiDat(size: Dp = 24.dp, tint: Color = LocalContentColor.current, modifie
                 }
             }
         }
-        AppDesignStyle.IosGlass -> {
-            Svg24Canvas(size = size, modifier = modifier) {
-                drawCircle(tint.copy(alpha = tint.alpha * 0.14f), 6.5f, Offset(12f, 12f))
-                drawCircle(tint, 6.3f, Offset(12f, 12f), style = Stroke(1.75f))
-                drawCircle(tint, 2.8f, Offset(12f, 12f), style = Stroke(1.75f))
-                for (i in 0 until 8) {
-                    rotate(i * 45f, Offset(12f, 12f)) {
-                        drawLine(tint, Offset(12f, 2.8f), Offset(12f, 5.4f), 1.9f, StrokeCap.Round)
-                    }
-                }
-            }
-        }
     }
 }
 
@@ -151,14 +138,6 @@ fun IcoThongTin(size: Dp = 24.dp, tint: Color = LocalContentColor.current, modif
                 drawLine(tint, Offset(12f, 11.2f), Offset(12f, 16.4f), 2f, StrokeCap.Square)
             }
         }
-        AppDesignStyle.IosGlass -> {
-            Svg24Canvas(size = size, modifier = modifier) {
-                drawCircle(tint.copy(alpha = tint.alpha * 0.14f), 9.2f, Offset(12f, 12f))
-                drawCircle(tint, 9.0f, Offset(12f, 12f), style = Stroke(1.75f))
-                drawCircle(tint, 1.25f, Offset(12f, 8f))
-                drawLine(tint, Offset(12f, 11.2f), Offset(12f, 16.2f), 1.9f, StrokeCap.Round)
-            }
-        }
     }
 }
 
@@ -172,11 +151,11 @@ fun IcoBaoMat(size: Dp = 24.dp, tint: Color = LocalContentColor.current, modifie
             drawPath(shield, tint)
             drawPath(check, Color.Transparent, style = Stroke(2.2f, cap = StrokeCap.Round, join = StrokeJoin.Round), blendMode = BlendMode.Clear)
         }
-        AppDesignStyle.RibbonRelief, AppDesignStyle.AirmailPerf, AppDesignStyle.IosGlass -> {
+        AppDesignStyle.RibbonRelief, AppDesignStyle.AirmailPerf -> {
             val w = if (style == AppDesignStyle.AirmailPerf) 1.8f else 1.9f
             val checkColor = if (style == AppDesignStyle.RibbonRelief) CN.spark else tint
             Svg24Canvas(size = size, modifier = modifier) {
-                drawPath(shield, tint.copy(alpha = tint.alpha * if (style == AppDesignStyle.IosGlass) 0.16f else 0.10f))
+                drawPath(shield, tint.copy(alpha = tint.alpha * 0.10f))
                 strokeRounded(shield, tint, w)
                 strokeRounded(check, checkColor, w + 0.15f)
             }
@@ -259,7 +238,6 @@ fun IcoXuatDuLieu(size: Dp = 24.dp, tint: Color = LocalContentColor.current, mod
         AppDesignStyle.CornerNook -> 2.8f
         AppDesignStyle.RibbonRelief -> 2.25f
         AppDesignStyle.AirmailPerf -> 1.85f
-        AppDesignStyle.IosGlass -> 1.9f
     }
     val tray = rememberSvgPath("M4.6 13.8v3.1c0 2.05 1.65 3.7 3.7 3.7h7.4c2.05 0 3.7-1.65 3.7-3.7v-3.1")
     val arrow = rememberSvgPath("M12 14.5V5.2M7.8 9L12 4.8 16.2 9")
@@ -275,7 +253,6 @@ fun IcoNhapDuLieu(size: Dp = 24.dp, tint: Color = LocalContentColor.current, mod
         AppDesignStyle.CornerNook -> 2.8f
         AppDesignStyle.RibbonRelief -> 2.25f
         AppDesignStyle.AirmailPerf -> 1.85f
-        AppDesignStyle.IosGlass -> 1.9f
     }
     val tray = rememberSvgPath("M4.6 13.8v3.1c0 2.05 1.65 3.7 3.7 3.7h7.4c2.05 0 3.7-1.65 3.7-3.7v-3.1")
     val arrow = rememberSvgPath("M12 4.8v9.3M7.8 10.6L12 14.8l4.2-4.2")
@@ -297,13 +274,13 @@ fun IcoCongViec(size: Dp = 24.dp, tint: Color = LocalContentColor.current, modif
             drawRoundRect(Color.Transparent, Offset(9.6f, 10.6f), Size(4.8f, 3.5f), CornerRadius(1.2f, 1.2f), blendMode = BlendMode.Clear)
             drawRoundRect(tint, Offset(10.5f, 11.5f), Size(3f, 1.8f), CornerRadius(0.8f, 0.8f))
         }
-        AppDesignStyle.RibbonRelief, AppDesignStyle.AirmailPerf, AppDesignStyle.IosGlass -> {
+        AppDesignStyle.RibbonRelief, AppDesignStyle.AirmailPerf -> {
             val w = if (style == AppDesignStyle.AirmailPerf) 1.8f else 1.9f
             val r = if (style == AppDesignStyle.AirmailPerf) 2.2f else 3.4f
             val claspColor = if (style == AppDesignStyle.RibbonRelief) CN.spark else tint
             Svg24Canvas(size = size, modifier = modifier) {
                 strokeRounded(handle, tint, w)
-                drawDuotoneRoundRect(3.2f, 7.5f, 17.6f, 12.6f, r, tint, if (style == AppDesignStyle.IosGlass) 0.16f else 0.10f, w)
+                drawDuotoneRoundRect(3.2f, 7.5f, 17.6f, 12.6f, r, tint, 0.10f, w)
                 drawLine(tint, Offset(3.2f, 12.4f), Offset(20.8f, 12.4f), w * 0.85f)
                 drawRoundRect(claspColor, Offset(10.4f, 11.2f), Size(3.2f, 2.4f), CornerRadius(0.8f, 0.8f))
             }
@@ -331,12 +308,12 @@ fun IcoKhoa(size: Dp = 24.dp, tint: Color = LocalContentColor.current, modifier:
             drawCircle(Color.Transparent, 1.75f, Offset(12f, 14.7f), blendMode = BlendMode.Clear)
             drawRoundRect(Color.Transparent, Offset(11f, 15.3f), Size(2f, 2.8f), CornerRadius(1f, 1f), blendMode = BlendMode.Clear)
         }
-        AppDesignStyle.RibbonRelief, AppDesignStyle.AirmailPerf, AppDesignStyle.IosGlass -> {
+        AppDesignStyle.RibbonRelief, AppDesignStyle.AirmailPerf -> {
             val w = if (style == AppDesignStyle.AirmailPerf) 1.8f else 1.9f
             val r = if (style == AppDesignStyle.AirmailPerf) 2.2f else 3.6f
             Svg24Canvas(size = size, modifier = modifier) {
                 strokeRounded(shackle, tint, w)
-                drawDuotoneRoundRect(4.8f, 10.4f, 14.4f, 10.2f, r, tint, if (style == AppDesignStyle.IosGlass) 0.16f else 0.10f, w)
+                drawDuotoneRoundRect(4.8f, 10.4f, 14.4f, 10.2f, r, tint, 0.10f, w)
                 drawCircle(tint, 1.55f, Offset(12f, 14.8f))
                 drawLine(tint, Offset(12f, 15.4f), Offset(12f, 17.6f), 1.6f, StrokeCap.Round)
             }
@@ -372,13 +349,6 @@ fun IcoMatTroi(size: Dp = 24.dp, tint: Color = LocalContentColor.current, modifi
                 strokeRounded(rays, tint, 1.75f)
             }
         }
-        AppDesignStyle.IosGlass -> {
-            Svg24Canvas(size = size, modifier = modifier) {
-                drawCircle(tint.copy(alpha = tint.alpha * 0.16f), 4.5f, Offset(12f, 12f))
-                drawCircle(tint, 4.4f, Offset(12f, 12f), style = Stroke(1.75f))
-                strokeRounded(rays, tint, 1.85f)
-            }
-        }
     }
 }
 
@@ -403,12 +373,6 @@ fun IcoMatTrang(size: Dp = 24.dp, tint: Color = LocalContentColor.current, modif
                 drawPath(moon, tint.copy(alpha = tint.alpha * 0.12f))
                 strokeRounded(moon, tint, 1.8f)
                 drawCircle(starColor, 1.25f, Offset(17.6f, 6.4f))
-            }
-        }
-        AppDesignStyle.IosGlass -> {
-            Svg24Canvas(size = size, modifier = modifier) {
-                drawPath(moon, tint.copy(alpha = tint.alpha * 0.22f))
-                strokeRounded(moon, tint, 1.75f)
             }
         }
     }
@@ -469,13 +433,6 @@ fun IcoDollar(size: Dp = 24.dp, tint: Color = LocalContentColor.current, modifie
                 strokeRounded(sym, tint, 1.85f)
             }
         }
-        AppDesignStyle.IosGlass -> {
-            Svg24Canvas(size = size, modifier = modifier) {
-                drawCircle(tint.copy(alpha = tint.alpha * 0.14f), 9.2f, Offset(12f, 12f))
-                drawCircle(tint, 9.0f, Offset(12f, 12f), style = Stroke(1.7f))
-                strokeRounded(sym, tint, 1.8f)
-            }
-        }
     }
 }
 
@@ -523,18 +480,6 @@ fun IcoDockSun(size: Dp = 20.dp, tint: Color = LocalContentColor.current, modifi
                 }
             }
         }
-        AppDesignStyle.IosGlass -> {
-            // Authentic SF Symbols sun.max hierarchical style
-            Svg24Canvas(size = size, modifier = modifier) {
-                drawCircle(tint.copy(alpha = tint.alpha * 0.20f), 4.6f, Offset(12f, 12f))
-                drawCircle(tint, 4.4f, Offset(12f, 12f), style = Stroke(1.85f))
-                for (i in 0 until 8) {
-                    rotate(i * 45f, Offset(12f, 12f)) {
-                        drawLine(tint, Offset(12f, 2.8f), Offset(12f, 5.2f), 1.95f, StrokeCap.Round)
-                    }
-                }
-            }
-        }
     }
 }
 
@@ -566,14 +511,6 @@ fun IcoDockClock(size: Dp = 20.dp, tint: Color = LocalContentColor.current, modi
                 drawRoundRect(tint, Offset(3.4f, 3.4f), Size(17.2f, 17.2f), CornerRadius(4.2f, 4.2f), style = Stroke(1.85f))
                 strokeRounded(hands, tint, 1.9f)
                 drawCircle(tint, 1.3f, Offset(12f, 12.2f))
-            }
-        }
-        AppDesignStyle.IosGlass -> {
-            // Authentic SF Symbols clock hierarchical style
-            Svg24Canvas(size = size, modifier = modifier) {
-                drawCircle(tint.copy(alpha = tint.alpha * 0.16f), 9.0f, Offset(12f, 12f))
-                drawCircle(tint, 8.8f, Offset(12f, 12f), style = Stroke(1.85f))
-                strokeRounded(hands, tint, 1.9f)
             }
         }
     }
@@ -612,15 +549,6 @@ fun IcoDockBars(size: Dp = 20.dp, tint: Color = LocalContentColor.current, modif
                 drawRect(tint, Offset(16.4f, 8.8f), Size(3.8f, 11.2f), style = Stroke(1.65f))
             }
         }
-        AppDesignStyle.IosGlass -> {
-            // Authentic SF Symbols chart.bar.xaxis style
-            Svg24Canvas(size = size, modifier = modifier) {
-                drawLine(tint.copy(alpha = tint.alpha * 0.45f), Offset(3f, 20f), Offset(21f, 20f), 1.6f, StrokeCap.Round)
-                drawRoundRect(tint.copy(alpha = tint.alpha * 0.32f), Offset(3.6f, 11.8f), Size(4.2f, 6.2f), CornerRadius(1.5f, 1.5f))
-                drawRoundRect(tint, Offset(9.9f, 4.2f), Size(4.2f, 13.8f), CornerRadius(1.5f, 1.5f))
-                drawRoundRect(tint.copy(alpha = tint.alpha * 0.62f), Offset(16.2f, 8.2f), Size(4.2f, 9.8f), CornerRadius(1.5f, 1.5f))
-            }
-        }
     }
 }
 
@@ -657,15 +585,6 @@ fun IcoDockWallet(size: Dp = 20.dp, tint: Color = LocalContentColor.current, mod
                 drawCircle(tint, 1.3f, Offset(18.2f, 15.8f))
             }
         }
-        AppDesignStyle.IosGlass -> {
-            // Authentic SF Symbols wallet.pass / creditcard hierarchical style
-            Svg24Canvas(size = size, modifier = modifier) {
-                drawRoundRect(tint.copy(alpha = tint.alpha * 0.16f), Offset(2.8f, 5.6f), Size(18.4f, 13.0f), CornerRadius(3.6f, 3.6f))
-                drawRoundRect(tint, Offset(2.8f, 5.6f), Size(18.4f, 13.0f), CornerRadius(3.6f, 3.6f), style = Stroke(1.8f))
-                drawLine(tint, Offset(2.8f, 9.8f), Offset(21.2f, 9.8f), 2.1f)
-                drawRoundRect(tint, Offset(5.6f, 13.4f), Size(4.6f, 2.4f), CornerRadius(1.1f, 1.1f))
-            }
-        }
     }
 }
 
@@ -694,12 +613,12 @@ fun IcoTrophy(size: Dp = 24.dp, tint: Color = LocalContentColor.current, modifie
             drawRect(tint, Offset(10.6f, 14.2f), Size(2.8f, 4.8f))
             drawRoundRect(tint, Offset(7.4f, 18.1f), Size(9.2f, 2.7f), CornerRadius(1.35f, 1.35f))
         }
-        AppDesignStyle.RibbonRelief, AppDesignStyle.AirmailPerf, AppDesignStyle.IosGlass -> {
+        AppDesignStyle.RibbonRelief, AppDesignStyle.AirmailPerf -> {
             val w = if (style == AppDesignStyle.AirmailPerf) 1.75f else 1.9f
             Svg24Canvas(size = size, modifier = modifier) {
                 strokeRounded(leftH, tint, w)
                 strokeRounded(rightH, tint, w)
-                drawPath(cup, tint.copy(alpha = tint.alpha * if (style == AppDesignStyle.IosGlass) 0.18f else 0.10f))
+                drawPath(cup, tint.copy(alpha = tint.alpha * 0.10f))
                 strokeRounded(cup, tint, w)
                 drawLine(tint, Offset(12f, 15.3f), Offset(12f, 19.2f), w, StrokeCap.Round)
                 drawLine(tint, Offset(8f, 19.4f), Offset(16f, 19.4f), w + 0.2f, StrokeCap.Round)
@@ -786,14 +705,6 @@ fun IcoBox(size: Dp = 24.dp, tint: Color = LocalContentColor.current, modifier: 
                 strokeRounded(inner, tint, 1.75f)
             }
         }
-        AppDesignStyle.IosGlass -> {
-            Svg24Canvas(size = size, modifier = modifier) {
-                drawPath(top, tint.copy(alpha = tint.alpha * 0.22f))
-                drawPath(left, tint.copy(alpha = tint.alpha * 0.10f))
-                strokeRounded(outline, tint, 1.75f)
-                strokeRounded(inner, tint, 1.6f)
-            }
-        }
     }
 }
 
@@ -842,7 +753,6 @@ fun IcoTrendingUp(size: Dp = 24.dp, tint: Color = LocalContentColor.current, mod
         AppDesignStyle.CornerNook -> 2.2f
         AppDesignStyle.RibbonRelief -> 2.3f
         AppDesignStyle.AirmailPerf -> 1.85f
-        AppDesignStyle.IosGlass -> 1.9f
     }
     Svg24Canvas(size = size, modifier = modifier) {
         strokeRounded(line, tint, w)
@@ -959,13 +869,6 @@ fun IcoSearch(size: Dp = 24.dp, tint: Color = LocalContentColor.current, modifie
                 drawLine(tint, Offset(15.2f, 15.2f), Offset(20f, 20f), 2.1f, StrokeCap.Square)
             }
         }
-        AppDesignStyle.IosGlass -> {
-            Svg24Canvas(size = size, modifier = modifier) {
-                drawCircle(tint.copy(alpha = tint.alpha * 0.12f), 6.6f, Offset(10.6f, 10.6f))
-                drawCircle(tint, 6.6f, Offset(10.6f, 10.6f), style = Stroke(1.85f))
-                strokeRounded(handle, tint, 2.0f)
-            }
-        }
     }
 }
 
@@ -993,12 +896,12 @@ fun IcoXoa(size: Dp = 24.dp, tint: Color = LocalContentColor.current, modifier: 
             drawRoundRect(Color.Transparent, Offset(9.1f, 11f), Size(1.95f, 6.2f), CornerRadius(0.975f, 0.975f), blendMode = BlendMode.Clear)
             drawRoundRect(Color.Transparent, Offset(12.95f, 11f), Size(1.95f, 6.2f), CornerRadius(0.975f, 0.975f), blendMode = BlendMode.Clear)
         }
-        AppDesignStyle.RibbonRelief, AppDesignStyle.AirmailPerf, AppDesignStyle.IosGlass -> {
+        AppDesignStyle.RibbonRelief, AppDesignStyle.AirmailPerf -> {
             val w = if (style == AppDesignStyle.AirmailPerf) 1.75f else 1.85f
             Svg24Canvas(size = size, modifier = modifier) {
                 drawLine(tint, Offset(4.5f, 6.6f), Offset(19.5f, 6.6f), w, StrokeCap.Round)
                 drawLine(tint, Offset(9.2f, 3.8f), Offset(14.8f, 3.8f), w, StrokeCap.Round)
-                drawPath(bin, tint.copy(alpha = tint.alpha * if (style == AppDesignStyle.IosGlass) 0.12f else 0.06f))
+                drawPath(bin, tint.copy(alpha = tint.alpha * 0.06f))
                 strokeRounded(bin, tint, w)
                 drawLine(tint, Offset(10.2f, 11.4f), Offset(10.4f, 17.2f), w * 0.9f, StrokeCap.Round)
                 drawLine(tint, Offset(13.8f, 11.4f), Offset(13.6f, 17.2f), w * 0.9f, StrokeCap.Round)
@@ -1017,10 +920,10 @@ fun IcoSua(size: Dp = 24.dp, tint: Color = LocalContentColor.current, modifier: 
             drawPath(pen, tint)
             drawPath(cut, Color.Transparent, style = Stroke(1.9f, cap = StrokeCap.Round), blendMode = BlendMode.Clear)
         }
-        AppDesignStyle.RibbonRelief, AppDesignStyle.AirmailPerf, AppDesignStyle.IosGlass -> {
+        AppDesignStyle.RibbonRelief, AppDesignStyle.AirmailPerf -> {
             val w = if (style == AppDesignStyle.AirmailPerf) 1.75f else 1.85f
             Svg24Canvas(size = size, modifier = modifier) {
-                drawPath(pen, tint.copy(alpha = tint.alpha * if (style == AppDesignStyle.IosGlass) 0.14f else 0.08f))
+                drawPath(pen, tint.copy(alpha = tint.alpha * 0.08f))
                 strokeRounded(pen, tint, w)
                 strokeRounded(cut, tint, w * 0.9f)
             }
@@ -1093,12 +996,7 @@ fun IcoTinhBao(size: Dp = 24.dp, tint: Color = LocalContentColor.current, modifi
 fun IcoBack(size: Dp = 20.dp, tint: Color = LocalContentColor.current, modifier: Modifier = Modifier) {
     val style = CN.style
     val pArrow = rememberSvgPath("M11.6 5.2L5 11.8a.3.3 0 0 0 0 .4l6.6 6.6M5.5 12H19")
-    val pIosChevron = rememberSvgPath("M14.8 5L7.8 12l7 7")
     when (style) {
-        AppDesignStyle.IosGlass -> {
-            // Iconic thin rounded iOS back chevron
-            Svg24Canvas(size = size, modifier = modifier) { strokeRounded(pIosChevron, tint, 2.3f) }
-        }
         AppDesignStyle.AirmailPerf -> {
             Svg24Canvas(size = size, modifier = modifier) { strokeRounded(pArrow, tint, 2.0f) }
         }
@@ -1126,17 +1024,16 @@ fun IcoSliders(size: Dp = 24.dp, tint: Color = LocalContentColor.current, modifi
                 drawCircle(tint, 2.75f, Offset(9.8f, 16.8f))
             }
         }
-        AppDesignStyle.RibbonRelief, AppDesignStyle.AirmailPerf, AppDesignStyle.IosGlass -> {
+        AppDesignStyle.RibbonRelief, AppDesignStyle.AirmailPerf -> {
             val w = if (style == AppDesignStyle.AirmailPerf) 1.75f else 1.85f
             val knobBg = CN.surface
-            val midKnobColor = if (style == AppDesignStyle.IosGlass) tint else spark
             Svg24Canvas(size = size, modifier = modifier) {
                 drawLine(tint, Offset(3.5f, 7.2f), Offset(20.5f, 7.2f), w, StrokeCap.Round)
                 drawLine(tint, Offset(3.5f, 12f), Offset(20.5f, 12f), w, StrokeCap.Round)
                 drawLine(tint, Offset(3.5f, 16.8f), Offset(20.5f, 16.8f), w, StrokeCap.Round)
                 drawCircle(knobBg, 2.9f, Offset(8.4f, 7.2f))
                 drawCircle(tint, 2.35f, Offset(8.4f, 7.2f), style = Stroke(w))
-                drawCircle(midKnobColor, 2.35f, Offset(15.6f, 12f))
+                drawCircle(spark, 2.35f, Offset(15.6f, 12f))
                 drawCircle(knobBg, 2.9f, Offset(9.8f, 16.8f))
                 drawCircle(tint, 2.35f, Offset(9.8f, 16.8f), style = Stroke(w))
             }
@@ -1178,7 +1075,6 @@ fun IcoPlus(size: Dp = 20.dp, tint: Color = LocalContentColor.current, modifier:
         AppDesignStyle.CornerNook -> 3.1f
         AppDesignStyle.RibbonRelief -> 2.4f
         AppDesignStyle.AirmailPerf -> 2.0f
-        AppDesignStyle.IosGlass -> 2.1f
     }
     Svg24Canvas(size = size, modifier = modifier) { strokeRounded(p, tint, w) }
 }
@@ -1191,7 +1087,6 @@ fun IcoClose(size: Dp = 20.dp, tint: Color = LocalContentColor.current, modifier
         AppDesignStyle.CornerNook -> 3.0f
         AppDesignStyle.RibbonRelief -> 2.4f
         AppDesignStyle.AirmailPerf -> 2.0f
-        AppDesignStyle.IosGlass -> 2.15f
     }
     Svg24Canvas(size = size, modifier = modifier) { strokeRounded(p, tint, w) }
 }
@@ -1204,7 +1099,6 @@ fun IcoCheck(size: Dp = 20.dp, tint: Color = LocalContentColor.current, modifier
         AppDesignStyle.CornerNook -> 3.2f
         AppDesignStyle.RibbonRelief -> 2.55f
         AppDesignStyle.AirmailPerf -> 2.2f
-        AppDesignStyle.IosGlass -> 2.25f
     }
     Svg24Canvas(size = size, modifier = modifier) { strokeRounded(p, tint, w) }
 }
@@ -1307,12 +1201,6 @@ fun IcoPaidBadge(
                     )
                     if (!isUndo) drawCircle(dotBg, 11f, Offset(94f, 26f))
                 }
-                AppDesignStyle.IosGlass -> {
-                    val brush = if (isUndo) Brush.verticalGradient(listOf(tileBg, tileBg))
-                    else Brush.verticalGradient(listOf(ribbonLow, accent))
-                    drawCircle(brush = brush, radius = 50f, center = Offset(60f, 60f))
-                    drawCircle(Color.White.copy(alpha = 0.6f), radius = 49f, center = Offset(60f, 60f), style = Stroke(2.4f))
-                }
             }
             val fg = if (isUndo) glyphFg else Color.White
             if (isUndo) {
@@ -1338,7 +1226,6 @@ fun IcoQrScan(
         AppDesignStyle.CornerNook -> 2.25f
         AppDesignStyle.RibbonRelief -> 2.1f
         AppDesignStyle.AirmailPerf -> 1.85f
-        AppDesignStyle.IosGlass -> 1.85f
     }
     Svg24Canvas(size = size, modifier = modifier) {
         if (style != AppDesignStyle.AirmailPerf) {

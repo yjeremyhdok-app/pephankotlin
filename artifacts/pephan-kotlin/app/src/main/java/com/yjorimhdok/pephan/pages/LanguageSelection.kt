@@ -41,6 +41,7 @@ import com.yjorimhdok.pephan.hooks.Language
 import com.yjorimhdok.pephan.hooks.useLanguage
 import com.yjorimhdok.pephan.hooks.useT
 import com.yjorimhdok.pephan.theme.CN
+import com.yjorimhdok.pephan.components.ui.themeSurface
 
 /**
  * Port 1:1 từ: artifacts/pephan/src/pages/LanguageSelection.tsx
@@ -162,8 +163,7 @@ fun LanguageSelection(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(28.dp))
-                            .background(CN.surface)
+                            .themeSurface(RoundedCornerShape(28.dp), elevation = 6.dp)
                             .clickable { handlePick(lang.code) }
                             .padding(16.dp),
                         verticalAlignment = Alignment.CenterVertically,

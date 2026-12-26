@@ -18,14 +18,12 @@ import kotlin.math.abs
  * - Corner Nook (default monochrome mist grey + Tomato)
  * - Ribbon Relief (chalk + morning sky wash + pine ink + amber-to-poppy topographic ribbon)
  * - Airmail Perf (ice-blue sky + perforated white stamps + navy ink + ultramarine + vermilion)
- * - iOS Liquid Glass (luminous mesh sky + translucent frosted glass + specular rims + System Blue)
  */
 
 enum class AppDesignStyle(val raw: String) {
     CornerNook("corner_nook"),
     RibbonRelief("ribbon_relief"),
     AirmailPerf("airmail_perf"),
-    IosGlass("ios_glass"),
     ;
 
     companion object {
@@ -99,14 +97,17 @@ object CORNER_NOOK_COLORS {
         sunGlow = Color.Transparent,
         ribbonLow = Color(0xFFFF7A59),
         ribbonHigh = Color(0xFFFF5533),
-        cardBorder = Color.Transparent,
+        cardBorder = Color(0xFFD0D5DF),
+        rimTop = Color(0xFFFFFFFF),
+        rimBottom = Color(0xFFC2C9D6),
+        glassSheen = Color(0x73FFFFFF),
         cardRadius = 30.dp,
         pillRadius = 24.dp,
         buttonRadius = 999.dp,
         sheetRadius = 30.dp,
         dialogRadius = 30.dp,
         dockRadius = 999.dp,
-        borderWidth = 0.dp,
+        borderWidth = 1.dp,
         windowBgArgb = 0xFFECEEF2.toInt(),
     )
 
@@ -133,14 +134,17 @@ object CORNER_NOOK_COLORS {
         sunGlow = Color.Transparent,
         ribbonLow = Color(0xFFFF8A6B),
         ribbonHigh = Color(0xFFFF6A4A),
-        cardBorder = Color.Transparent,
+        cardBorder = Color(0xFF3A404B),
+        rimTop = Color(0xFF565E6D),
+        rimBottom = Color(0xFF23272F),
+        glassSheen = Color(0x28FFFFFF),
         cardRadius = 30.dp,
         pillRadius = 24.dp,
         buttonRadius = 999.dp,
         sheetRadius = 30.dp,
         dialogRadius = 30.dp,
         dockRadius = 999.dp,
-        borderWidth = 0.dp,
+        borderWidth = 1.dp,
         windowBgArgb = 0xFF0F1114.toInt(),
     )
 }
@@ -312,98 +316,10 @@ object AIRMAIL_PERF_COLORS {
     val paper = Color(0xFFFDFEFF)
 }
 
-/** iOS Liquid Glass tokens — pure colorless white monochrome glass aesthetic */
-object IOS_GLASS_COLORS {
-    val light = CornerNookPalette(
-        canvas = Color(0xFFFFFFFF),            // pure crisp white
-        surface = Color(0xFFFFFFFF),           // pure white glass card
-        well = Color(0xFFF5F5F7),              // whisper neutral grey well
-        hairline = Color(0xFFE5E5EA),          // subtle neutral hairline
-        ink = Color(0xFF000000),               // pure black primary text & icons
-        inkInverse = Color(0xFFFFFFFF),
-        text = Color(0xFF1C1C1E),
-        secondary = Color(0xFF6E6E73),         // neutral secondary text
-        tertiary = Color(0xFFAEAEB2),          // neutral tertiary text
-        accent = Color(0xFF000000),            // pure black monochrome accent (zero color)
-        accentSoft = Color(0xFFF2F2F7),        // soft neutral grey tint
-        cardInkBg = Color(0xFFFFFFFF),         // pure white hero card
-        cardInkFg = Color(0xFF000000),         // pure black hero text
-        cardInkMuted = Color(0xFF6E6E73),
-        dockShadow = Color(0x1C000000),
-        dockShadowElevation = 20.dp,
-        spark = Color(0xFF000000),             // pure monochrome dot (zero red)
-        canvasTop = Color(0xFFFFFFFF),
-        canvasBottom = Color(0xFFFFFFFF),
-        sunGlow = Color.Transparent,
-        orbSecondary = Color.Transparent,
-        orbTertiary = Color.Transparent,
-        ribbonLow = Color(0xFFE5E5EA),
-        ribbonHigh = Color(0xFF000000),
-        cardBorder = Color(0xFFE6E6EB),        // razor-thin neutral rim
-        rimTop = Color(0xFFFFFFFF),
-        rimBottom = Color(0x21000000),
-        glassSheen = Color(0x55FFFFFF),
-        cardRadius = 24.dp,
-        pillRadius = 22.dp,
-        buttonRadius = 999.dp,
-        sheetRadius = 36.dp,
-        dialogRadius = 28.dp,
-        dockRadius = 999.dp,
-        borderWidth = 0.85.dp,
-        windowBgArgb = 0xFFFFFFFF.toInt(),
-    )
-
-    val dark = CornerNookPalette(
-        canvas = Color(0xFF000000),            // pure OLED black monochrome
-        surface = Color(0xFF141416),           // subtle dark frosted glass
-        well = Color(0xFF202024),
-        hairline = Color(0xFF2E2E33),
-        ink = Color(0xFFFFFFFF),
-        inkInverse = Color(0xFF000000),
-        text = Color(0xFFF2F2F7),
-        secondary = Color(0xFF98989F),
-        tertiary = Color(0xFF63636A),
-        accent = Color(0xFFFFFFFF),            // pure white monochrome accent
-        accentSoft = Color(0xFF242428),
-        cardInkBg = Color(0xFF161618),
-        cardInkFg = Color(0xFFFFFFFF),
-        cardInkMuted = Color(0x9EFFFFFF),
-        dockShadow = Color(0xB3000000),
-        dockShadowElevation = 24.dp,
-        spark = Color(0xFFFFFFFF),
-        canvasTop = Color(0xFF000000),
-        canvasBottom = Color(0xFF000000),
-        sunGlow = Color.Transparent,
-        orbSecondary = Color.Transparent,
-        orbTertiary = Color.Transparent,
-        ribbonLow = Color(0xFF525258),
-        ribbonHigh = Color(0xFFFFFFFF),
-        cardBorder = Color(0x2EFFFFFF),
-        rimTop = Color(0x45FFFFFF),
-        rimBottom = Color(0x14FFFFFF),
-        glassSheen = Color(0x1AFFFFFF),
-        cardRadius = 24.dp,
-        pillRadius = 22.dp,
-        buttonRadius = 999.dp,
-        sheetRadius = 36.dp,
-        dialogRadius = 28.dp,
-        dockRadius = 999.dp,
-        borderWidth = 0.85.dp,
-        windowBgArgb = 0xFF000000.toInt(),
-    )
-
-    val systemBlue = Color(0xFF000000)
-    val systemCyan = Color(0xFF6E6E73)
-    val systemIndigo = Color(0xFF3A3A3C)
-    val systemMint = Color(0xFFAEAEB2)
-    val systemRed = Color(0xFF000000)
-}
-
 fun paletteFor(style: AppDesignStyle, darkTheme: Boolean): CornerNookPalette = when (style) {
     AppDesignStyle.CornerNook -> if (darkTheme) CORNER_NOOK_COLORS.dark else CORNER_NOOK_COLORS.light
     AppDesignStyle.RibbonRelief -> if (darkTheme) RIBBON_RELIEF_COLORS.dark else RIBBON_RELIEF_COLORS.light
     AppDesignStyle.AirmailPerf -> if (darkTheme) AIRMAIL_PERF_COLORS.dark else AIRMAIL_PERF_COLORS.light
-    AppDesignStyle.IosGlass -> if (darkTheme) IOS_GLASS_COLORS.dark else IOS_GLASS_COLORS.light
 }
 
 /** Six pastel identity discs reserved exclusively for avatars */
@@ -479,7 +395,6 @@ object CN {
         @ReadOnlyComposable
         get() = LocalAppDesignStyle.current
 
-    val isIos: Boolean @Composable @ReadOnlyComposable get() = style == AppDesignStyle.IosGlass
     val isRelief: Boolean @Composable @ReadOnlyComposable get() = style == AppDesignStyle.RibbonRelief
     val isStamp: Boolean @Composable @ReadOnlyComposable get() = style == AppDesignStyle.AirmailPerf
 

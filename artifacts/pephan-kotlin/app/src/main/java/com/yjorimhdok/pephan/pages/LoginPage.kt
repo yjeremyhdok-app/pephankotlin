@@ -57,6 +57,7 @@ import com.yjorimhdok.pephan.components.cornernook.PephanWordmarkSize
 import com.yjorimhdok.pephan.components.icons.IcoAlertCircle
 import com.yjorimhdok.pephan.hooks.useT
 import com.yjorimhdok.pephan.theme.CN
+import com.yjorimhdok.pephan.components.ui.themeSurface
 
 @Composable
 private fun LoginArrowRight(color: Color) {
@@ -85,8 +86,7 @@ private fun LoginFeatureTile(
 ) {
     Column(
         modifier = modifier
-            .clip(RoundedCornerShape(22.dp))
-            .background(CN.surface)
+            .themeSurface(RoundedCornerShape(22.dp), elevation = 4.dp)
             .padding(horizontal = 8.dp, vertical = 14.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(8.dp),

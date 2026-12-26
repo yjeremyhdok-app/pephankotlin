@@ -41,6 +41,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.yjorimhdok.pephan.components.ui.themeSurface
 import com.yjorimhdok.pephan.hooks.useT
 import com.yjorimhdok.pephan.theme.CN
 import kotlin.math.PI
@@ -67,8 +68,7 @@ fun SeasonalSettingsCard(prefs: SharedPreferences) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(28.dp))
-            .background(CN.surface)
+            .themeSurface(RoundedCornerShape(28.dp), elevation = 6.dp)
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
@@ -320,8 +320,7 @@ private fun SeasonalToggleRow(
         Box(
             modifier = Modifier
                 .size(40.dp)
-                .clip(CircleShape)
-                .background(CN.surface),
+                .themeSurface(CircleShape, elevation = 3.dp),
             contentAlignment = Alignment.Center,
         ) {
             icon()

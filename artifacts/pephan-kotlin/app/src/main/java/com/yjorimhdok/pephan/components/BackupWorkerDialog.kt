@@ -73,6 +73,8 @@ import com.yjorimhdok.pephan.lib.BackupWorkerSummary
 import com.yjorimhdok.pephan.theme.CN
 import java.text.NumberFormat
 import java.util.Locale
+import com.yjorimhdok.pephan.components.ui.themeSurface
+import com.yjorimhdok.pephan.components.ui.nookElevatedSurface
 
 /**
  * Port 1:1 từ: artifacts/pephan/src/components/BackupWorkerDialog.tsx
@@ -803,8 +805,7 @@ fun BackupWorkerDialog(
                                 Row(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .clip(RoundedCornerShape(26.dp))
-                                        .background(CN.cardInkBg)
+                                        .nookElevatedSurface(RoundedCornerShape(26.dp), CN.cardInkBg, elevation = 6.dp, borderColor = Color.White.copy(alpha = 0.18f))
                                         .padding(16.dp), // p-4
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.spacedBy(14.dp), // gap-3.5
@@ -929,8 +930,7 @@ fun BackupWorkerDialog(
                                             Row(
                                                 modifier = Modifier
                                                     .fillMaxWidth()
-                                                    .clip(RoundedCornerShape(16.dp))
-                                                    .background(CN.surface)
+                                                    .themeSurface(RoundedCornerShape(16.dp), elevation = 4.dp)
                                                     .padding(horizontal = 12.dp, vertical = 10.dp),
                                                 horizontalArrangement = Arrangement.SpaceBetween,
                                                 verticalAlignment = Alignment.CenterVertically,
@@ -1013,8 +1013,7 @@ fun BackupWorkerDialog(
                                             Row(
                                                 modifier = Modifier
                                                     .fillMaxWidth()
-                                                    .clip(RoundedCornerShape(16.dp))
-                                                    .background(CN.surface)
+                                                    .themeSurface(RoundedCornerShape(16.dp), elevation = 4.dp)
                                                     .padding(horizontal = 12.dp, vertical = 10.dp),
                                                 horizontalArrangement = Arrangement.SpaceBetween,
                                                 verticalAlignment = Alignment.CenterVertically,

@@ -146,6 +146,8 @@ import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.floor
 import kotlin.math.round
+import com.yjorimhdok.pephan.components.ui.themeSurface
+import com.yjorimhdok.pephan.components.ui.nookElevatedSurface
 
 /**
  * Port 1:1 từ: artifacts/pephan/src/pages/today-lam-cong.tsx
@@ -439,8 +441,7 @@ private fun BottomSheetFrame(
                 modifier = Modifier
                     .fillMaxWidth()
                     .widthIn(max = 448.dp)
-                    .clip(RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp))
-                    .background(CN.surface)
+                    .themeSurface(RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp), elevation = 12.dp, strongGlass = true)
                     .consumeAndDismissKeyboard()
                     .padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = bottomPadding),
             ) {
@@ -963,8 +964,7 @@ private fun WorkerSlotsPopup(
                         Box(
                             modifier = Modifier
                                 .size(32.dp)
-                                .clip(CircleShape)
-                                .background(CN.surface)
+                                .themeSurface(CircleShape, elevation = 3.dp)
                                 .clickable { onEditSlot(i) },
                             contentAlignment = Alignment.Center,
                         ) {
@@ -980,8 +980,7 @@ private fun WorkerSlotsPopup(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(22.dp))
-                    .background(CN.cardInkBg)
+                    .nookElevatedSurface(RoundedCornerShape(22.dp), CN.cardInkBg, elevation = 4.dp, borderColor = Color.White.copy(alpha = 0.18f))
                     .padding(horizontal = 16.dp, vertical = 14.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
@@ -1762,8 +1761,7 @@ fun TodayLamCongPage(
                     Row(
                         modifier = Modifier
                             .height(34.dp)
-                            .clip(CircleShape)
-                            .background(CN.surface)
+                            .themeSurface(CircleShape, elevation = 3.dp)
                             .clickable { showJobDialog = true }
                             .padding(horizontal = if (isHaiNgayMode) 9.dp else 12.dp),
                         verticalAlignment = Alignment.CenterVertically,
@@ -1891,8 +1889,7 @@ fun TodayLamCongPage(
                     Row(
                         modifier = Modifier
                             .height(34.dp)
-                            .clip(CircleShape)
-                            .background(CN.surface)
+                            .themeSurface(CircleShape, elevation = 3.dp)
                             .clickable {
                                 showAdminDialog = true
                                 showCustomSalaryInput = false
@@ -1939,8 +1936,7 @@ fun TodayLamCongPage(
                     Box(
                         modifier = Modifier
                             .height(34.dp)
-                            .clip(CircleShape)
-                            .background(CN.surface)
+                            .themeSurface(CircleShape, elevation = 3.dp)
                             .clickable {
                                 showRateDialog = true
                                 showCustomRateInput = false
@@ -2023,8 +2019,7 @@ fun TodayLamCongPage(
                     .fillMaxWidth()
                     .widthIn(max = 550.dp)
                     .align(Alignment.CenterHorizontally)
-                    .clip(RoundedCornerShape(30.dp))
-                    .background(CN.surface)
+                    .themeSurface(RoundedCornerShape(30.dp), elevation = 6.dp)
                     .padding(20.dp),
             ) {
                 // Header
@@ -2512,8 +2507,7 @@ fun TodayLamCongPage(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(26.dp))
-                        .background(CN.surface)
+                        .themeSurface(RoundedCornerShape(26.dp), elevation = 6.dp)
                         .padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
@@ -2742,8 +2736,7 @@ fun TodayLamCongPage(
                 Column(
                     modifier = Modifier
                         .weight(1f)
-                        .clip(RoundedCornerShape(24.dp))
-                        .background(CN.surface)
+                        .themeSurface(RoundedCornerShape(24.dp), elevation = 6.dp)
                         .padding(14.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
@@ -2778,8 +2771,7 @@ fun TodayLamCongPage(
                 Column(
                     modifier = Modifier
                         .weight(1f)
-                        .clip(RoundedCornerShape(24.dp))
-                        .background(CN.surface)
+                        .themeSurface(RoundedCornerShape(24.dp), elevation = 6.dp)
                         .padding(14.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
@@ -2803,8 +2795,7 @@ fun TodayLamCongPage(
                 Column(
                     modifier = Modifier
                         .weight(1f)
-                        .clip(RoundedCornerShape(24.dp))
-                        .background(CN.surface)
+                        .themeSurface(RoundedCornerShape(24.dp), elevation = 6.dp)
                         .padding(14.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
@@ -2838,8 +2829,7 @@ fun TodayLamCongPage(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(26.dp))
-                    .background(CN.surface),
+                    .themeSurface(RoundedCornerShape(26.dp), elevation = 6.dp),
             ) {
                 Row(
                     modifier = Modifier
@@ -3013,8 +3003,7 @@ fun TodayLamCongPage(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(26.dp))
-                    .background(CN.surface),
+                    .themeSurface(RoundedCornerShape(26.dp), elevation = 6.dp),
             ) {
                 Row(
                     modifier = Modifier
@@ -3066,8 +3055,7 @@ fun TodayLamCongPage(
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clip(RoundedCornerShape(24.dp))
-                                .background(CN.cardInkBg)
+                                .nookElevatedSurface(RoundedCornerShape(24.dp), CN.cardInkBg, elevation = 6.dp, borderColor = Color.White.copy(alpha = 0.18f))
                                 .padding(20.dp),
                             verticalArrangement = Arrangement.spacedBy(10.dp),
                         ) {
@@ -3464,8 +3452,7 @@ fun TodayLamCongPage(
                     modifier = Modifier
                         .fillMaxWidth()
                         .widthIn(max = 384.dp)
-                        .clip(RoundedCornerShape(30.dp))
-                        .background(CN.surface)
+                        .themeSurface(RoundedCornerShape(30.dp), elevation = 6.dp)
                         .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {}
                         .padding(24.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
@@ -3536,8 +3523,7 @@ fun TodayLamCongPage(
                     modifier = Modifier
                         .fillMaxWidth()
                         .widthIn(max = 384.dp)
-                        .clip(RoundedCornerShape(30.dp))
-                        .background(CN.surface)
+                        .themeSurface(RoundedCornerShape(30.dp), elevation = 6.dp)
                         .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {}
                         .padding(24.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,

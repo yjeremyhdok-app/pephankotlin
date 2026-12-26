@@ -43,6 +43,7 @@ import com.yjorimhdok.pephan.theme.CN
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import com.yjorimhdok.pephan.components.ui.themeSurface
 
 @Composable
 fun CloudIcon(size: Dp, color: Color, strokeWidth: Float = 2f) {
@@ -311,8 +312,7 @@ fun DrivePromptDialog(
                 .widthIn(max = 360.dp)
                 .fillMaxWidth()
                 .padding(horizontal = 20.dp)
-                .clip(RoundedCornerShape(30.dp))
-                .background(CN.surface)
+                .themeSurface(RoundedCornerShape(30.dp), elevation = 6.dp)
                 .padding(22.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
@@ -455,8 +455,7 @@ fun DriveSignOutConfirmDialog(
                 .widthIn(max = 360.dp)
                 .fillMaxWidth()
                 .padding(horizontal = 20.dp)
-                .clip(RoundedCornerShape(30.dp))
-                .background(CN.surface)
+                .themeSurface(RoundedCornerShape(30.dp), elevation = 6.dp)
                 .padding(22.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {

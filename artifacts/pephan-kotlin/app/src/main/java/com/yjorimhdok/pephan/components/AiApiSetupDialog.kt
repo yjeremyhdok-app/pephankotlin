@@ -63,6 +63,7 @@ import com.yjorimhdok.pephan.hooks.useTheme
 import com.yjorimhdok.pephan.lib.getSavedGeminiApiKey
 import com.yjorimhdok.pephan.lib.saveGeminiApiKey
 import com.yjorimhdok.pephan.theme.CN
+import com.yjorimhdok.pephan.components.ui.themeSurface
 
 @Composable
 private fun ApiEyeIcon(size: Dp, color: Color, visible: Boolean) {
@@ -195,8 +196,7 @@ fun AiApiSetupDialog(
                 modifier = Modifier
                     .widthIn(max = 420.dp)
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(28.dp))
-                    .background(CN.surface)
+                    .themeSurface(RoundedCornerShape(28.dp), elevation = 6.dp)
                     .consumeAndDismissKeyboard()
                     .padding(20.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp),
