@@ -792,7 +792,7 @@ internal object TranslationsVi {
         m["sync_qr_pick_fewer_dates"] = "Hãy chọn từng ngày cụ thể để mã QR gọn và dễ quét hơn."
         m["sync_qr_dense_hint"] = "Mã khá nhiều ngày. Nếu khó quét, hãy chọn từng ngày."
         m["sync_qr_show_hint"] = "Thiết bị khác chỉ cần quét mã này để bổ sung ngay số liệu còn thiếu"
-        m["sync_qr_doc_desc"] = "Chụp rõ bảng số viết tay/in. Mỗi cột tự chia đúng 5 dòng."
+        m["sync_qr_doc_desc"] = "Hãy chụp nơi có đủ ánh sáng."
         m["sync_qr_doc_upload_hint"] = "Bạn có thể chụp ảnh hoặc chọn ảnh bảng số từ thư viện."
         m["sync_qr_doc_capture_btn"] = "Chụp & quét"
         m["sync_qr_doc_pick_photo"] = "Chọn ảnh"
